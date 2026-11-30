@@ -23,7 +23,7 @@ describe.skipIf(!databaseUrl)('recordings API', () => {
 		process.env.RENDER_INLINE = '1';
 		pool = createPool(testConfig);
 		await setupTestDb(pool);
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 502,
 			login: 'rec-tester',
 			name: null,

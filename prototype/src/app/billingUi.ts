@@ -1,4 +1,5 @@
 import { fetchBillingConfig, startProCheckout } from './reviewApi';
+import { trackProductEvent } from '../telemetry/track';
 
 /** Shown when POST /api/billing/checkout returns 503 (Stripe not configured or checkout unavailable). */
 export const UPGRADE_UNAVAILABLE_MESSAGE =
@@ -27,6 +28,7 @@ export async function loadBillingOffer(): Promise<BillingOfferState> {
 export async function beginProCheckout(): Promise<string | null> {
 	const result = await startProCheckout();
 	if (result.checkoutUrl) {
+		trackProductEvent('checkout_started', { plan: 'pro' });
 		window.location.href = result.checkoutUrl;
 		return null;
 	}

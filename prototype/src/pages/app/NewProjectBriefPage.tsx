@@ -55,7 +55,7 @@ export function NewProjectBriefPage() {
       </AppInlineNotice>
 
       <AppFormPanel title="Project brief">
-        <form className="app-form-stack" onSubmit={(e) => void handleSubmit(e)}>
+        <form className="app-form-stack" data-tm-form="new_project_brief" onSubmit={(e) => void handleSubmit(e)}>
           <AppTextField
             label="Project name"
             placeholder="e.g. Hookoh onboarding"

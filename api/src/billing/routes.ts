@@ -8,6 +8,7 @@ import { hashToken } from '../auth/crypto.js';
 import { getUserBillingRow } from './db.js';
 import { createBillingPortalSession, createCheckoutSession, stripeConfigured } from './stripe.js';
 import { handleStripeWebhook } from './webhook.js';
+import type { TelemetryClient } from '../telemetry/client.js';
 
 export function createBillingRouter(pool: pg.Pool, config: Config) {
   const auth = createProjectAuthMiddleware(pool, config);
@@ -63,11 +64,16 @@ export function createBillingRouter(pool: pg.Pool, config: Config) {
 }
 
 /** Mount on the root app so Stripe hits a public route (no session middleware). */
-export function registerStripeWebhookRoute(app: import('hono').Hono, pool: pg.Pool, config: Config) {
-  app.post('/api/billing/webhook', async (c) => {
-    const rawBody = await c.req.text();
-    const signature = c.req.header('stripe-signature');
-    const result = await handleStripeWebhook(pool, config, rawBody, signature);
-    return c.json(result.body, result.status as 200 | 400 | 500 | 503);
-  });
+export function registerStripeWebhookRoute(
+	app: import('hono').Hono,
+	pool: pg.Pool,
+	config: Config,
+	telemetry: TelemetryClient,
+) {
+	app.post('/api/billing/webhook', async (c) => {
+		const rawBody = await c.req.text();
+		const signature = c.req.header('stripe-signature');
+		const result = await handleStripeWebhook(pool, config, telemetry, rawBody, signature);
+		return c.json(result.body, result.status as 200 | 400 | 500 | 503);
+	});
 }

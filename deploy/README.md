@@ -62,6 +62,8 @@ kubectl create secret generic bareframe-api-env -n bareframe \
 | `STRIPE_SECRET_KEY` | (Optional) Stripe secret key for Pro Checkout and Customer Portal |
 | `STRIPE_PRICE_ID` | (Optional) Stripe Price id for **Bareframe Pro at £20/month (GBP)**, must match customer-facing copy (`/api/billing/config` returns `£20/month`). Create the price in Stripe Dashboard; do not rely on legacy USD Team/Pro price ids. |
 | `STRIPE_WEBHOOK_SECRET` | (Optional) Signing secret for `POST /api/billing/webhook` (starts with `whsec_`) |
+| `TELEMETRY_URL` | (Optional) Product analytics ingest base URL, e.g. `https://t.bishop-co-tech.co.uk`. When unset, server telemetry is a no-op. |
+| `TELEMETRY_SECRET` | (Optional) Site secret key (`sk_...`) for `POST /v1/signup`, `/v1/events`, and `/v1/logs`. Never commit; load from the same `bareframe-api-env` secret. |
 
 `PUBLIC_URL` and `DESIGNER_PUBLIC_URL` are set on the Deployment manifest (`https://bareframe.org` and `https://designer.bareframe.org`), not in the secret.
 

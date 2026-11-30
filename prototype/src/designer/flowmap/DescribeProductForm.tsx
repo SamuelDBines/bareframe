@@ -47,7 +47,13 @@ export function DescribeProductForm({
 	}
 
 	return (
-		<form className="describe-form" onSubmit={submit} noValidate aria-busy={busy}>
+		<form
+			className="describe-form"
+			data-tm-form="describe_product"
+			onSubmit={submit}
+			noValidate
+			aria-busy={busy}
+		>
 			<label className="field" htmlFor={`${id}-desc`}>
 				<span>What are you building?</span>
 			</label>

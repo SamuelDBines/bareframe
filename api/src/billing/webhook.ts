@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import type { Config } from '../config.js';
+import type { TelemetryClient } from '../telemetry/client.js';
 import {
 	findUserByStripeCustomerId,
 	findUserByStripeSubscriptionId,
@@ -42,7 +43,11 @@ function resolveUserIdFromCheckout(session: Record<string, unknown>): number | n
 	return null;
 }
 
-async function onCheckoutSessionCompleted(pool: pg.Pool, session: Record<string, unknown>) {
+async function onCheckoutSessionCompleted(
+	pool: pg.Pool,
+	telemetry: TelemetryClient,
+	session: Record<string, unknown>,
+) {
 	if (session.mode !== 'subscription') return;
 
 	const userId = resolveUserIdFromCheckout(session);
@@ -58,6 +63,7 @@ async function onCheckoutSessionCompleted(pool: pg.Pool, session: Record<string,
 	}
 
 	await markCheckoutCompleted(pool, userId, customerId, subscriptionId);
+	telemetry.trackEvent('checkout_completed', { plan: 'pro' }, '/api/billing/webhook');
 }
 
 async function onSubscriptionChanged(pool: pg.Pool, sub: Record<string, unknown>) {
@@ -94,6 +100,7 @@ async function onInvoicePaymentFailed(invoice: Record<string, unknown>) {
 export async function handleStripeWebhook(
 	pool: pg.Pool,
 	config: Config,
+	telemetry: TelemetryClient,
 	rawBody: string,
 	signatureHeader: string | undefined,
 ): Promise<{ status: number; body: unknown }> {
@@ -127,7 +134,7 @@ export async function handleStripeWebhook(
 	try {
 		switch (event.type) {
 			case 'checkout.session.completed':
-				await onCheckoutSessionCompleted(pool, object);
+				await onCheckoutSessionCompleted(pool, telemetry, object);
 				break;
 			case 'customer.subscription.updated':
 			case 'customer.subscription.deleted':

@@ -102,7 +102,7 @@ export function NewProductPage({ appMode }: { appMode?: boolean } = {}) {
       )}
 
       <DsCard className="ds-form-card">
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1.25rem' }}>
+        <form data-tm-form="package_intake" onSubmit={handleSubmit} style={{ display: 'grid', gap: '1.25rem' }}>
           <label>
             Idea brief, what are you building?
             <textarea

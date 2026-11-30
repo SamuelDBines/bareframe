@@ -16,6 +16,13 @@ import {
 	type BrowserCapture,
 } from './playwright-capture.js';
 import { isAllowedPublicUrl } from './ssrf.js';
+import type { TelemetryClient } from '../telemetry/client.js';
+import { createTelemetryClient } from '../telemetry/client.js';
+
+const defaultFlowMapTelemetry = createTelemetryClient({
+	telemetryUrl: null,
+	telemetrySecret: null,
+});
 
 export type FlowMapPayload = FlowMapInput & {
 	flowMapJobId: string;
@@ -26,6 +33,7 @@ export async function processFlowMapJob(
 	pool: pg.Pool,
 	renderJobId: string,
 	payload: FlowMapPayload,
+	telemetry: TelemetryClient = defaultFlowMapTelemetry,
 	capture: BrowserCapture = capturePageWithPlaywright,
 ): Promise<void> {
 	const flowMapJobId = payload.flowMapJobId;
@@ -84,10 +92,26 @@ export async function processFlowMapJob(
 		};
 		await updateFlowMapJobStatus(pool, flowMapJobId, 'completed', result);
 		await completeRenderJob(pool, renderJobId, result);
+		const failedCount = built.failedRoutes?.length ?? 0;
+		telemetry.trackEvent(
+			'website_import_completed',
+			{
+				method: 'crawl',
+				page_count: built.pageCount,
+				success: failedCount === 0,
+				failed_count: failedCount,
+			},
+			'/app',
+		);
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Flow map failed';
 		await updateFlowMapJobStatus(pool, flowMapJobId, 'failed', undefined, message);
 		await failRenderJob(pool, renderJobId, message);
+		telemetry.trackEvent(
+			'website_import_completed',
+			{ method: 'crawl', page_count: 0, success: false, failed_count: 1 },
+			'/app',
+		);
 		throw err;
 	}
 }

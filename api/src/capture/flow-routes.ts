@@ -13,6 +13,7 @@ import { assertProjectAccess, tokenHasScope, VersionConflictError } from '../db/
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
 import { publishProjectUpdate } from '../projects/events.js';
 import { getProjectById } from '../db/projects.js';
+import { createTelemetryClient } from '../telemetry/client.js';
 
 function assertCaptureFlowScope(actor: ReturnType<typeof getActor>): void {
 	if (actor.kind === 'user') return;
@@ -28,6 +29,7 @@ function assertCaptureFlowScope(actor: ReturnType<typeof getActor>): void {
 }
 
 export function createCaptureFlowRouter(pool: pg.Pool, config: Config) {
+	const telemetry = createTelemetryClient(config);
 	const auth = createProjectAuthMiddleware(pool, config);
 	const router = new Hono();
 	router.use('*', auth);
@@ -82,6 +84,11 @@ export function createCaptureFlowRouter(pool: pg.Pool, config: Config) {
 				body.steps,
 				body.baseVersion,
 				actor,
+			);
+			telemetry.trackEvent(
+				'extension_capture',
+				{ step_count: body.steps.length, built: true },
+				'/api/projects/capture/flow',
 			);
 			publishProjectUpdate(projectId, result.version);
 			return c.json(

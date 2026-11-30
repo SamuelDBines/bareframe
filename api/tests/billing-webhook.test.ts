@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { serve } from '@hono/node-server';
 import type { Server } from 'node:http';
 import type pg from 'pg';
@@ -48,9 +48,16 @@ describe('Stripe billing webhooks', () => {
 	let pool: pg.Pool;
 	let baseUrl = '';
 	let server: Server;
-	const config = { ...testConfig, stripeWebhookSecret: WEBHOOK_SECRET };
+	const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 202 });
+	const config = {
+		...testConfig,
+		stripeWebhookSecret: WEBHOOK_SECRET,
+		telemetryUrl: 'https://t.example.test',
+		telemetrySecret: 'sk_checkout_test',
+	};
 
 	beforeAll(async () => {
+		vi.stubGlobal('fetch', fetchMock);
 		const pgMod = await import('pg');
 		pool = new pgMod.default.Pool({ connectionString: testConfig.databaseUrl });
 		await setupTestDb(pool);
@@ -65,11 +72,13 @@ describe('Stripe billing webhooks', () => {
 
 	beforeEach(async () => {
 		await setupTestDb(pool);
+		fetchMock.mockClear();
 	});
 
 	afterAll(async () => {
 		server?.close();
 		await pool.end();
+		vi.unstubAllGlobals();
 	});
 
 	async function userPlan(userId: number) {
@@ -92,7 +101,7 @@ describe('Stripe billing webhooks', () => {
 	}
 
 	it('rejects webhooks with an invalid signature', async () => {
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 9001,
 			login: 'buyer',
 			name: null,
@@ -105,7 +114,7 @@ describe('Stripe billing webhooks', () => {
 	});
 
 	it('upgrades plan on checkout.session.completed', async () => {
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 9002,
 			login: 'checkout-user',
 			name: null,
@@ -119,17 +128,24 @@ describe('Stripe billing webhooks', () => {
 		const plan = await userPlan(user.id);
 		expect(plan.plan_tier).toBe('pro');
 		expect(plan.stripe_subscription_id).toBe('sub_checkout');
+		await new Promise((r) => setTimeout(r, 20));
+		const checkoutEvents = fetchMock.mock.calls.filter((c) => {
+			if (!String(c[0]).endsWith('/v1/events')) return false;
+			const body = JSON.parse(String(c[1]!.body)) as { name?: string };
+			return body.name === 'checkout_completed';
+		});
+		expect(checkoutEvents).toHaveLength(1);
 	});
 
 	it('downgrades on customer.subscription.deleted and ignores manual Pro users', async () => {
-		const paying = await upsertUser(pool, {
+		const { user: paying } = await upsertUser(pool, {
 			githubId: 9003,
 			login: 'paying',
 			name: null,
 			avatarUrl: null,
 			email: null,
 		});
-		const manual = await upsertUser(pool, {
+		const { user: manual } = await upsertUser(pool, {
 			githubId: 9004,
 			login: 'manual-pro',
 			name: null,
@@ -159,7 +175,7 @@ describe('Stripe billing webhooks', () => {
 	});
 
 	it('is idempotent for duplicate event ids', async () => {
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 9005,
 			login: 'dupe',
 			name: null,
@@ -175,5 +191,12 @@ describe('Stripe billing webhooks', () => {
 		expect(second.status).toBe(200);
 		const secondJson = (await second.json()) as { duplicate?: boolean };
 		expect(secondJson.duplicate).toBe(true);
+		await new Promise((r) => setTimeout(r, 20));
+		const checkoutEvents = fetchMock.mock.calls.filter((c) => {
+			if (!String(c[0]).endsWith('/v1/events')) return false;
+			const body = JSON.parse(String(c[1]!.body)) as { name?: string };
+			return body.name === 'checkout_completed';
+		});
+		expect(checkoutEvents).toHaveLength(1);
 	});
 });

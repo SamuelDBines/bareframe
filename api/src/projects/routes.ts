@@ -24,8 +24,10 @@ import { assertCanCreateProject, assertScreenCountForUser, PlanLimitError } from
 import type { ProjectDocument } from '@bareframe/designer-core';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from './auth.js';
 import { publishProjectUpdate, subscribeProject } from './events.js';
+import { createTelemetryClient } from '../telemetry/client.js';
 
 export function createProjectsRouter(pool: pg.Pool, config: import('../config.js').Config) {
+	const telemetry = createTelemetryClient(config);
 	const auth = createProjectAuthMiddleware(pool, config);
 	const router = new Hono();
 
@@ -68,6 +70,7 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 		}))) as { name?: string; themeId?: string };
 		const name = body.name?.trim() || 'Untitled project';
 		const created = await createProject(pool, actor.userId, name, body.themeId ?? 'light');
+		telemetry.trackEvent('project_created', { source: 'api' }, '/app');
 		publishProjectUpdate(created.id, created.version);
 		return c.json(
 			{

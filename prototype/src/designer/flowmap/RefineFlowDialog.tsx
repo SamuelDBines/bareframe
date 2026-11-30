@@ -89,7 +89,7 @@ export function RefineFlowDialog({ projectId, onClose, onDone }: Props) {
 				</div>
 
 				{tab === 'refine' ? (
-					<form onSubmit={refine} aria-busy={busy}>
+					<form data-tm-form="refine_flow" onSubmit={refine} aria-busy={busy}>
 						<label className="field" htmlFor={`${id}-instruction`}>
 							<span>What should change?</span>
 						</label>

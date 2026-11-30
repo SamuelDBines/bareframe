@@ -36,7 +36,7 @@ describe.skipIf(!databaseUrl)('Studio MCP end-to-end', () => {
 		const apiConfig = loadApiConfig();
 		const pool = createPool(apiConfig);
 		await setupTestDb(pool);
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 99,
 			login: 'studio-bot',
 			name: null,

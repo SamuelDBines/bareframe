@@ -45,6 +45,8 @@ import { createSitemapRouter } from './sitemap/routes.js';
 import { createAccountRouter } from './account/routes.js';
 import { createNotesRouter } from './notes/routes.js';
 import { createCaptureFlowRouter } from './capture/flow-routes.js';
+import { createTelemetryClient } from './telemetry/client.js';
+import { registerTelemetryMiddleware } from './telemetry/middleware.js';
 
 export type AppDeps = {
 	config: Config;
@@ -54,12 +56,14 @@ export type AppDeps = {
 
 export function createApp(deps: AppDeps): Hono {
 	const { config, pool, github } = deps;
+	const telemetry = createTelemetryClient(config);
 	const cookieSettings = cookieSettingsFromPublicUrl(config.publicUrl);
 	const app = new Hono();
+	registerTelemetryMiddleware(app, telemetry);
 
 	app.get('/api/healthz', (c) => c.text('ok'));
 
-	registerStripeWebhookRoute(app, pool, config);
+	registerStripeWebhookRoute(app, pool, config, telemetry);
 
 	app.get('/api/auth/github', (c) => {
 		const returnTo = normalizeReturnTo(c.req.query('returnTo'), config.designerPublicUrl, config.publicUrl);
@@ -104,13 +108,19 @@ export function createApp(deps: AppDeps): Hono {
 			const accessToken = await github.exchangeCode(code, redirectUri);
 			const ghUser = await github.fetchUser(accessToken);
 
-			const user = await upsertUser(pool, {
+			const { user, created } = await upsertUser(pool, {
 				githubId: ghUser.id,
 				login: ghUser.login,
 				name: ghUser.name,
 				avatarUrl: ghUser.avatar_url,
 				email: ghUser.email,
 			});
+
+			if (created) {
+				telemetry.trackSignup('github', { path: '/signup', plan: 'free' });
+			} else {
+				telemetry.trackEvent('login', { method: 'github' }, '/sign-in');
+			}
 
 			if (stored.purpose === 'install') {
 				await pool.query(

@@ -28,7 +28,7 @@ describe.skipIf(!databaseUrl)('create_flow_map', () => {
 		process.env.RENDER_INLINE = '1';
 		pool = createPool(testConfig);
 		await setupTestDb(pool);
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 501,
 			login: 'flow-map-tester',
 			name: null,

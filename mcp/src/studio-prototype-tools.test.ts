@@ -33,7 +33,7 @@ describe.skipIf(!databaseUrl)('Studio MCP prototype tools', () => {
 		const apiConfig = loadApiConfig();
 		const pool = createPool(apiConfig);
 		await setupTestDb(pool);
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 88,
 			login: 'mcp-acc',
 			name: null,

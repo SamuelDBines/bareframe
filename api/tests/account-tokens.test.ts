@@ -41,7 +41,7 @@ describe.skipIf(!databaseUrl)('account API tokens', () => {
 	});
 
 	it('creates project and playable share with account token', async () => {
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 77,
 			login: 'acc-user',
 			name: null,

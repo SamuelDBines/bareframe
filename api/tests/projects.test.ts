@@ -38,7 +38,7 @@ describe('designer projects API', () => {
 	});
 
 	it('creates a project with token auth roundtrip', async () => {
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 42,
 			login: 'sam',
 			name: 'Sam',

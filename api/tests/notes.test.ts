@@ -100,7 +100,7 @@ describe('project notes API', () => {
 	});
 
 	it('respects token scopes for notes', async () => {
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 88,
 			login: 'scope-user',
 			name: null,

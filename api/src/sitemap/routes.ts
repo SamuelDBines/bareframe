@@ -7,8 +7,10 @@ import { createProjectAuthMiddleware, getActor, handleProjectError } from '../pr
 import { publishProjectUpdate } from '../projects/events.js';
 import { importSitemapIntoProject } from './import-sitemap.js';
 import { VersionConflictError } from '../db/projects.js';
+import { createTelemetryClient } from '../telemetry/client.js';
 
 export function createSitemapRouter(pool: pg.Pool, config: Config) {
+	const telemetry = createTelemetryClient(config);
 	const auth = createProjectAuthMiddleware(pool, config);
 	const router = new Hono();
 	router.use('*', auth);
@@ -34,12 +36,24 @@ export function createSitemapRouter(pool: pg.Pool, config: Config) {
 			if (body.baseVersion == null) {
 				return c.json({ error: 'bad_request', message: 'baseVersion is required' }, 400);
 			}
+			telemetry.trackEvent('website_import_started', { method: 'sitemap' }, '/app');
 			const result = await importSitemapIntoProject(
 				pool,
 				projectId,
 				actor.userId,
 				body.baseVersion,
 				body.url,
+			);
+			const success = result.failedRoutes.length === 0;
+			telemetry.trackEvent(
+				'website_import_completed',
+				{
+					method: 'sitemap',
+					page_count: result.routeCount,
+					success,
+					failed_count: result.failedRoutes.length,
+				},
+				'/app',
 			);
 			publishProjectUpdate(projectId, result.version);
 			return c.json(result);

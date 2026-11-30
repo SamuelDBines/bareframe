@@ -70,7 +70,7 @@ describe.skipIf(!process.env.DATABASE_URL)('capture ingest API', () => {
 		const config = loadConfig();
 		pool = createPool(config);
 		await setupTestDb(pool);
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 902,
 			login: 'capture-user',
 			name: null,
@@ -188,7 +188,7 @@ describe.skipIf(!process.env.DATABASE_URL)('sitemap import', () => {
 
 	it('imports routes from a fixture sitemap', async () => {
 		process.env.RENDER_ALLOW_HOSTS = '127.0.0.1';
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 903,
 			login: 'sitemap-user',
 			name: null,
@@ -219,7 +219,7 @@ describe.skipIf(!process.env.DATABASE_URL)('sitemap import', () => {
 		delete process.env.LLM_API_BASE_URL;
 		process.env.RENDER_ALLOW_HOSTS = '127.0.0.1';
 		try {
-			const user = await upsertUser(pool, {
+			const { user } = await upsertUser(pool, {
 				githubId: 904,
 				login: 'sitemap-no-llm',
 				name: null,

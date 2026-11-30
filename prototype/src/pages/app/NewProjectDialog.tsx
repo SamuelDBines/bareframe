@@ -207,7 +207,7 @@ export function NewProjectDialog({ initial = 'figma', planTier, onClose }: Props
 					))}
 				</div>
 
-				<form className="new-project__form" onSubmit={(e) => void submit(e)}>
+				<form className="new-project__form" data-tm-form="new_project" onSubmit={(e) => void submit(e)}>
 					{kind === 'figma' ? (
 						<>
 							<label className="field">

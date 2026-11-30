@@ -379,6 +379,7 @@ function RevisionForm({ onSubmit }: { onSubmit: (d: string, f: string) => Promis
   const [busy, setBusy] = useState(false);
   return (
     <form
+      data-tm-form="package_revision"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);

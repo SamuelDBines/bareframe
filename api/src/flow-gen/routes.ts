@@ -21,6 +21,7 @@ import { PLAN_LIMITS, getUserPlanTier, refundGeneration, reserveGeneration } fro
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
 import { publishProjectUpdate } from '../projects/events.js';
 import { flowLlmForConfig, flowUsesLlm, type FlowGenerationInput, type FlowLlm } from './llm.js';
+import { createTelemetryClient } from '../telemetry/client.js';
 
 const generateBodySchema = z.object({
 	baseVersion: z.number().int().nonnegative(),
@@ -50,6 +51,7 @@ export async function generateFlowSpec(
 }
 
 export function createFlowGenerationRouter(pool: pg.Pool, config: Config) {
+	const telemetry = createTelemetryClient(config);
 	const auth = createProjectAuthMiddleware(pool, config);
 	const router = new Hono();
 	router.use('/projects/:projectId/flow/*', auth);
@@ -131,6 +133,11 @@ export function createFlowGenerationRouter(pool: pg.Pool, config: Config) {
 			const next = applyFlowSpec(document, spec, { platform, platforms, description, newId: defaultNewId });
 			const version = await replaceProjectDocument(pool, projectId, actor.userId, next.document, body.baseVersion);
 			reserved = false;
+			telemetry.trackEvent(
+				'flow_generated',
+				{ source: usedLlm ? 'ai' : 'fallback', refined: refining },
+				'/designer',
+			);
 			publishProjectUpdate(projectId, version);
 			return c.json({
 				version,

@@ -27,9 +27,11 @@ import { assertProjectAccess, replaceProjectDocument, tokenHasScope } from '../d
 import { attachConnectorButtonNodes } from '@bareframe/designer-core';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
 import { publishProjectUpdate } from '../projects/events.js';
+import { createTelemetryClient } from '../telemetry/client.js';
 
-export function createTemplatesRouter(pool: pg.Pool, _config: Config) {
-	const auth = createProjectAuthMiddleware(pool, _config);
+export function createTemplatesRouter(pool: pg.Pool, config: Config) {
+	const telemetry = createTelemetryClient(config);
+	const auth = createProjectAuthMiddleware(pool, config);
 	const router = new Hono();
 	router.use('/templates', auth);
 	router.use('/projects/:projectId/templates/*', auth);
@@ -177,6 +179,12 @@ export function createTemplatesRouter(pool: pg.Pool, _config: Config) {
 			}
 
 			const version = await replaceProjectDocument(pool, projectId, actor.userId, document, body.baseVersion);
+			const templateId = body.kind === 'flow' ? body.flowTemplateId : body.screenTemplateId;
+			telemetry.trackEvent(
+				'template_inserted',
+				{ template_id: templateId, kind: body.kind },
+				'/designer',
+			);
 			publishProjectUpdate(projectId, version);
 			return c.json({ version, document });
 		} catch (err) {

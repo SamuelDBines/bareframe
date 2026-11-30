@@ -21,6 +21,7 @@ import { refundGeneration, reserveGeneration } from '../plans/limits.js';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
 import { publishProjectUpdate } from '../projects/events.js';
 import { designLlmForConfig, designUsesLlm, type DesignGenerationInput, type DesignLlm } from './llm.js';
+import { createTelemetryClient } from '../telemetry/client.js';
 
 /** Same presets as the canvas device switch (Phone / Tablet / Desktop). */
 export const DEVICE_PRESET: Record<DesignDevice, string> = { phone: 'mobile', tablet: 'tablet', desktop: 'desktop-1440' };
@@ -50,6 +51,7 @@ export async function generateDesignSpec(
 }
 
 export function createDesignGenerationRouter(pool: pg.Pool, config: Config) {
+	const telemetry = createTelemetryClient(config);
 	const auth = createProjectAuthMiddleware(pool, config);
 	const router = new Hono();
 	router.use('/projects/:projectId/screens/*', auth);
@@ -162,6 +164,11 @@ export function createDesignGenerationRouter(pool: pg.Pool, config: Config) {
 				 ON CONFLICT (project_id, screen_key, device)
 				 DO UPDATE SET spec = EXCLUDED.spec, repairs = EXCLUDED.repairs, created_by = EXCLUDED.created_by, updated_at = NOW()`,
 				[projectId, screenKeyForPage(page), device, JSON.stringify(result.spec), JSON.stringify(result.repairs), actor.userId],
+			);
+			telemetry.trackEvent(
+				'screen_designed',
+				{ source: usedLlm ? 'ai' : 'fallback', device },
+				'/designer',
 			);
 			publishProjectUpdate(projectId, version);
 			return c.json({

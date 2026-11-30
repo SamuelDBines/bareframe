@@ -46,7 +46,7 @@ describe.skipIf(!databaseUrl)('create_flow_map MCP', () => {
 		const apiConfig = loadApiConfig();
 		const pool = createPool(apiConfig);
 		await setupTestDb(pool);
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 77,
 			login: 'flow-mcp',
 			name: null,

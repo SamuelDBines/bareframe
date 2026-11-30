@@ -3,6 +3,7 @@ import { hostname } from 'node:os';
 import { createPoolFromDatabaseUrl } from '../db/pool.js';
 import { loadConfig } from '../config.js';
 import { claimNextRenderJob } from '../db/render-jobs.js';
+import { createTelemetryClient } from '../telemetry/client.js';
 import {
 	processFlowMapJob,
 	processRenderFrameJob,
@@ -17,14 +18,14 @@ import { startRenderWorkerHealthServer } from './worker-health.js';
 const workerId = `${hostname()}-${process.pid}`;
 const pollMs = Number(process.env.RENDER_WORKER_POLL_MS ?? 1500);
 
-async function processOne(pool: pg.Pool): Promise<boolean> {
+async function processOne(pool: pg.Pool, telemetry: ReturnType<typeof createTelemetryClient>): Promise<boolean> {
 	const job = await claimNextRenderJob(pool, workerId);
 	if (!job) return false;
 
 	const payload = job.payload as Record<string, unknown>;
 	try {
 		if (job.kind === 'flow_map') {
-			await processFlowMapJob(pool, job.id, payload as FlowMapPayload);
+			await processFlowMapJob(pool, job.id, payload as FlowMapPayload, telemetry);
 		} else if (job.kind === 'screenshot_url') {
 			await processScreenshotUrlJob(pool, job.id, payload as {
 				url: string;
@@ -52,6 +53,7 @@ async function processOne(pool: pg.Pool): Promise<boolean> {
 
 async function main() {
 	const config = loadConfig();
+	const telemetry = createTelemetryClient(config);
 	const pool = createPoolFromDatabaseUrl(config.databaseUrl);
 	const healthPort = Number(process.env.RENDER_WORKER_HEALTH_PORT ?? 8081);
 	startRenderWorkerHealthServer(healthPort);
@@ -67,7 +69,7 @@ async function main() {
 	process.on('SIGTERM', shutdown);
 
 	for (;;) {
-		const didWork = await processOne(pool);
+		const didWork = await processOne(pool, telemetry);
 		if (!didWork) await new Promise((r) => setTimeout(r, pollMs));
 	}
 }

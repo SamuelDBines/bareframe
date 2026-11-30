@@ -27,6 +27,8 @@ export const testConfig: Config = {
 	stripeWebhookSecret: null,
 	figmaAccessToken: null,
 	githubInstallAppSlug: null,
+	telemetryUrl: null,
+	telemetrySecret: null,
 };
 
 export async function setupTestDb(pool: pg.Pool): Promise<void> {

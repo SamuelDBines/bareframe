@@ -21,8 +21,10 @@ import { createProjectAuthMiddleware, getActor, handleProjectError } from '../pr
 import { publishProjectUpdate } from '../projects/events.js';
 import { processFlowMapJob, processRenderFrameJob, processScreenshotUrlJob } from '../render/process-jobs.js';
 import { VersionConflictError } from '../db/projects.js';
+import { createTelemetryClient } from '../telemetry/client.js';
 
 export function createFlowMapRouter(pool: pg.Pool, config: Config) {
+	const telemetry = createTelemetryClient(config);
 	const auth = createProjectAuthMiddleware(pool, config);
 	const router = new Hono();
 
@@ -78,8 +80,10 @@ export function createFlowMapRouter(pool: pg.Pool, config: Config) {
 				JSON.stringify(payload),
 			]);
 
+			telemetry.trackEvent('website_import_started', { method: 'crawl' }, '/app');
+
 			if (process.env.RENDER_INLINE === '1' || config.nodeEnv === 'test') {
-				await processFlowMapJob(pool, renderJobId, payload);
+				await processFlowMapJob(pool, renderJobId, payload, telemetry);
 				publishProjectUpdate(projectId, (await getProjectById(pool, projectId))!.version);
 			}
 

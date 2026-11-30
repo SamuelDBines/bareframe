@@ -17,7 +17,10 @@ export function AuthCard({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
 	return (
 		<div className="bx-page auth-page">
-			<section className="auth-card bx-reveal">
+			<section
+			className="auth-card bx-reveal"
+			data-tm-section={signUp ? 'auth_sign_up' : 'auth_sign_in'}
+		>
 				<BrandMark />
 				{user ? (
 					<>

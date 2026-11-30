@@ -19,6 +19,8 @@ export type Config = {
 	stripeWebhookSecret: string | null;
 	figmaAccessToken: string | null;
 	githubInstallAppSlug: string | null;
+	telemetryUrl: string | null;
+	telemetrySecret: string | null;
 };
 
 function required(name: string): string {
@@ -62,6 +64,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 		stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET ?? null,
 		figmaAccessToken: env.FIGMA_ACCESS_TOKEN ?? null,
 		githubInstallAppSlug: env.GITHUB_INSTALL_APP_SLUG?.trim() ?? null,
+		telemetryUrl: env.TELEMETRY_URL?.trim() ?? null,
+		telemetrySecret: env.TELEMETRY_SECRET?.trim() ?? null,
 	};
 }
 

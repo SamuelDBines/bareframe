@@ -18,6 +18,8 @@ export function createPool(config: Config): pg.Pool {
 	return createPoolFromDatabaseUrl(config.databaseUrl);
 }
 
+export type UpsertUserResult = { user: UserRow; created: boolean };
+
 export async function upsertUser(
 	pool: pg.Pool,
 	data: {
@@ -27,8 +29,8 @@ export async function upsertUser(
 		avatarUrl: string | null;
 		email: string | null;
 	},
-): Promise<UserRow> {
-	const { rows } = await pool.query<UserRow>(
+): Promise<UpsertUserResult> {
+	const { rows } = await pool.query<UserRow & { created: boolean }>(
 		`
     INSERT INTO users (github_id, login, name, avatar_url, email, updated_at)
     VALUES ($1, $2, $3, $4, $5, NOW())
@@ -38,11 +40,14 @@ export async function upsertUser(
       avatar_url = EXCLUDED.avatar_url,
       email = COALESCE(EXCLUDED.email, users.email),
       updated_at = NOW()
-    RETURNING *
+    RETURNING *, (xmax = 0) AS created
     `,
 		[data.githubId, data.login, data.name, data.avatarUrl, data.email],
 	);
-	return mapUserRow(rows[0]!);
+	const row = rows[0]!;
+	const created = Boolean(row.created);
+	const { created: _c, ...userRow } = row;
+	return { user: mapUserRow(userRow as UserRow), created };
 }
 
 export async function createSession(

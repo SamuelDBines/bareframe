@@ -27,6 +27,7 @@ RUN pnpm --filter @bareframe/designer-core build
 WORKDIR /app/prototype
 RUN pnpm install --frozen-lockfile \
     && VITE_BAREFRAME_APP=designer \
+    VITE_TELEMETRY=1 \
     VITE_DOCS_SITE_URL=https://bareframe.org \
     VITE_DESIGNER_SITE_URL=https://designer.bareframe.org \
     BAREFRAME_DESIGNER_BUILD=1 \

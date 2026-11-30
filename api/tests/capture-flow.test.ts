@@ -72,7 +72,7 @@ describe.skipIf(!databaseUrl)('capture flow API', () => {
 	beforeAll(async () => {
 		pool = createPool(testConfig);
 		await setupTestDb(pool);
-		const user = await upsertUser(pool, {
+		const { user } = await upsertUser(pool, {
 			githubId: 503,
 			login: 'flow-cap',
 			name: null,

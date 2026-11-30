@@ -57,7 +57,15 @@ describe('Stripe billing webhooks', () => {
 	};
 
 	beforeAll(async () => {
-		vi.stubGlobal('fetch', fetchMock);
+		const realFetch = globalThis.fetch.bind(globalThis);
+		vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+			const href =
+				typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+			if (href.includes('t.example.test')) {
+				return fetchMock(input, init);
+			}
+			return realFetch(input, init);
+		});
 		const pgMod = await import('pg');
 		pool = new pgMod.default.Pool({ connectionString: testConfig.databaseUrl });
 		await setupTestDb(pool);

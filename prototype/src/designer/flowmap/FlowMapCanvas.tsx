@@ -233,7 +233,7 @@ function FlowMapCard({
 				}}
 			/>
 			<div className="flow-map-card__thumb">
-				<div className="flow-map-card__thumb-inner" aria-hidden>
+				<div className="flow-map-card__thumb-inner" style={{ width: thumb.width, height: thumb.height }} aria-hidden>
 					<FramePreview
 						frame={{ ...frame, width: thumb.width, height: thumb.height }}
 						page={previewPage}
@@ -713,7 +713,7 @@ export function FlowMapCanvas({
 				</div>
 			) : null}
 
-			{frames.length > 0 && workspaceMode === 'map' && !hideEmptyState ? (
+			{frames.length > 0 && !hideEmptyState ? (
 				<div
 					className="flow-map-minimap"
 					style={{ width: miniW, height: miniH }}
@@ -756,19 +756,19 @@ export function FlowMapCanvas({
 				</div>
 			) : null}
 
-			{workspaceMode === 'map' && frames.length > 0 && !hideEmptyState ? (
+			{frames.length > 0 && !hideEmptyState ? (
 			<div className="flow-map-zoom-bar" role="toolbar" aria-label="Zoom" data-testid="flow-map-zoom-bar">
-				<button type="button" className="zoom-btn" onClick={() => zoomBy(-0.1)} aria-label="Zoom out">
+				<button type="button" className="zoom-btn" onClick={() => zoomBy(-0.1)} aria-label="Zoom out" title="Zoom out (−)">
 					−
 				</button>
 				<span className="zoom-level" aria-live="polite">
 					{Math.round(camera.zoom * 100)}%
 				</span>
-				<button type="button" className="zoom-btn" onClick={() => zoomBy(0.1)} aria-label="Zoom in">
+				<button type="button" className="zoom-btn" onClick={() => zoomBy(0.1)} aria-label="Zoom in" title="Zoom in (+)">
 					+
 				</button>
 				<span className="zoom-sep" />
-				<button type="button" className="zoom-btn zoom-btn--text" onClick={() => runFit()}>
+				<button type="button" className="zoom-btn zoom-btn--text" onClick={() => runFit()} title="Fit every screen in view (0)">
 					Fit
 				</button>
 				{readOnly ? null : (
@@ -782,6 +782,7 @@ export function FlowMapCanvas({
 							runFit();
 						}}
 						data-testid="auto-layout"
+						title="Line screens up in flow order"
 					>
 						Auto-layout
 					</button>

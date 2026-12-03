@@ -1089,7 +1089,8 @@
 @media (max-width: 720px) {
 	.app-project-layout {
 		grid-template-columns: 1fr;
-		grid-template-rows: minmax(0, 1fr) min(38vh, 300px);
+		/* The map is the product: keep most of a phone screen for it. */
+		grid-template-rows: minmax(0, 1fr) min(30vh, 240px);
 		height: calc(100dvh - var(--bx-header-h, 56px));
 		min-height: 0;
 	}

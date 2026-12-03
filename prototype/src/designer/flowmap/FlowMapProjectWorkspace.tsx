@@ -201,7 +201,6 @@ export function FlowMapProjectWorkspace({
 					productDescription={state.project.productBrief?.description ?? state.project.name}
 					readOnly={readOnly}
 					hideEmptyState={showDescribe}
-					workspaceMode={mode}
 					onGenerateDesign={canUseDesignTools && !flowIsEmpty ? (frame) => void designs.designOne(frame, designDevice) : undefined}
 					designingFrameId={designs.queue.currentFrameId}
 					designBusy={designs.queue.running}

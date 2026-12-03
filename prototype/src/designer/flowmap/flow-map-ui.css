@@ -512,8 +512,6 @@
 }
 
 .flow-map-card__thumb-inner {
-	width: 393px;
-	height: 520px;
 	transform-origin: top left;
 	transform: scale(var(--flow-thumb-scale, 0.692));
 }
@@ -670,7 +668,7 @@
 .flow-map-minimap {
 	position: absolute;
 	right: 16px;
-	top: 16px;
+	bottom: 16px;
 	padding: 6px;
 	box-sizing: content-box;
 	border-radius: 14px;
@@ -846,16 +844,41 @@
 
 @media (max-width: 720px) {
 	.proto__bar {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr) auto;
+		padding: 0.75rem 1rem;
 	}
 
 	.proto__bar-center {
 		order: 3;
+		grid-column: 1 / -1;
 	}
 
+	/* One row of compact buttons: Back and Close keep only their arrow and cross. */
 	.proto__actions {
-		flex-wrap: wrap;
-		justify-content: flex-end;
+		gap: 0.35rem;
+	}
+
+	.proto__btn {
+		padding: 0.45rem 0.8rem;
+	}
+
+	.proto__btn .proto__btn-label {
+		display: none;
+	}
+
+	.proto__btn .proto__btn-short {
+		display: inline;
+	}
+
+	.proto__title {
+		min-width: 0;
+	}
+
+	.proto__title strong,
+	.proto__title span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 }
 
@@ -878,6 +901,7 @@
 }
 
 .proto__btn {
+	white-space: nowrap;
 	padding: 0.5rem 1rem;
 	border-radius: var(--bx-pill);
 	border: 1px solid rgb(255 255 255 / 18%);
@@ -886,6 +910,10 @@
 	font: 600 0.85rem var(--bx-font);
 	cursor: pointer;
 	transition: background var(--bx-fast) var(--bx-ease);
+}
+
+.proto__btn-short {
+	display: none;
 }
 
 .proto__btn:hover:not(:disabled) {
@@ -1066,6 +1094,20 @@
 	pointer-events: none;
 }
 
+.proto__hint-touch {
+	display: none;
+}
+
+@media (pointer: coarse) {
+	.proto__hint-keys {
+		display: none;
+	}
+
+	.proto__hint-touch {
+		display: inline;
+	}
+}
+
 .flow-map-toolbar__tools {
 	border-left: 1px solid var(--bx-border);
 	padding-left: 0.65rem;
@@ -1074,10 +1116,11 @@
 @media (max-width: 720px) {
 	.flow-map-toolbar {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: auto minmax(0, 1fr);
+		/* Modes and edit tools share the first row; the actions get a full row of their own. */
 		grid-template-areas:
-			'modes modes'
-			'tools actions';
+			'modes tools'
+			'actions actions';
 		align-items: center;
 		gap: 0.45rem 0.65rem;
 		padding: 0.5rem 0.65rem;
@@ -1101,17 +1144,17 @@
 
 	.flow-map-toolbar__tools {
 		grid-area: tools;
-		border-left: 0;
-		padding-left: 0;
-		flex-wrap: wrap;
+		justify-self: start;
+		flex-direction: row;
+		flex-wrap: nowrap;
 	}
 
 	.flow-map-toolbar__actions {
 		grid-area: actions;
-		justify-self: end;
+		justify-self: stretch;
 		align-self: center;
 		flex-shrink: 0;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		justify-content: flex-end;
 		max-width: 100%;
 		gap: 0.35rem;
@@ -1119,6 +1162,7 @@
 		z-index: 1;
 	}
 
+	.flow-toolbar-refine span,
 	.flow-toolbar-prototype span {
 		position: absolute;
 		width: 1px;
@@ -1131,6 +1175,7 @@
 		border: 0;
 	}
 
+	.flow-toolbar-refine,
 	.flow-toolbar-prototype {
 		padding-left: 0.55rem;
 		padding-right: 0.55rem;
@@ -1463,7 +1508,8 @@
 .flow-gen-toast {
 	position: absolute;
 	left: 50%;
-	bottom: 20px;
+	/* Clear of the zoom bar and minimap along the bottom edge. */
+	bottom: 72px;
 	transform: translateX(-50%);
 	margin: 0;
 	max-width: calc(100% - 32px);
@@ -1627,8 +1673,8 @@
 }
 
 @media (max-width: 640px) {
-	.flow-gen-toast {
-		bottom: 72px;
+	.flow-map-minimap {
+		display: none;
 	}
 
 	.design-bar__progress progress {

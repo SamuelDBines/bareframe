@@ -384,6 +384,32 @@ test.describe('generate screen designs', () => {
 		await expect(page.getByTestId('design-all')).toBeEnabled();
 	});
 
+	test('panning the map does not reload the screen previews', async ({ page }) => {
+		// Freshly mapped screens have no content yet, so each card shows a generated template preview.
+		await openMappedProject(page);
+		await expect(page.locator('.flow-map-card .frame-preview-shell--ready')).toHaveCount(4, { timeout: 15_000 });
+		// Let the camera fit settle before counting.
+		await page.waitForTimeout(700);
+
+		const result = await page.evaluate(async () => {
+			let loads = 0;
+			document.querySelectorAll('.flow-map-card iframe').forEach((f) => f.addEventListener('load', () => (loads += 1)));
+			const world = document.querySelector<HTMLElement>('.flow-map-world')!;
+			const grid = document.querySelector<HTMLElement>('.flow-map-grid')!;
+			const before = world.style.transform;
+			for (let i = 0; i < 12; i++) {
+				grid.dispatchEvent(new WheelEvent('wheel', { deltaX: 12, deltaY: 6, bubbles: true, cancelable: true }));
+				await new Promise((r) => setTimeout(r, 20));
+			}
+			await new Promise((r) => setTimeout(r, 400));
+			return { moved: world.style.transform !== before, loads, ready: document.querySelectorAll('.flow-map-card .frame-preview-shell--ready').length };
+		});
+		expect(result.moved).toBe(true);
+		// Each reload blanks the card for a moment: that was the flicker while moving.
+		expect(result.loads).toBe(0);
+		expect(result.ready).toBe(4);
+	});
+
 	test('keeps going when an autosave lands mid-queue', async ({ page }) => {
 		const api = await openMappedProject(page, { saveDuringFirstDesign: true });
 		await page.getByTestId('design-all').click();

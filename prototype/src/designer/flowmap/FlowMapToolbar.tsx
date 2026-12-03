@@ -186,7 +186,7 @@ export function FlowMapToolbar({
 					{onRefineFlow ? (
 						<button
 							type="button"
-							className="btn btn-secondary btn-sm"
+							className="btn btn-secondary btn-sm flow-toolbar-refine"
 							data-testid="flow-refine-open"
 							onClick={(e) => {
 								// Safari doesn't focus buttons on click; the dialog returns focus to whatever had it.

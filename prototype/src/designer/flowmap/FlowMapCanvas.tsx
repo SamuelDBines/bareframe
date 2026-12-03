@@ -305,13 +305,11 @@ export function FlowMapCanvas({
 	onGenerateDesign,
 	designingFrameId,
 	designBusy,
-	workspaceMode = 'map',
 	previewDevice = 'phone',
 	previewDesigns,
 	productDescription,
 }: {
 	projectId?: string;
-	workspaceMode?: 'map' | 'edit';
 	previewDevice?: DesignDevice;
 	previewDesigns?: Map<string, import('@bareframe/designer-core').DesignSpec>;
 	productDescription?: string;

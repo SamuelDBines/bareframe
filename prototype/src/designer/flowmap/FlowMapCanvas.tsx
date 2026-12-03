@@ -24,6 +24,9 @@ import { mapThumbSizeForDevice } from './designViewport';
 
 const SEV_LABEL: Record<Severity, string> = { critical: 'Critical', major: 'Major', minor: 'Minor', info: 'Info' };
 
+const NO_ACTIONS: string[] = [];
+const NO_DESIGNS = new Map<string, DesignSpec>();
+
 function applyWorldTransform(el: HTMLElement | null, camera: Camera) {
 	if (!el) return;
 	el.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})`;
@@ -148,9 +151,12 @@ function FlowMapCard({
 }) {
 	const review = useReview();
 	const projectNotes = useProjectNotes();
+	// Keyed on the labels, not the array: a new preview page reloads the card's iframe (a visible flash).
+	const actionsKey = outgoingActions.join('\u0000');
 	const previewPage = useMemo(
 		() => resolveMapPreviewPage(page, previewDevice, previewDesigns, productDescription, outgoingActions),
-		[page, previewDevice, previewDesigns, productDescription, outgoingActions],
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[page, previewDevice, previewDesigns, productDescription, actionsKey],
 	);
 	const thumb = mapThumbSizeForDevice(previewDevice);
 	const hasDesign = (previewPage.nodes[previewPage.rootNodeId]?.children.length ?? 0) > 0;
@@ -342,6 +348,11 @@ export function FlowMapCanvas({
 
 	const routed = useMemo(() => routeConnectors(frames, project.connectors), [frames, project.connectors]);
 	const connectorById = useMemo(() => new Map(project.connectors.map((c) => [c.id, c])), [project.connectors]);
+	const outgoingActionsByFrame = useMemo(() => {
+		const map = new Map<string, string[]>();
+		for (const c of project.connectors) map.set(c.fromFrameId, [...(map.get(c.fromFrameId) ?? []), c.label ?? 'Next']);
+		return map;
+	}, [project.connectors]);
 
 	const issuesByFrame = useMemo(() => {
 		if (!review) return null;
@@ -637,10 +648,8 @@ export function FlowMapCanvas({
 						if (!page) return null;
 						const themeId = (frame.themeId ?? project.defaultThemeId) as ThemeId;
 						const anns = project.annotations.filter((a) => a.frameId === frame.id);
-						const outgoingActions = project.connectors
-							.filter((c) => c.fromFrameId === frame.id)
-							.map((c) => c.label ?? 'Next');
-						const designs = previewDesigns ?? new Map();
+						const outgoingActions = outgoingActionsByFrame.get(frame.id) ?? NO_ACTIONS;
+						const designs = previewDesigns ?? NO_DESIGNS;
 						const desc = productDescription ?? project.productBrief?.description ?? project.name;
 						const linked =
 							!selected ||

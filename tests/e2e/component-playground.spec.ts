@@ -74,6 +74,50 @@ test.describe('component playground', () => {
 		await expect(button).toBeEnabled();
 	});
 
+	test('viewport buttons set the preview width', async ({ page }) => {
+		await page.goto('/#/components/button', { waitUntil: 'domcontentloaded' });
+		const stage = page.getByTestId('playground-stage');
+		await expect(stage.getByRole('button', { name: 'Save changes' })).toBeVisible({ timeout: 20_000 });
+		const viewport = page.getByRole('group', { name: 'Viewport width' });
+		const width = () => stage.evaluate((el) => el.getBoundingClientRect().width);
+
+		await viewport.getByRole('button', { name: 'Mobile' }).click();
+		await expect(viewport.getByRole('button', { name: 'Mobile' })).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByTestId('playground-size')).toHaveText('Mobile · 375px');
+		await expect.poll(width).toBeCloseTo(375, 0);
+
+		await viewport.getByRole('button', { name: 'Tablet' }).click();
+		await expect(page.getByTestId('playground-size')).toHaveText('Tablet · 768px');
+		await expect.poll(width).toBeCloseTo(768, 0);
+
+		await viewport.getByRole('button', { name: 'Desktop' }).click();
+		await expect(page.getByTestId('playground-size')).toHaveText('Desktop · full width');
+		await expect.poll(width).not.toBeCloseTo(768, 0);
+	});
+
+	test('light, dark and theme buttons restyle the preview', async ({ page }) => {
+		await page.goto('/#/components/button', { waitUntil: 'domcontentloaded' });
+		const stage = page.getByTestId('playground-stage');
+		await expect(stage.getByRole('button', { name: 'Save changes' })).toBeVisible({ timeout: 20_000 });
+		const mode = page.getByRole('group', { name: 'Color mode' });
+		const bg = () => stage.evaluate((el) => getComputedStyle(el).backgroundColor);
+
+		await mode.getByRole('button', { name: 'Light' }).click();
+		await expect.poll(bg).toBe('rgb(255, 255, 255)');
+		const light = await bg();
+
+		await mode.getByRole('button', { name: 'Dark' }).click();
+		await expect(mode.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
+		await expect.poll(bg).not.toBe(light);
+		// Only the preview changes: the docs page itself keeps its theme.
+		await expect(page.locator('html')).not.toHaveAttribute('data-bf-theme', 'dark');
+
+		// Picking a theme from the list shows that theme.
+		await page.getByLabel('Preview theme').selectOption('dark');
+		await expect(mode.getByRole('button', { name: 'Theme' })).toHaveAttribute('aria-pressed', 'true');
+		await expect.poll(bg).not.toBe(light);
+	});
+
 	test('moving between components resets the playground', async ({ page }) => {
 		await page.goto('/#/components/button', { waitUntil: 'domcontentloaded' });
 		await expect(page.getByTestId('playground-preview').getByRole('button', { name: 'Save changes' })).toBeVisible({

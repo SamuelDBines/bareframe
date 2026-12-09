@@ -7,9 +7,36 @@ import { PlaygroundPortalProvider, PlaygroundOverlayLayer, PlaygroundFloatingPor
 import {
 	type PlaygroundViewportId,
 	PLAYGROUND_STAGE_MAX_WIDTH,
+	PLAYGROUND_VIEWPORT_LABEL,
+	scopeThemeCss,
 } from './playgroundViewport';
 
 type ViewportId = PlaygroundViewportId;
+
+const themeCssCache = new Map<ThemeId, Promise<string>>();
+
+/** The chosen theme's tokens, scoped to the preview frame (see scopeThemeCss). */
+function usePreviewThemeCss(themeId: ThemeId): string {
+	const [css, setCss] = useState('');
+	useEffect(() => {
+		let cancelled = false;
+		let pending = themeCssCache.get(themeId);
+		if (!pending) {
+			pending = fetch(`${import.meta.env.BASE_URL}themes/${themeId}.css`)
+				.then((res) => (res.ok ? res.text() : ''))
+				.then((text) => scopeThemeCss(text, themeId))
+				.catch(() => '');
+			themeCssCache.set(themeId, pending);
+		}
+		void pending.then((text) => {
+			if (!cancelled) setCss(text);
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [themeId]);
+	return css;
+}
 
 type Props = {
 	entry: ComponentRegistryEntry;
@@ -61,6 +88,7 @@ export function ComponentPlayground({ entry }: Props) {
 	const interaction = (props.__interaction as PreviewInteractionState) ?? 'default';
 	const effectiveTheme: ThemeId =
 		colorMode === 'theme' ? previewTheme : colorMode === 'dark' ? 'dark' : 'light';
+	const themeCss = usePreviewThemeCss(effectiveTheme);
 
 	const simulated = (interaction === 'disabled' || interaction === 'loading') && !interactionProps(entry, interaction);
 	const liveProps = useMemo(
@@ -202,11 +230,16 @@ export function ComponentPlayground({ entry }: Props) {
 	const activeVariant = typeof liveProps.variant === 'string' ? liveProps.variant : entry.variants[0];
 	const previewNode = (
 		<div className="playground-frame" data-bf-theme={effectiveTheme} data-viewport={viewport}>
+			{themeCss ? <style data-playground-theme={effectiveTheme}>{themeCss}</style> : null}
 			<div className="playground-frame__toolbar playground-frame__toolbar--compact">
 				<select
 					className="playground-toolbar__theme-select"
 					value={previewTheme}
-					onChange={(e) => setPreviewTheme(e.target.value as ThemeId)}
+					onChange={(e) => {
+						setPreviewTheme(e.target.value as ThemeId);
+						// Picking a theme means "show me this theme", not a forced light/dark mode.
+						setColorMode('theme');
+					}}
 					aria-label="Preview theme"
 				>
 					{THEME_IDS.filter((id) => id !== 'system').map((id) => (
@@ -222,9 +255,11 @@ export function ComponentPlayground({ entry }: Props) {
 								key={mode}
 								type="button"
 								className={colorMode === mode ? 'is-active' : undefined}
+								aria-pressed={colorMode === mode}
+								title={mode === 'theme' ? 'Show the theme picked in the list' : undefined}
 								onClick={() => setColorMode(mode)}
 							>
-								{mode === 'theme' ? 'Auto' : mode === 'light' ? 'Light' : 'Dark'}
+								{mode === 'theme' ? 'Theme' : mode === 'light' ? 'Light' : 'Dark'}
 							</button>
 						))}
 					</div>
@@ -234,6 +269,7 @@ export function ComponentPlayground({ entry }: Props) {
 								key={vp}
 								type="button"
 								className={viewport === vp ? 'is-active' : undefined}
+								aria-pressed={viewport === vp}
 								onClick={() => setViewport(vp)}
 							>
 								{vp.charAt(0).toUpperCase() + vp.slice(1)}
@@ -242,6 +278,10 @@ export function ComponentPlayground({ entry }: Props) {
 					</div>
 				</div>
 			</div>
+			<p className="playground-frame__size" data-testid="playground-size" aria-live="polite">
+				{PLAYGROUND_VIEWPORT_LABEL[viewport]}
+			</p>
+			<div className="playground-frame__viewport">
 			<div className="playground-frame__stage" data-testid="playground-stage">
 				<div
 					className={`playground-frame__canvas ${previewWrapperClass(interaction, simulated)}`}
@@ -265,6 +305,7 @@ export function ComponentPlayground({ entry }: Props) {
 						<PlaygroundFloatingPortalLayer onPortalRootChange={setFloatingPortalRoot} />
 					</PlaygroundPortalProvider>
 				</div>
+			</div>
 			</div>
 		</div>
 	);

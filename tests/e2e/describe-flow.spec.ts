@@ -408,6 +408,79 @@ test.describe('generate screen designs', () => {
 		// Each reload blanks the card for a moment: that was the flicker while moving.
 		expect(result.loads).toBe(0);
 		expect(result.ready).toBe(4);
+
+		// Selecting a card re-renders the map too; previews must not reload then either.
+		await page.evaluate(() => {
+			(window as unknown as { __loads: number }).__loads = 0;
+			document
+				.querySelectorAll('.flow-map-card iframe')
+				.forEach((f) => f.addEventListener('load', () => ((window as unknown as { __loads: number }).__loads += 1)));
+		});
+		await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+		await page.getByRole('button', { name: 'Home', exact: true }).click();
+		await page.waitForTimeout(400);
+		expect(await page.evaluate(() => (window as unknown as { __loads: number }).__loads)).toBe(0);
+	});
+
+	test('cards take the shape of the chosen device without overlapping', async ({ page }) => {
+		await openMappedProject(page);
+		const boxes = () =>
+			page.locator('.flow-map-card').evaluateAll((cards) =>
+				cards
+					.map((c) => ({ x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }))
+					.sort((a, b) => a.x - b.x || a.y - b.y),
+			);
+		const bar = page.getByTestId('design-bar');
+		const phone = await boxes();
+		expect(phone[0]!.h).toBeGreaterThan(phone[0]!.w);
+
+		await bar.getByRole('button', { name: /Desktop/ }).click();
+		await expect.poll(async () => (await boxes())[0]!.w).toBeGreaterThan(phone[0]!.w);
+		const desktop = await boxes();
+		expect(desktop[0]!.w).toBeGreaterThan(desktop[0]!.h);
+		// Screens in the same row keep a gap between them at the bigger size.
+		for (let i = 1; i < desktop.length; i++) {
+			const a = desktop[i - 1]!;
+			const b = desktop[i]!;
+			if (Math.abs(a.y - b.y) < 1) expect(b.x).toBeGreaterThan(a.x + a.w + 40);
+		}
+		// The thumbnail fills the card's width at the device's own proportions.
+		const thumb = await page.locator('.flow-map-card').first().evaluate((c) => {
+			const inner = c.querySelector<HTMLElement>('.flow-map-card__thumb-inner')!;
+			// Screen sizes include the map's zoom; the ratio cancels it out.
+			return { card: c.offsetWidth, ratio: inner.getBoundingClientRect().width / c.getBoundingClientRect().width };
+		});
+		expect(Math.abs(thumb.ratio * thumb.card - (thumb.card - 2))).toBeLessThan(2);
+
+		await bar.getByRole('button', { name: /Tablet/ }).click();
+		await expect.poll(async () => (await boxes())[0]!.w).toBeLessThan(desktop[0]!.w);
+	});
+
+	test('the + on a card adds the next screen, linked and laid out', async ({ page }) => {
+		await openMappedProject(page);
+		await page.getByRole('button', { name: 'Add a screen after Home' }).click();
+		const menu = page.getByTestId('add-next-menu');
+		await expect(menu).toContainText('Next screen after Home');
+		await expect(menu.getByRole('searchbox', { name: 'Find a screen' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(menu).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Add a screen after Home' }).click();
+		await menu.getByRole('searchbox', { name: 'Find a screen' }).fill('check');
+		await menu.getByRole('button', { name: 'Checkout', exact: true }).click();
+		await expect(menu).toHaveCount(0);
+		await expect(page.locator('.flow-map-card')).toHaveCount(5);
+		await expect(page.getByRole('button', { name: 'Checkout', exact: true })).toBeAttached();
+		await expect(page.locator('.flow-map-edges')).toContainText('Continue');
+		// It starts from the checkout template, not an empty page.
+		const thumb = page.frameLocator('iframe[title="Preview Checkout"]').first();
+		await expect(thumb.locator('button, input').first()).toBeAttached();
+
+		// A blank screen is one click away too.
+		await page.getByRole('button', { name: 'Add a screen after Checkout' }).click();
+		await menu.getByRole('button', { name: 'Blank screen' }).click();
+		await expect(page.locator('.flow-map-card')).toHaveCount(6);
+		await expect(page.getByRole('button', { name: 'New screen', exact: true })).toBeAttached();
 	});
 
 	test('keeps going when an autosave lands mid-queue', async ({ page }) => {

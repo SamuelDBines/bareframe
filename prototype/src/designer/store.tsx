@@ -18,7 +18,14 @@ import {
 	layoutCompareMatrix,
 	relayoutFrameSet,
 } from './frameLayout';
-import { boundsForFlowMapFrames } from './flowmap/flowMapLayout';
+import {
+	buildScreenVariantTree,
+	designToNodes,
+	getScreenTemplate,
+	type DesignDevice,
+	type ScreenTemplateId,
+} from '@bareframe/designer-core';
+import { FLOW_CARD_SIZES, boundsForFlowMapFrames, displayFrames } from './flowmap/flowMapLayout';
 import { duplicatePageTree } from './flowmap/duplicatePage';
 import { createEmptyDesignerProject, createInitialProject, PAGE_ID } from './initialProject';
 import type {
@@ -83,6 +90,8 @@ type Action =
 			x: number;
 			y: number;
 			connectFrom?: { frameId: string; label: string };
+			/** Lay the screen out from a template instead of a heading and body. */
+			template?: { id: ScreenTemplateId; device: DesignDevice };
 	  }
 	| { type: 'addAnnotation'; annotation: Omit<Annotation, 'id'> & { id?: string } }
 	| { type: 'deleteConnector'; connectorId: string }
@@ -320,6 +329,23 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 					[bodyId]: { id: bodyId, name: 'Body', type: 'text', parentId: rootId, children: [], content: { text: action.body ?? '', textTag: 'p' }, layout: textLayout },
 				},
 			});
+			if (action.template) {
+				const tpl = getScreenTemplate(action.template.id);
+				const variantId = tpl.variants[0]!.id;
+				const page = project.pages[project.pages.length - 1]!;
+				const tree = buildScreenVariantTree(tpl.id, variantId, action.template.device);
+				project.pages[project.pages.length - 1] = {
+					...designToNodes({ ...page, nodes: { [rootId]: { ...page.nodes[rootId]!, children: [] } } }, tree, newId),
+					brief: {
+						key: pageId,
+						purpose: tpl.description,
+						keyContent: [],
+						states: ['default'],
+						templateId: tpl.id,
+						templateVariant: variantId,
+					},
+				};
+			}
 			const preset = getDevicePreset('iphone-15')!;
 			const dim = deviceDimensions(preset);
 			project.frames.push({
@@ -752,7 +778,10 @@ export function DesignerProvider({
 		const frames = flowMap
 			? project.frames.filter((f) => !f.ghost && project.pages.some((p) => p.id === f.pageId))
 			: project.frames.filter((f) => f.ghost || f.pageId === ui.activePageId);
-		let bounds = flowMap ? boundsForFlowMapFrames(frames) : boundsForFrames(frames);
+		// The flow map sizes cards for its preview device; fit what is actually drawn.
+		const flowEl = document.querySelector<HTMLElement>('.flow-map-viewport');
+		const cardSize = FLOW_CARD_SIZES[(flowEl?.dataset.cardDevice as DesignDevice | undefined) ?? 'phone'] ?? FLOW_CARD_SIZES.phone;
+		let bounds = flowMap ? boundsForFlowMapFrames(displayFrames(frames, cardSize), cardSize) : boundsForFrames(frames);
 		if (ui.compare?.kind === 'matrix' && ui.compare.layout) {
 			const l = ui.compare.layout;
 			const headerBounds = {

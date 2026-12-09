@@ -4,8 +4,11 @@ import {
 	FLOW_CARD_HEIGHT,
 	FLOW_CARD_WIDTH,
 	FLOW_LABEL_HEIGHT,
+	FLOW_ORIGIN_X,
+	FLOW_ORIGIN_Y,
 	FLOW_THUMB_HEIGHT,
 	layeredFlowLayout as layeredLayout,
+	type DesignDevice,
 } from '@bareframe/designer-core';
 import type { DesignerProject } from '../types';
 
@@ -19,6 +22,46 @@ export {
 	FLOW_THUMB_HEIGHT,
 	layeredLayout,
 };
+
+export type FlowCardSize = { w: number; thumbH: number; h: number };
+
+const cardSize = (w: number, thumbH: number): FlowCardSize => ({ w, thumbH, h: thumbH + FLOW_LABEL_HEIGHT });
+
+/**
+ * Card shape for the chosen preview device: phones are tall, desktops wide. Positions are stored
+ * for phone cards; the map spreads them out (or in) so bigger cards keep the same gaps.
+ */
+export const FLOW_CARD_SIZES: Record<DesignDevice, FlowCardSize> = {
+	phone: cardSize(FLOW_CARD_WIDTH, FLOW_THUMB_HEIGHT),
+	tablet: cardSize(360, 456),
+	desktop: cardSize(520, 324),
+};
+
+const PHONE_CARD = FLOW_CARD_SIZES.phone;
+
+function spread(size: FlowCardSize) {
+	return {
+		x: (size.w + FLOW_CARD_GAP_X) / (PHONE_CARD.w + FLOW_CARD_GAP_X),
+		y: (size.h + FLOW_CARD_GAP_Y) / (PHONE_CARD.h + FLOW_CARD_GAP_Y),
+	};
+}
+
+/** Where a stored (phone-sized) position sits on a map showing cards of `size`. */
+export function toDisplayPosition(p: { x: number; y: number }, size: FlowCardSize): { x: number; y: number } {
+	const k = spread(size);
+	return { x: FLOW_ORIGIN_X + (p.x - FLOW_ORIGIN_X) * k.x, y: FLOW_ORIGIN_Y + (p.y - FLOW_ORIGIN_Y) * k.y };
+}
+
+/** The stored position for a point on a map showing cards of `size` (e.g. after a drag). */
+export function fromDisplayPosition(p: { x: number; y: number }, size: FlowCardSize): { x: number; y: number } {
+	const k = spread(size);
+	return { x: FLOW_ORIGIN_X + (p.x - FLOW_ORIGIN_X) / k.x, y: FLOW_ORIGIN_Y + (p.y - FLOW_ORIGIN_Y) / k.y };
+}
+
+export function displayFrames<T extends { x: number; y: number }>(frames: T[], size: FlowCardSize): T[] {
+	if (size === PHONE_CARD) return frames;
+	return frames.map((f) => ({ ...f, ...toDisplayPosition(f, size) }));
+}
 
 /** Port spacing when several connectors leave or enter the same side of a card. */
 const PORT_SPACING = 34;
@@ -55,14 +98,15 @@ export function autoLayoutFlowMap(project: DesignerProject): { frameId: string; 
 
 export function boundsForFlowMapFrames(
 	frames: { x: number; y: number }[],
+	size: FlowCardSize = PHONE_CARD,
 ): { x: number; y: number; w: number; h: number } | null {
 	if (frames.length === 0) return null;
 	const xs = frames.map((f) => f.x);
 	const ys = frames.map((f) => f.y);
 	const minX = Math.min(...xs);
 	const minY = Math.min(...ys);
-	const maxX = Math.max(...xs.map((x) => x + FLOW_CARD_WIDTH));
-	const maxY = Math.max(...ys.map((y) => y + FLOW_CARD_HEIGHT));
+	const maxX = Math.max(...xs.map((x) => x + size.w));
+	const maxY = Math.max(...ys.map((y) => y + size.h));
 	return { x: minX - 64, y: minY - 64, w: maxX - minX + 128, h: maxY - minY + 128 };
 }
 
@@ -129,34 +173,35 @@ export function truncateLabel(text: string) {
 export function routeConnectors(
 	frames: { id: string; x: number; y: number }[],
 	connectors: { id: string; fromFrameId: string; toFrameId: string; label?: string; trigger?: string }[],
+	size: FlowCardSize = PHONE_CARD,
 ): RoutedConnector[] {
 	const byId = new Map(frames.map((f) => [f.id, f]));
 	const valid = connectors.filter(
 		(c) => byId.has(c.fromFrameId) && byId.has(c.toFrameId) && c.fromFrameId !== c.toFrameId,
 	);
-	const cards: Box[] = frames.map((f) => ({ x: f.x, y: f.y, w: FLOW_CARD_WIDTH, h: FLOW_CARD_HEIGHT }));
+	const cards: Box[] = frames.map((f) => ({ x: f.x, y: f.y, w: size.w, h: size.h }));
 	const minY = Math.min(...frames.map((f) => f.y));
-	const maxY = Math.max(...frames.map((f) => f.y + FLOW_CARD_HEIGHT));
+	const maxY = Math.max(...frames.map((f) => f.y + size.h));
 
 	const blocked = (x1: number, x2: number, yA: number, yB: number, skip: Set<string>) =>
 		frames.some((f) => {
 			if (skip.has(f.id)) return false;
 			const lo = Math.min(yA, yB) - 20;
 			const hi = Math.max(yA, yB) + 20;
-			return f.x + FLOW_CARD_WIDTH > x1 && f.x < x2 && f.y < hi && f.y + FLOW_THUMB_HEIGHT > lo;
+			return f.x + size.w > x1 && f.x < x2 && f.y < hi && f.y + size.thumbH > lo;
 		});
 
 	const kinds = new Map<string, RoutedConnector['kind']>();
 	for (const c of valid) {
 		const a = byId.get(c.fromFrameId)!;
 		const b = byId.get(c.toFrameId)!;
-		if (Math.abs(b.x - a.x) < FLOW_CARD_WIDTH / 2 && b.y > a.y + FLOW_CARD_HEIGHT) kinds.set(c.id, 'down');
-		else if (b.x <= a.x + FLOW_CARD_WIDTH / 2) kinds.set(c.id, 'back');
+		if (Math.abs(b.x - a.x) < size.w / 2 && b.y > a.y + size.h) kinds.set(c.id, 'down');
+		else if (b.x <= a.x + size.w / 2) kinds.set(c.id, 'back');
 		else {
-			const y1 = a.y + FLOW_THUMB_HEIGHT / 2;
-			const y2 = b.y + FLOW_THUMB_HEIGHT / 2;
+			const y1 = a.y + size.thumbH / 2;
+			const y2 = b.y + size.thumbH / 2;
 			const skip = new Set([a.id, b.id]);
-			kinds.set(c.id, blocked(a.x + FLOW_CARD_WIDTH, b.x, y1, y2, skip) ? 'long' : 'forward');
+			kinds.set(c.id, blocked(a.x + size.w, b.x, y1, y2, skip) ? 'long' : 'forward');
 		}
 	}
 
@@ -169,7 +214,7 @@ export function routeConnectors(
 			const oq = byId.get(side === 'out' ? q.toFrameId : q.fromFrameId)!;
 			return op.y - oq.y || op.x - oq.x;
 		});
-		const mid = f.y + FLOW_THUMB_HEIGHT / 2;
+		const mid = f.y + size.thumbH / 2;
 		sorted.forEach((c, i) => {
 			const y = mid + (i - (sorted.length - 1) / 2) * PORT_SPACING;
 			const cur = portY.get(c.id) ?? { out: mid, in: mid };
@@ -193,25 +238,25 @@ export function routeConnectors(
 		const w = labelWidth(text);
 		if (kind === 'down') {
 			// Same column, straight down: bottom edge to top edge, label in the gap.
-			const sx = a.x + FLOW_CARD_WIDTH / 2;
-			const tx = b.x + FLOW_CARD_WIDTH / 2;
-			const sy = a.y + FLOW_CARD_HEIGHT;
+			const sx = a.x + size.w / 2;
+			const tx = b.x + size.w / 2;
+			const sy = a.y + size.h;
 			const ty = b.y;
 			const midY = (sy + ty) / 2;
 			const d = `M ${sx} ${sy} C ${sx} ${midY}, ${tx} ${midY}, ${tx} ${ty - 4}`;
 			return { id: c.id, d, kind, label: { x: (sx + tx) / 2, y: midY, w, text } };
 		}
 		if (kind === 'back') {
-			const sx = a.x + FLOW_CARD_WIDTH / 2;
-			const tx = b.x + FLOW_CARD_WIDTH / 2;
-			const sy = a.y + FLOW_CARD_HEIGHT;
-			const ty = b.y + FLOW_CARD_HEIGHT;
+			const sx = a.x + size.w / 2;
+			const tx = b.x + size.w / 2;
+			const sy = a.y + size.h;
+			const ty = b.y + size.h;
 			const lane = maxY + 56 + backIndex++ * CHANNEL_SPACING * 2;
 			const d = `M ${sx} ${sy} C ${sx} ${lane}, ${tx} ${lane}, ${tx} ${ty + 4}`;
 			return { id: c.id, d, kind, label: { x: (sx + tx) / 2, y: lane - 8, w, text } };
 		}
 		const p = portY.get(c.id)!;
-		const x1 = a.x + FLOW_CARD_WIDTH;
+		const x1 = a.x + size.w;
 		const x2 = b.x;
 		if (kind === 'long') {
 			const ch = minY - 56 - longIndex++ * CHANNEL_SPACING;

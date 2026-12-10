@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { THEME_IDS, THEME_LABELS, type ThemeId } from '../../theme/themes';
+import { useTheme } from '../../theme/ThemeContext';
 import { generateComponentSnippet } from '../../components/library/codegen';
 import type { ComponentRegistryEntry, PreviewInteractionState } from '../../components/library/types';
 import { PreviewCodeTabs } from './docs/PreviewCodeTabs';
@@ -15,10 +16,17 @@ type ViewportId = PlaygroundViewportId;
 
 const themeCssCache = new Map<ThemeId, Promise<string>>();
 
-/** The chosen theme's tokens, scoped to the preview frame (see scopeThemeCss). */
-function usePreviewThemeCss(themeId: ThemeId): string {
+/**
+ * The chosen theme's tokens, scoped to the preview frame (see scopeThemeCss). The site's own theme
+ * is already on the page, so nothing is fetched for it (and nothing reflows after load).
+ */
+function usePreviewThemeCss(themeId: ThemeId, siteTheme: ThemeId): string {
 	const [css, setCss] = useState('');
 	useEffect(() => {
+		if (themeId === siteTheme) {
+			setCss('');
+			return;
+		}
 		let cancelled = false;
 		let pending = themeCssCache.get(themeId);
 		if (!pending) {
@@ -34,7 +42,7 @@ function usePreviewThemeCss(themeId: ThemeId): string {
 		return () => {
 			cancelled = true;
 		};
-	}, [themeId]);
+	}, [themeId, siteTheme]);
 	return css;
 }
 
@@ -81,14 +89,16 @@ function mergeProps(
 
 export function ComponentPlayground({ entry }: Props) {
 	const [props, setProps] = useState<Record<string, unknown>>(() => ({ ...entry.defaultProps }));
-	const [previewTheme, setPreviewTheme] = useState<ThemeId>('light');
+	const { theme: siteTheme } = useTheme();
+	// Start on the site's theme: it is already loaded, and the preview matches the page around it.
+	const [previewTheme, setPreviewTheme] = useState<ThemeId>(() => (siteTheme === 'system' ? 'light' : siteTheme));
 	const [colorMode, setColorMode] = useState<'theme' | 'light' | 'dark'>('theme');
 	const [viewport, setViewport] = useState<ViewportId>('desktop');
 
 	const interaction = (props.__interaction as PreviewInteractionState) ?? 'default';
 	const effectiveTheme: ThemeId =
 		colorMode === 'theme' ? previewTheme : colorMode === 'dark' ? 'dark' : 'light';
-	const themeCss = usePreviewThemeCss(effectiveTheme);
+	const themeCss = usePreviewThemeCss(effectiveTheme, siteTheme);
 
 	const simulated = (interaction === 'disabled' || interaction === 'loading') && !interactionProps(entry, interaction);
 	const liveProps = useMemo(

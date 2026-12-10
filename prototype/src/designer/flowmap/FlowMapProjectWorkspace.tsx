@@ -319,5 +319,5 @@ export function FlowMapProjectWorkspace({
 		</div>
 	);
 
-	return cloudProjectId ? <ProjectNotesProvider projectId={cloudProjectId}>{stage}</ProjectNotesProvider> : stage;
+	return <ProjectNotesProvider projectId={cloudProjectId}>{stage}</ProjectNotesProvider>;
 }

@@ -38,3 +38,8 @@ export function resolveMapPreviewPage(
 	if (fallback) return fallback;
 	return page;
 }
+
+/** A screen counts as designed once it has its own content or a design for this device, not a template preview. */
+export function hasScreenDesign(page: Page, device: DesignDevice, designs: Map<string, DesignSpec>): boolean {
+	return pageHasAuthoredNodes(page) || Boolean(designs.get(`${screenKeyForPage(page)}:${device}`)?.states?.default);
+}

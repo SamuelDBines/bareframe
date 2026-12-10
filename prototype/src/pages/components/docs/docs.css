@@ -414,12 +414,14 @@
 
 @media (max-width: 900px) {
 	.playground-shell {
-		grid-template-columns: 1fr;
+		/* minmax(0, …) so a wide preview stage scrolls instead of widening the page. */
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
 .playground-hero {
 	display: block;
+	min-width: 0;
 }
 
 .playground-frame {
@@ -478,24 +480,48 @@
 	font-size: 0.72rem;
 }
 
+/* Mobile and tablet render at their real width; a narrower column scrolls sideways. Desktop never
+   needs to scroll, and stays overflow: visible so popovers aren't clipped. */
+.playground-frame__viewport {
+	padding: 0 0.75rem;
+}
+
+.playground-frame:not([data-viewport='desktop']) .playground-frame__viewport {
+	overflow-x: auto;
+}
+
 .playground-frame[data-viewport='mobile'] .playground-frame__stage {
-	max-width: 375px;
-	margin-inline: auto;
+	width: 375px;
 }
 
 .playground-frame[data-viewport='tablet'] .playground-frame__stage {
-	max-width: 768px;
-	margin-inline: auto;
+	width: 768px;
 }
 
 .playground-frame[data-viewport='desktop'] .playground-frame__stage {
-	max-width: 100%;
+	width: 100%;
 }
 
+/* The stage is the "screen": it takes the preview theme's colours and shows its width. */
 .playground-frame__stage {
 	width: 100%;
 	box-sizing: border-box;
-	transition: max-width 0.2s ease;
+	margin: 0 auto 0.75rem;
+	border: 1px dashed var(--docs-border);
+	border-radius: 12px;
+	background: var(--bf-theme-surface-1, #fff);
+	color: var(--bf-theme-text-1, inherit);
+	container-type: inline-size;
+	transition:
+		width 0.2s ease,
+		background-color 0.2s ease;
+}
+
+.playground-frame__size {
+	margin: 0.5rem 0 0.4rem;
+	text-align: center;
+	font-size: 0.75rem;
+	color: var(--docs-muted, #6b6880);
 }
 
 .playground-frame__canvas {

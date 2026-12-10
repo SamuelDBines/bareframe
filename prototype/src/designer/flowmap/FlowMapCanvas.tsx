@@ -19,7 +19,7 @@ import { panCamera, setCameraZoomAtScreenPoint, zoomCameraAroundPoint, type Came
 import type { ContextMenuState } from './FlowMapContextMenu';
 import { useProjectNotes } from './ProjectNotesContext';
 import type { DesignDevice, DesignSpec } from '@bareframe/designer-core';
-import { resolveMapPreviewPage } from './resolveMapPreviewPage';
+import { hasScreenDesign, resolveMapPreviewPage } from './resolveMapPreviewPage';
 import { mapThumbSizeForDevice } from './designViewport';
 
 const SEV_LABEL: Record<Severity, string> = { critical: 'Critical', major: 'Major', minor: 'Minor', info: 'Info' };
@@ -153,7 +153,7 @@ function FlowMapCard({
 		[page, previewDevice, previewDesigns, productDescription, outgoingActions],
 	);
 	const thumb = mapThumbSizeForDevice(previewDevice);
-	const hasDesign = (previewPage.nodes[previewPage.rootNodeId]?.children.length ?? 0) > 0;
+	const hasDesign = hasScreenDesign(page, previewDevice, previewDesigns);
 	const dragRef = useRef<{ x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
 	const notes = annotations.filter((a) => a.kind === 'note');
 	const projectNoteOpenCount = projectNotes?.openCountByFrame.get(frame.id) ?? 0;

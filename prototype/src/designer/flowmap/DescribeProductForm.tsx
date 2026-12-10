@@ -14,7 +14,31 @@ type Props = {
 	onSubmit: (value: { description: string; platforms: FlowDevice[] }) => void;
 	onCancel?: () => void;
 	autoFocus?: boolean;
+	/** Keeps the unsent text and platforms for this tab, so a reload or remount doesn't lose them. */
+	draftKey?: string;
 };
+
+type Draft = { description: string; platforms: FlowDevice[] };
+
+function readDraft(key: string | undefined): Draft | null {
+	if (!key) return null;
+	try {
+		const raw = sessionStorage.getItem(key);
+		return raw ? (JSON.parse(raw) as Draft) : null;
+	} catch {
+		return null;
+	}
+}
+
+function writeDraft(key: string | undefined, draft: Draft | null) {
+	if (!key) return;
+	try {
+		if (draft) sessionStorage.setItem(key, JSON.stringify(draft));
+		else sessionStorage.removeItem(key);
+	} catch {
+		/* storage unavailable: the draft just isn't kept */
+	}
+}
 
 /** Product description and platform; shared by the empty-canvas panel and the refine dialog. */
 export function DescribeProductForm({
@@ -27,10 +51,19 @@ export function DescribeProductForm({
 	onSubmit,
 	onCancel,
 	autoFocus,
+	draftKey,
 }: Props) {
 	const id = useId();
-	const [description, setDescription] = useState(initialDescription);
-	const [platforms, setPlatforms] = useState<FlowDevice[]>(initialPlatforms);
+	const [description, setDescriptionState] = useState(() => readDraft(draftKey)?.description ?? initialDescription);
+	const [platforms, setPlatformsState] = useState<FlowDevice[]>(() => readDraft(draftKey)?.platforms ?? initialPlatforms);
+	const setDescription = (next: string) => {
+		setDescriptionState(next);
+		writeDraft(draftKey, { description: next, platforms });
+	};
+	const setPlatforms = (next: FlowDevice[]) => {
+		setPlatformsState(next);
+		writeDraft(draftKey, { description, platforms: next });
+	};
 	const [touched, setTouched] = useState(false);
 	const trimmed = description.trim();
 	const tooShort = trimmed.length < MIN_LENGTH;
@@ -43,6 +76,7 @@ export function DescribeProductForm({
 		setTouched(true);
 		setSubmitted(true);
 		if (tooShort || noPlatform || busy) return;
+		writeDraft(draftKey, null);
 		onSubmit({ description: trimmed, platforms });
 	}
 

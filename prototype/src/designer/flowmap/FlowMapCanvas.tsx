@@ -7,20 +7,30 @@ import { useAppCanvasChrome } from '../AppCanvasChrome';
 import { useDesigner } from '../store';
 import type { Annotation, Frame, Page } from '../types';
 import {
-	FLOW_CARD_HEIGHT,
-	FLOW_CARD_WIDTH,
+	FLOW_CARD_SIZES,
 	FLOW_LABEL_BOX_HEIGHT,
-	FLOW_THUMB_HEIGHT,
 	autoLayoutFlowMap,
 	boundsForFlowMapFrames,
+	displayFrames,
+	fromDisplayPosition,
 	routeConnectors,
+	type FlowCardSize,
 } from './flowMapLayout';
 import { panCamera, setCameraZoomAtScreenPoint, zoomCameraAroundPoint, type Camera } from '../camera';
 import type { ContextMenuState } from './FlowMapContextMenu';
 import { useProjectNotes } from './ProjectNotesContext';
-import type { DesignDevice, DesignSpec } from '@bareframe/designer-core';
-import { resolveMapPreviewPage } from './resolveMapPreviewPage';
+import {
+	FLOW_CARD_GAP_X,
+	FLOW_CARD_GAP_Y,
+	FLOW_CARD_HEIGHT,
+	FLOW_CARD_WIDTH,
+	defaultNewId,
+	type DesignDevice,
+	type DesignSpec,
+} from '@bareframe/designer-core';
+import { hasScreenDesign, resolveMapPreviewPage } from './resolveMapPreviewPage';
 import { mapThumbSizeForDevice } from './designViewport';
+import { AddNextScreenMenu, type AddScreenChoice } from './AddNextScreenMenu';
 
 const SEV_LABEL: Record<Severity, string> = { critical: 'Critical', major: 'Major', minor: 'Minor', info: 'Info' };
 
@@ -122,8 +132,13 @@ function FlowMapCard({
 	previewDesigns,
 	productDescription,
 	outgoingActions,
+	size,
+	onAddNext,
 }: {
 	frame: Frame;
+	size: FlowCardSize;
+	/** Shows the + handle that adds the next screen in the flow. */
+	onAddNext?: (frame: Frame, anchor: DOMRect) => void;
 	page: Page;
 	previewDevice: DesignDevice;
 	previewDesigns: Map<string, DesignSpec>;
@@ -159,7 +174,7 @@ function FlowMapCard({
 		[page, previewDevice, previewDesigns, productDescription, actionsKey],
 	);
 	const thumb = mapThumbSizeForDevice(previewDevice);
-	const hasDesign = (previewPage.nodes[previewPage.rootNodeId]?.children.length ?? 0) > 0;
+	const hasDesign = hasScreenDesign(page, previewDevice, previewDesigns);
 	const dragRef = useRef<{ x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
 	const notes = annotations.filter((a) => a.kind === 'note');
 	const projectNoteOpenCount = projectNotes?.openCountByFrame.get(frame.id) ?? 0;
@@ -173,9 +188,9 @@ function FlowMapCard({
 			style={{
 				left: frame.x,
 				top: frame.y,
-				width: FLOW_CARD_WIDTH,
-				height: FLOW_CARD_HEIGHT,
-				['--flow-thumb-height' as string]: `${FLOW_THUMB_HEIGHT}px`,
+				width: size.w,
+				height: size.h,
+				['--flow-thumb-height' as string]: `${size.thumbH}px`,
 				['--flow-thumb-scale' as string]: String(thumb.scale),
 			}}
 			data-map-preview-device={previewDevice}
@@ -232,6 +247,23 @@ function FlowMapCard({
 					}
 				}}
 			/>
+			{onAddNext ? (
+				<button
+					type="button"
+					className="flow-map-card__add"
+					style={{ top: size.thumbH / 2 }}
+					aria-label={`Add a screen after ${frame.name}`}
+					title="Add the next screen"
+					data-testid="flow-map-card-add"
+					onPointerDown={(e) => e.stopPropagation()}
+					onClick={(e) => {
+						e.stopPropagation();
+						onAddNext(frame, e.currentTarget.getBoundingClientRect());
+					}}
+				>
+					<span aria-hidden>+</span>
+				</button>
+			) : null}
 			<div className="flow-map-card__thumb">
 				<div className="flow-map-card__thumb-inner" style={{ width: thumb.width, height: thumb.height }} aria-hidden>
 					<FramePreview
@@ -338,13 +370,23 @@ export function FlowMapCanvas({
 	const worldRef = useRef<HTMLDivElement>(null);
 	const liveCameraRef = useRef(camera);
 	const [viewport, setViewport] = useState({ w: 900, h: 600 });
+	const [addMenu, setAddMenu] = useState<{ frameId: string; name: string; x: number; y: number } | null>(null);
 
+	// Card shape follows the preview device; positions are spread to match (see displayFrames).
+	const cardSize = FLOW_CARD_SIZES[previewDevice];
 	const frames = useMemo(
-		() => project.frames.filter((f) => !f.ghost && project.pages.some((p) => p.id === f.pageId)),
-		[project.frames, project.pages],
+		() =>
+			displayFrames(
+				project.frames.filter((f) => !f.ghost && project.pages.some((p) => p.id === f.pageId)),
+				cardSize,
+			),
+		[project.frames, project.pages, cardSize],
 	);
 
-	const routed = useMemo(() => routeConnectors(frames, project.connectors), [frames, project.connectors]);
+	const routed = useMemo(
+		() => routeConnectors(frames, project.connectors, cardSize),
+		[frames, project.connectors, cardSize],
+	);
 	const connectorById = useMemo(() => new Map(project.connectors.map((c) => [c.id, c])), [project.connectors]);
 	const outgoingActionsByFrame = useMemo(() => {
 		const map = new Map<string, string[]>();
@@ -380,7 +422,7 @@ export function FlowMapCanvas({
 			window.clearTimeout(t1);
 			window.clearTimeout(t2);
 		};
-	}, [frames.length, viewport.w, viewport.h, runFit]);
+	}, [frames.length, viewport.w, viewport.h, previewDevice, runFit]);
 
 	useEffect(() => {
 		const el = containerRef.current;
@@ -407,8 +449,8 @@ export function FlowMapCanvas({
 		const cam = liveCameraRef.current;
 		const left = f.x * cam.zoom + cam.x;
 		const top = f.y * cam.zoom + cam.y;
-		const w = FLOW_CARD_WIDTH * cam.zoom;
-		const h = FLOW_CARD_HEIGHT * cam.zoom;
+		const w = cardSize.w * cam.zoom;
+		const h = cardSize.h * cam.zoom;
 		const pad = 48;
 		let dx = 0;
 		let dy = 0;
@@ -532,11 +574,11 @@ export function FlowMapCanvas({
 	};
 
 	const bounds = useMemo(() => {
-		const b = boundsForFlowMapFrames(frames);
+		const b = boundsForFlowMapFrames(frames, cardSize);
 		if (!b) return { w: 800, h: 600, minX: 0, minY: 0, maxX: 800, maxY: 600 };
 		const pad = 160;
 		return { minX: b.x, minY: b.y - pad, w: b.w, h: b.h + pad * 2, maxX: b.x + b.w, maxY: b.y + b.h + pad };
-	}, [frames]);
+	}, [frames, cardSize]);
 
 	const cam = liveCameraRef.current;
 	const miniW = 168;
@@ -561,6 +603,40 @@ export function FlowMapCanvas({
 	const svgW = bounds.maxX + 400;
 	const svgH = bounds.maxY + 400;
 
+	const openAddMenu = (frame: Frame, anchor: DOMRect) => {
+		const rect = containerRef.current?.getBoundingClientRect();
+		if (!rect) return;
+		const menuW = 300;
+		const x = Math.min(anchor.right + 8 - rect.left, rect.width - menuW - 8);
+		const y = Math.max(8, Math.min(anchor.top - 40 - rect.top, rect.height - 360));
+		setAddMenu({ frameId: frame.id, name: frame.name, x: Math.max(8, x), y });
+	};
+
+	const addNextScreen = (fromFrameId: string, choice: AddScreenChoice) => {
+		setAddMenu(null);
+		const placed = project.frames.filter((f) => !f.ghost);
+		const from = placed.find((f) => f.id === fromFrameId);
+		if (!from) return;
+		// Stored positions are for phone cards: the next column, first free row.
+		const x = from.x + FLOW_CARD_WIDTH + FLOW_CARD_GAP_X;
+		let y = from.y;
+		const taken = (ty: number) =>
+			placed.some((f) => Math.abs(f.x - x) < FLOW_CARD_WIDTH && Math.abs(f.y - ty) < FLOW_CARD_HEIGHT);
+		while (taken(y)) y += FLOW_CARD_HEIGHT + FLOW_CARD_GAP_Y;
+		const name = choice.kind === 'blank' ? 'New screen' : choice.title;
+		dispatch({
+			type: 'addScreen',
+			frameId: defaultNewId('frame'),
+			name,
+			heading: name,
+			body: choice.kind === 'blank' ? 'Describe what happens on this screen.' : undefined,
+			x,
+			y,
+			connectFrom: { frameId: fromFrameId, label: 'Continue' },
+			template: choice.kind === 'template' ? { id: choice.id, device: previewDevice } : undefined,
+		});
+	};
+
 	const openContextMenu = (clientX: number, clientY: number, frame: Frame) => {
 		dispatch({ type: 'selectFrame', frameId: frame.id });
 		onContextMenuChange?.({ kind: 'frame', frame, x: clientX, y: clientY });
@@ -581,6 +657,7 @@ export function FlowMapCanvas({
 			aria-roledescription="flow map"
 			aria-label="Flow map. Arrow keys pan, plus and minus zoom, 0 fits the flow. Tab to move between screens."
 			data-testid="flow-map-viewport"
+			data-card-device={previewDevice}
 		>
 			{embedded ? (
 				<p className={`flow-map-scroll-hint${scrollHint ? ' is-visible' : ''}`} aria-hidden={!scrollHint}>
@@ -671,7 +748,7 @@ export function FlowMapCanvas({
 									dispatch({ type: 'selectFrame', frameId: frame.id });
 									if (connectMode && onConnectFrameSelect) onConnectFrameSelect(frame.id);
 								}}
-								onDrag={(x, y) => dispatch({ type: 'moveFrame', frameId: frame.id, x, y })}
+								onDrag={(x, y) => dispatch({ type: 'moveFrame', frameId: frame.id, ...fromDisplayPosition({ x, y }, cardSize) })}
 								annotations={anns}
 								issues={issuesByFrame ? issuesByFrame.get(frame.id) ?? [] : null}
 								zoom={liveCameraRef.current.zoom}
@@ -690,6 +767,8 @@ export function FlowMapCanvas({
 								previewDesigns={designs}
 								productDescription={desc}
 								outgoingActions={outgoingActions}
+								size={cardSize}
+								onAddNext={readOnly || connectMode ? undefined : openAddMenu}
 							/>
 						);
 					})}
@@ -703,6 +782,16 @@ export function FlowMapCanvas({
 						{readOnly ? 'Nothing has been added yet.' : 'Import from Figma, or switch to Edit and add your first screen.'}
 					</span>
 				</div>
+			) : null}
+
+			{addMenu ? (
+				<AddNextScreenMenu
+					x={addMenu.x}
+					y={addMenu.y}
+					fromName={addMenu.name}
+					onPick={(choice) => addNextScreen(addMenu.frameId, choice)}
+					onClose={() => setAddMenu(null)}
+				/>
 			) : null}
 
 			{connectMode ? (
@@ -736,8 +825,8 @@ export function FlowMapCanvas({
 									key={f.id}
 									x={(f.x - bounds.minX) * miniScale}
 									y={(f.y - bounds.minY) * miniScale}
-									width={FLOW_CARD_WIDTH * miniScale}
-									height={FLOW_CARD_HEIGHT * miniScale}
+									width={cardSize.w * miniScale}
+									height={cardSize.h * miniScale}
 									rx={2}
 									className={`mini-card${f.id === selected ? ' is-selected' : ''}${open ? ' has-flags' : ''}`}
 								/>

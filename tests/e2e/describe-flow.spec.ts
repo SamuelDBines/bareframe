@@ -433,8 +433,13 @@ test.describe('generate screen designs', () => {
 				.querySelectorAll('.flow-map-card iframe')
 				.forEach((f) => f.addEventListener('load', () => ((window as unknown as { __loads: number }).__loads += 1)));
 		});
-		await page.getByRole('button', { name: 'Sign up', exact: true }).click();
-		await page.getByRole('button', { name: 'Home', exact: true }).click();
+		// From the keyboard: after the pan a card can sit off-screen or under the zoom bar on a phone.
+		for (const name of ['Sign up', 'Home']) {
+			const card = page.getByRole('button', { name, exact: true });
+			await card.focus();
+			await page.keyboard.press('Enter');
+			await expect(card).toHaveAttribute('aria-pressed', 'true');
+		}
 		await page.waitForTimeout(400);
 		expect(await page.evaluate(() => (window as unknown as { __loads: number }).__loads)).toBe(0);
 	});

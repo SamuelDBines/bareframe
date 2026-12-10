@@ -480,10 +480,14 @@
 	font-size: 0.72rem;
 }
 
-/* Mobile and tablet render at their real width; a narrower column scrolls sideways. */
+/* Mobile and tablet render at their real width; a narrower column scrolls sideways. Desktop never
+   needs to scroll, and stays overflow: visible so popovers aren't clipped. */
 .playground-frame__viewport {
-	overflow-x: auto;
 	padding: 0 0.75rem;
+}
+
+.playground-frame:not([data-viewport='desktop']) .playground-frame__viewport {
+	overflow-x: auto;
 }
 
 .playground-frame[data-viewport='mobile'] .playground-frame__stage {

@@ -72,22 +72,22 @@
     "importName": "Checkbox",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Checkbox with theme tokens.",
-        "body": "import { Checkbox } from '@bareframe/react';\n\nexport default function Example() {\n  return <Checkbox />;\n}"
+        "file": "consent",
+        "title": "Consent",
+        "description": "A required agreement before submitting.",
+        "body": "import { Checkbox } from '@bareframe/react';\n\nexport default function Example() {\n  return <Checkbox label=\"I agree to the terms of service\" required />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Checkbox } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Checkbox />\n    </div>\n  );\n}"
+        "file": "controlled",
+        "title": "Controlled",
+        "description": "Read the value from React state.",
+        "body": "import { useState } from 'react';\nimport { Checkbox } from '@bareframe/react';\n\nexport default function Example() {\n  const [weekly, setWeekly] = useState(true);\n  return (\n    <div>\n      <Checkbox label=\"Send me a weekly summary\" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} />\n      <p>{weekly ? 'You will get a summary every Monday.' : 'No summary emails.'}</p>\n    </div>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Checkbox } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Checkbox />\n    </div>\n  );\n}"
+        "file": "group",
+        "title": "Group of options",
+        "description": "Several independent choices under one heading.",
+        "body": "import { Checkbox } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <fieldset>\n      <legend>Notify me about</legend>\n      <Checkbox label=\"Comments\" defaultChecked />\n      <Checkbox label=\"Mentions\" defaultChecked />\n      <Checkbox label=\"New releases\" />\n      <Checkbox label=\"Billing (managed by your admin)\" defaultChecked disabled />\n    </fieldset>\n  );\n}"
       }
     ]
   },
@@ -95,22 +95,22 @@
     "importName": "Switch",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Switch with theme tokens.",
-        "body": "import { Switch } from '@bareframe/react';\n\nexport default function Example() {\n  return <Switch />;\n}"
+        "file": "setting",
+        "title": "Instant setting",
+        "description": "A switch applies straight away, with no Save button.",
+        "body": "import { Switch } from '@bareframe/react';\n\nexport default function Example() {\n  return <Switch label=\"Show completed tasks\" defaultChecked />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Switch } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Switch />\n    </div>\n  );\n}"
+        "file": "controlled",
+        "title": "Controlled",
+        "description": "Reflect the setting elsewhere on the page.",
+        "body": "import { useState } from 'react';\nimport { Switch } from '@bareframe/react';\n\nexport default function Example() {\n  const [alerts, setAlerts] = useState(false);\n  return (\n    <div>\n      <Switch label=\"Email alerts\" checked={alerts} onChange={(e) => setAlerts(e.target.checked)} />\n      <p>Email alerts are {alerts ? 'on' : 'off'}.</p>\n    </div>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Switch } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Switch />\n    </div>\n  );\n}"
+        "file": "disabled",
+        "title": "Locked by policy",
+        "description": "Show a setting people can see but not change.",
+        "body": "import { Switch } from '@bareframe/react';\n\nexport default function Example() {\n  return <Switch label=\"Two-factor sign-in (required)\" defaultChecked disabled />;\n}"
       }
     ]
   },
@@ -141,22 +141,22 @@
     "importName": "Input",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Input with theme tokens.",
-        "body": "import { Input } from '@bareframe/react';\n\nexport default function Example() {\n  return <Input />;\n}"
+        "file": "search",
+        "title": "Search box",
+        "description": "A standalone input still needs a name, so give it aria-label.",
+        "body": "import { Input } from '@bareframe/react';\n\nexport default function Example() {\n  return <Input type=\"search\" aria-label=\"Search projects\" placeholder=\"Search projects\" />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Input } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Input />\n    </div>\n  );\n}"
+        "file": "invalid",
+        "title": "Invalid value",
+        "description": "Mark the input when its value is wrong; explain why with Field.",
+        "body": "import { Input } from '@bareframe/react';\n\nexport default function Example() {\n  return <Input type=\"email\" aria-label=\"Email\" defaultValue=\"sam@\" error />;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Input } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Input />\n    </div>\n  );\n}"
+        "file": "controlled",
+        "title": "Controlled",
+        "description": "Keep the value in React state.",
+        "body": "import { useState } from 'react';\nimport { Input } from '@bareframe/react';\n\nexport default function Example() {\n  const [name, setName] = useState('Checkout flow');\n  return (\n    <div>\n      <Input aria-label=\"Project name\" value={name} onChange={setName} />\n      <p>{name.length}/40 characters</p>\n    </div>\n  );\n}"
       }
     ]
   },
@@ -164,22 +164,22 @@
     "importName": "Textarea",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Textarea with theme tokens.",
-        "body": "import { Textarea } from '@bareframe/react';\n\nexport default function Example() {\n  return <Textarea />;\n}"
+        "file": "feedback",
+        "title": "Feedback box",
+        "description": "Multi-line text with a visible label.",
+        "body": "import { Textarea } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <label>\n      What could be better?\n      <Textarea rows={4} placeholder=\"Tell us what got in your way\" />\n    </label>\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Textarea } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Textarea />\n    </div>\n  );\n}"
+        "file": "character-count",
+        "title": "Character limit",
+        "description": "Show how much room is left.",
+        "body": "import { useState } from 'react';\nimport { Textarea } from '@bareframe/react';\n\nexport default function Example() {\n  const [bio, setBio] = useState('');\n  return (\n    <div>\n      <Textarea aria-label=\"Short bio\" maxLength={160} value={bio} onChange={(e) => setBio(e.target.value)} />\n      <p>{160 - bio.length} characters left</p>\n    </div>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Textarea } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Textarea />\n    </div>\n  );\n}"
+        "file": "read-only",
+        "title": "Read only",
+        "description": "Show text people can select and copy but not edit.",
+        "body": "import { Textarea } from '@bareframe/react';\n\nexport default function Example() {\n  return <Textarea aria-label=\"Webhook payload\" rows={3} readOnly defaultValue='{\"event\":\"project.updated\",\"id\":\"prj_123\"}' />;\n}"
       }
     ]
   },
@@ -210,22 +210,22 @@
     "importName": "Slider",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Slider with theme tokens.",
-        "body": "import { Slider } from '@bareframe/react';\n\nexport default function Example() {\n  return <Slider />;\n}"
+        "file": "controlled",
+        "title": "Controlled value",
+        "description": "Show the value as people drag.",
+        "body": "import { useState } from 'react';\nimport { Slider } from '@bareframe/react';\n\nexport default function Example() {\n  const [volume, setVolume] = useState(60);\n  return <Slider label=\"Volume\" min={0} max={100} value={volume} onChange={(e) => setVolume(Number(e.target.value))} />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Slider } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Slider />\n    </div>\n  );\n}"
+        "file": "steps",
+        "title": "Steps",
+        "description": "Snap to set values, here in 5% steps.",
+        "body": "import { useState } from 'react';\nimport { Slider } from '@bareframe/react';\n\nexport default function Example() {\n  const [discount, setDiscount] = useState(15);\n  return <Slider label=\"Discount (%)\" min={0} max={50} step={5} value={discount} onChange={(e) => setDiscount(Number(e.target.value))} />;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Slider } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Slider />\n    </div>\n  );\n}"
+        "file": "disabled",
+        "title": "Disabled",
+        "description": "Show a limit that cannot be changed on this plan.",
+        "body": "import { Slider } from '@bareframe/react';\n\nexport default function Example() {\n  return <Slider label=\"Seats\" min={1} max={10} value={3} disabled readOnly />;\n}"
       }
     ]
   },
@@ -233,22 +233,22 @@
     "importName": "RadioGroup",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default RadioGroup with theme tokens.",
-        "body": "import { RadioGroup } from '@bareframe/react';\n\nexport default function Example() {\n  return <RadioGroup />;\n}"
+        "file": "plans",
+        "title": "Choose a plan",
+        "description": "One choice from a short list, with your own options.",
+        "body": "import { RadioGroup } from '@bareframe/react';\n\nconst plans = [\n  { value: 'free', label: 'Free' },\n  { value: 'pro', label: 'Pro, £12 a month' },\n  { value: 'team', label: 'Team, £30 a month' },\n];\n\nexport default function Example() {\n  return <RadioGroup aria-label=\"Plan\" options={plans} defaultValue=\"pro\" />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { RadioGroup } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <RadioGroup />\n    </div>\n  );\n}"
+        "file": "controlled",
+        "title": "Controlled",
+        "description": "React to the choice straight away.",
+        "body": "import { useState } from 'react';\nimport { RadioGroup } from '@bareframe/react';\n\nexport default function Example() {\n  const [channel, setChannel] = useState('email');\n  return (\n    <div>\n      <RadioGroup aria-label=\"Send codes by\" value={channel} onChange={setChannel} />\n      <p>We will send your code by {channel}.</p>\n    </div>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { RadioGroup } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <RadioGroup />\n    </div>\n  );\n}"
+        "file": "named",
+        "title": "Inside a form",
+        "description": "Give it a name so the choice is submitted with the form.",
+        "body": "import { RadioGroup } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <form>\n      <RadioGroup name=\"size\" aria-label=\"Size\" options={[{ value: 's', label: 'Small' }, { value: 'm', label: 'Medium' }, { value: 'l', label: 'Large' }]} defaultValue=\"m\" />\n    </form>\n  );\n}"
       }
     ]
   },
@@ -303,21 +303,21 @@
     "samples": [
       {
         "file": "confirm",
-        "title": "Confirm dialog",
-        "description": "Critical confirmation with actions.",
-        "body": "import { Button, Modal } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Modal\n      isOpen\n      title=\"Delete file?\"\n      footer={\n        <>\n          <Button variant=\"ghost\">Cancel</Button>\n          <Button variant=\"destructive\">Delete</Button>\n        </>\n      }\n    >\n      This cannot be undone.\n    </Modal>\n  );\n}"
+        "title": "Confirm a destructive action",
+        "description": "Open from the action; the dialog repeats what will happen.",
+        "body": "import { useState } from 'react';\nimport { Button, Modal } from '@bareframe/react';\n\nexport default function Example() {\n  const [open, setOpen] = useState(false);\n  return (\n    <>\n      <Button variant=\"destructive\" onPress={() => setOpen(true)}>Delete project</Button>\n      <Modal\n        isOpen={open}\n        onOpenChange={setOpen}\n        isDismissable\n        title=\"Delete project?\"\n        footer={\n          <>\n            <Button variant=\"ghost\" onPress={() => setOpen(false)}>Cancel</Button>\n            <Button variant=\"destructive\" onPress={() => setOpen(false)}>Delete</Button>\n          </>\n        }\n      >\n        This deletes the project and its screens. It cannot be undone.\n      </Modal>\n    </>\n  );\n}"
       },
       {
         "file": "controlled",
         "title": "Controlled open",
         "description": "Drive visibility from React state.",
-        "body": "import { useState } from 'react';\nimport { Button, Modal } from '@bareframe/react';\n\nexport default function Example() {\n  const [open, setOpen] = useState(true);\n  return (\n    <>\n      <Button onPress={() => setOpen(true)}>Open</Button>\n      <Modal isOpen={open} onOpenChange={setOpen} title=\"Settings\">\n        Modal content\n      </Modal>\n    </>\n  );\n}"
+        "body": "import { useState } from 'react';\nimport { Button, Modal } from '@bareframe/react';\n\nexport default function Example() {\n  const [open, setOpen] = useState(false);\n  return (\n    <>\n      <Button onPress={() => setOpen(true)}>Open settings</Button>\n      <Modal isOpen={open} onOpenChange={setOpen} isDismissable showCloseButton title=\"Settings\">\n        Changes save as you go.\n      </Modal>\n    </>\n  );\n}"
       },
       {
         "file": "form",
-        "title": "Form in modal",
+        "title": "Form in a modal",
         "description": "Short forms fit well in modals.",
-        "body": "import { Field, Modal } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Modal isOpen title=\"Invite teammate\">\n      <Field label=\"Email\" />\n    </Modal>\n  );\n}"
+        "body": "import { useState } from 'react';\nimport { Button, Field, Modal } from '@bareframe/react';\n\nexport default function Example() {\n  const [open, setOpen] = useState(false);\n  return (\n    <>\n      <Button variant=\"secondary\" onPress={() => setOpen(true)}>Invite teammate</Button>\n      <Modal\n        isOpen={open}\n        onOpenChange={setOpen}\n        isDismissable\n        title=\"Invite teammate\"\n        footer={<Button onPress={() => setOpen(false)}>Send invite</Button>}\n      >\n        <Field label=\"Email\" type=\"email\" />\n      </Modal>\n    </>\n  );\n}"
       }
     ]
   },
@@ -325,22 +325,22 @@
     "importName": "Drawer",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Drawer with theme tokens.",
-        "body": "import { Drawer } from '@bareframe/react';\n\nexport default function Example() {\n  return <Drawer />;\n}"
+        "file": "filters",
+        "title": "Filters panel",
+        "description": "Open from a button; secondary work slides in over the page.",
+        "body": "import { useState } from 'react';\nimport { Button, Drawer } from '@bareframe/react';\n\nexport default function Example() {\n  const [open, setOpen] = useState(false);\n  return (\n    <>\n      <Button variant=\"secondary\" onPress={() => setOpen(true)}>Filters</Button>\n      <Drawer isOpen={open} onOpenChange={setOpen} isDismissable title=\"Filters\">\n        Filter by status, owner, or date.\n      </Drawer>\n    </>\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Drawer } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Drawer />\n    </div>\n  );\n}"
+        "file": "left",
+        "title": "From the left",
+        "description": "Navigation menus usually come from the left.",
+        "body": "import { useState } from 'react';\nimport { Button, Drawer } from '@bareframe/react';\n\nexport default function Example() {\n  const [open, setOpen] = useState(false);\n  return (\n    <>\n      <Button variant=\"ghost\" onPress={() => setOpen(true)}>Menu</Button>\n      <Drawer side=\"left\" isOpen={open} onOpenChange={setOpen} isDismissable title=\"Menu\">\n        <nav aria-label=\"Main\">Projects · Examples · Settings</nav>\n      </Drawer>\n    </>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Drawer } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Drawer />\n    </div>\n  );\n}"
+        "file": "details",
+        "title": "Record details",
+        "description": "Show more about a row without leaving the list.",
+        "body": "import { useState } from 'react';\nimport { Button, Drawer } from '@bareframe/react';\n\nexport default function Example() {\n  const [open, setOpen] = useState(false);\n  return (\n    <>\n      <Button variant=\"secondary\" onPress={() => setOpen(true)}>View order #1042</Button>\n      <Drawer isOpen={open} onOpenChange={setOpen} isDismissable title=\"Order #1042\">\n        <p>2 items · £48.00 · Paid</p>\n        <Button variant=\"secondary\" onPress={() => setOpen(false)}>Close</Button>\n      </Drawer>\n    </>\n  );\n}"
       }
     ]
   },
@@ -394,22 +394,22 @@
     "importName": "DropdownMenu",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default DropdownMenu with theme tokens.",
-        "body": "import { DropdownMenu } from '@bareframe/react';\n\nexport default function Example() {\n  return <DropdownMenu />;\n}"
+        "file": "row-actions",
+        "title": "Row actions",
+        "description": "Handle the chosen action with onAction.",
+        "body": "import { useState } from 'react';\nimport { DropdownMenu } from '@bareframe/react';\n\nexport default function Example() {\n  const [last, setLast] = useState('');\n  return (\n    <div>\n      <DropdownMenu\n        label=\"Actions\"\n        items={[\n          { id: 'rename', label: 'Rename' },\n          { id: 'duplicate', label: 'Duplicate' },\n          { id: 'delete', label: 'Delete' },\n        ]}\n        onAction={setLast}\n      />\n      <p>{last ? 'You chose: ' + last : 'Nothing chosen yet.'}</p>\n    </div>\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { DropdownMenu } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <DropdownMenu />\n    </div>\n  );\n}"
+        "file": "disabled-item",
+        "title": "Unavailable action",
+        "description": "Keep an action visible but disabled.",
+        "body": "import { DropdownMenu } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <DropdownMenu\n      label=\"Export\"\n      items={[\n        { id: 'png', label: 'PNG' },\n        { id: 'pdf', label: 'PDF' },\n        { id: 'figma', label: 'Figma (Pro plan)', disabled: true },\n      ]}\n    />\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { DropdownMenu } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <DropdownMenu />\n    </div>\n  );\n}"
+        "file": "account",
+        "title": "Account menu",
+        "description": "A short menu behind a name.",
+        "body": "import { DropdownMenu } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <DropdownMenu\n      label=\"Sam Bines\"\n      items={[\n        { id: 'settings', label: 'Settings' },\n        { id: 'billing', label: 'Billing' },\n        { id: 'sign-out', label: 'Sign out' },\n      ]}\n    />\n  );\n}"
       }
     ]
   },
@@ -417,22 +417,22 @@
     "importName": "Tabs",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Tabs with theme tokens.",
-        "body": "import { Tabs } from '@bareframe/react';\n\nexport default function Example() {\n  return <Tabs />;\n}"
+        "file": "settings",
+        "title": "Settings sections",
+        "description": "Your own tabs and panel content.",
+        "body": "import { Tabs } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Tabs\n      defaultValue=\"profile\"\n      items={[\n        { id: 'profile', label: 'Profile', content: 'Name, photo and email.' },\n        { id: 'security', label: 'Security', content: 'Password and two-factor sign-in.' },\n        { id: 'billing', label: 'Billing', content: 'Plan, invoices and payment method.' },\n      ]}\n    />\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Tabs } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Tabs />\n    </div>\n  );\n}"
+        "file": "pills",
+        "title": "Pills",
+        "description": "A lighter style for filters within a page.",
+        "body": "import { Tabs } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Tabs\n      variant=\"pills\"\n      defaultValue=\"all\"\n      items={[\n        { id: 'all', label: 'All', content: '24 projects' },\n        { id: 'mine', label: 'Mine', content: '6 projects' },\n        { id: 'shared', label: 'Shared', content: '18 projects' },\n      ]}\n    />\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Tabs } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Tabs />\n    </div>\n  );\n}"
+        "file": "controlled",
+        "title": "Controlled",
+        "description": "Keep the open tab in state, for example to sync it with the URL.",
+        "body": "import { useState } from 'react';\nimport { Tabs } from '@bareframe/react';\n\nexport default function Example() {\n  const [tab, setTab] = useState('week');\n  return (\n    <div>\n      <Tabs\n        value={tab}\n        onChange={setTab}\n        items={[\n          { id: 'day', label: 'Day', content: 'Today' },\n          { id: 'week', label: 'Week', content: 'This week' },\n          { id: 'month', label: 'Month', content: 'This month' },\n        ]}\n      />\n      <p>Showing: {tab}</p>\n    </div>\n  );\n}"
       }
     ]
   },
@@ -440,22 +440,22 @@
     "importName": "Breadcrumbs",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Breadcrumbs with theme tokens.",
-        "body": "import { Breadcrumbs } from '@bareframe/react';\n\nexport default function Example() {\n  return <Breadcrumbs />;\n}"
+        "file": "page-trail",
+        "title": "Page trail",
+        "description": "Your own trail; the last item is the current page.",
+        "body": "import { Breadcrumbs } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Breadcrumbs\n      items={[\n        { href: '#', label: 'Projects' },\n        { href: '#', label: 'Checkout flow' },\n        { label: 'Payment screen' },\n      ]}\n    />\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Breadcrumbs } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Breadcrumbs />\n    </div>\n  );\n}"
+        "file": "short",
+        "title": "Two levels",
+        "description": "Short trails work too.",
+        "body": "import { Breadcrumbs } from '@bareframe/react';\n\nexport default function Example() {\n  return <Breadcrumbs aria-label=\"Settings trail\" items={[{ href: '#', label: 'Settings' }, { label: 'Billing' }]} />;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Breadcrumbs } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Breadcrumbs />\n    </div>\n  );\n}"
+        "file": "named",
+        "title": "Named landmark",
+        "description": "Give each trail its own aria-label when a page has more than one.",
+        "body": "import { Breadcrumbs } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Breadcrumbs\n      aria-label=\"Folder path\"\n      items={[\n        { href: '#', label: 'Drive' },\n        { href: '#', label: 'Design' },\n        { label: 'Exports' },\n      ]}\n    />\n  );\n}"
       }
     ]
   },
@@ -463,22 +463,22 @@
     "importName": "Pagination",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Pagination with theme tokens.",
-        "body": "import { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  return <Pagination />;\n}"
+        "file": "controlled",
+        "title": "Paged list",
+        "description": "Pagination is controlled: keep the page in state.",
+        "body": "import { useState } from 'react';\nimport { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  const [page, setPage] = useState(1);\n  return (\n    <div>\n      <p>Showing results {(page - 1) * 10 + 1}–{page * 10} of 50</p>\n      <Pagination aria-label=\"Results pages\" page={page} total={5} onPageChange={setPage} />\n    </div>\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Pagination />\n    </div>\n  );\n}"
+        "file": "first-last",
+        "title": "At the ends",
+        "description": "Previous and Next disable themselves on the first and last page.",
+        "body": "import { useState } from 'react';\nimport { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  const [page, setPage] = useState(3);\n  return <Pagination aria-label=\"Invoice pages\" page={page} total={3} onPageChange={setPage} />;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Pagination />\n    </div>\n  );\n}"
+        "file": "single",
+        "title": "One page",
+        "description": "With one page, both arrows are disabled.",
+        "body": "import { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  return <Pagination aria-label=\"Team pages\" page={1} total={1} />;\n}"
       }
     ]
   },
@@ -486,22 +486,22 @@
     "importName": "Accordion",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Accordion with theme tokens.",
-        "body": "import { Accordion } from '@bareframe/react';\n\nexport default function Example() {\n  return <Accordion />;\n}"
+        "file": "faq",
+        "title": "FAQ",
+        "description": "Your own questions and answers.",
+        "body": "import { Accordion } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Accordion\n      items={[\n        { id: 'refunds', title: 'Can I get a refund?', content: 'Yes, within 30 days of purchase.' },\n        { id: 'seats', title: 'How do seats work?', content: 'Each person who signs in uses one seat.' },\n        { id: 'cancel', title: 'How do I cancel?', content: 'Go to Settings, then Billing, then Cancel plan.' },\n      ]}\n    />\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Accordion } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Accordion />\n    </div>\n  );\n}"
+        "file": "all-closed",
+        "title": "Start closed",
+        "description": "Pass an empty list to open nothing at first.",
+        "body": "import { Accordion } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Accordion\n      defaultExpandedKeys={[]}\n      items={[\n        { id: 'shipping', title: 'Shipping', content: 'Free over £50.' },\n        { id: 'returns', title: 'Returns', content: 'Free within 30 days.' },\n      ]}\n    />\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Accordion } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Accordion />\n    </div>\n  );\n}"
+        "file": "controlled",
+        "title": "Controlled",
+        "description": "Track which section is open.",
+        "body": "import { useState } from 'react';\nimport { Accordion } from '@bareframe/react';\n\nexport default function Example() {\n  const [open, setOpen] = useState<Set<string | number>>(new Set(['account']));\n  return (\n    <div>\n      <Accordion\n        expandedKeys={[...open].map(String)}\n        onExpandedChange={setOpen}\n        items={[\n          { id: 'account', title: 'Account', content: 'Email and password.' },\n          { id: 'privacy', title: 'Privacy', content: 'Who can see your projects.' },\n        ]}\n      />\n      <p>Open: {[...open].join(', ') || 'none'}</p>\n    </div>\n  );\n}"
       }
     ]
   },
@@ -509,22 +509,22 @@
     "importName": "Toast",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Toast with theme tokens.",
-        "body": "import { Toast } from '@bareframe/react';\n\nexport default function Example() {\n  return <Toast />;\n}"
+        "file": "saved",
+        "title": "Saved",
+        "description": "Confirm an action that worked.",
+        "body": "import { Toast } from '@bareframe/react';\n\nexport default function Example() {\n  return <Toast variant=\"success\">Changes saved.</Toast>;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Toast } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Toast />\n    </div>\n  );\n}"
+        "file": "error",
+        "title": "Something failed",
+        "description": "Say what failed and what to do next.",
+        "body": "import { Toast } from '@bareframe/react';\n\nexport default function Example() {\n  return <Toast variant=\"error\">Couldn’t upload the file. Check your connection and try again.</Toast>;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Toast } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Toast />\n    </div>\n  );\n}"
+        "file": "on-action",
+        "title": "Shown after an action",
+        "description": "Render a toast when something happens, then remove it.",
+        "body": "import { useState } from 'react';\nimport { Button, Toast } from '@bareframe/react';\n\nexport default function Example() {\n  const [shown, setShown] = useState(false);\n  return (\n    <div>\n      <Button\n        variant=\"secondary\"\n        onPress={() => {\n          setShown(true);\n          setTimeout(() => setShown(false), 2500);\n        }}\n      >\n        Copy link\n      </Button>\n      {shown ? <Toast>Link copied.</Toast> : null}\n    </div>\n  );\n}"
       }
     ]
   },
@@ -532,22 +532,22 @@
     "importName": "Progress",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Progress with theme tokens.",
-        "body": "import { Progress } from '@bareframe/react';\n\nexport default function Example() {\n  return <Progress />;\n}"
+        "file": "upload",
+        "title": "Upload",
+        "description": "Name what is in progress; the bar is named by its label.",
+        "body": "import { Progress } from '@bareframe/react';\n\nexport default function Example() {\n  return <Progress label=\"Uploading 3 files\" value={62} />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Progress } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Progress />\n    </div>\n  );\n}"
+        "file": "steps",
+        "title": "Steps, not percent",
+        "description": "Use max for counts of things.",
+        "body": "import { Progress } from '@bareframe/react';\n\nexport default function Example() {\n  return <Progress label=\"Onboarding, step 2 of 5\" value={2} max={5} />;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Progress } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Progress />\n    </div>\n  );\n}"
+        "file": "live",
+        "title": "Live updates",
+        "description": "Feed it a changing value.",
+        "body": "import { useEffect, useState } from 'react';\nimport { Progress } from '@bareframe/react';\n\nexport default function Example() {\n  const [value, setValue] = useState(0);\n  useEffect(() => {\n    const t = setInterval(() => setValue((v) => (v >= 100 ? 0 : v + 10)), 600);\n    return () => clearInterval(t);\n  }, []);\n  return <Progress label=\"Exporting screens\" value={value} />;\n}"
       }
     ]
   },
@@ -555,22 +555,22 @@
     "importName": "Spinner",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Spinner with theme tokens.",
-        "body": "import { Spinner } from '@bareframe/react';\n\nexport default function Example() {\n  return <Spinner />;\n}"
+        "file": "loading-section",
+        "title": "Loading a section",
+        "description": "Say what is loading; the label is read out.",
+        "body": "import { Spinner } from '@bareframe/react';\n\nexport default function Example() {\n  return <Spinner label=\"Loading invoices\" />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Spinner } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Spinner />\n    </div>\n  );\n}"
+        "file": "sizes",
+        "title": "Sizes",
+        "description": "Small inline, large for a whole area.",
+        "body": "import { Spinner } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>\n      <Spinner size=\"sm\" label=\"Saving\" />\n      <Spinner size=\"md\" label=\"Loading\" />\n      <Spinner size=\"lg\" label=\"Loading dashboard\" />\n    </div>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Spinner } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Spinner />\n    </div>\n  );\n}"
+        "file": "in-button",
+        "title": "Inside a button",
+        "description": "Buttons have their own loading state; use that rather than a Spinner.",
+        "body": "import { Button } from '@bareframe/react';\n\nexport default function Example() {\n  return <Button loading>Saving…</Button>;\n}"
       }
     ]
   },
@@ -578,22 +578,22 @@
     "importName": "Skeleton",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Skeleton with theme tokens.",
-        "body": "import { Skeleton } from '@bareframe/react';\n\nexport default function Example() {\n  return <Skeleton />;\n}"
+        "file": "text",
+        "title": "Text placeholder",
+        "description": "Hold the space while text loads.",
+        "body": "import { Skeleton } from '@bareframe/react';\n\nexport default function Example() {\n  return <Skeleton lines={3} />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Skeleton } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Skeleton />\n    </div>\n  );\n}"
+        "file": "card",
+        "title": "Card placeholder",
+        "description": "Combine with your own layout.",
+        "body": "import { Card, Skeleton } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Card title=\"Loading report\">\n      <Skeleton lines={4} />\n    </Card>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Skeleton } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Skeleton />\n    </div>\n  );\n}"
+        "file": "swap",
+        "title": "Swap in the content",
+        "description": "Show the skeleton until data arrives, and announce it.",
+        "body": "import { useEffect, useState } from 'react';\nimport { Skeleton } from '@bareframe/react';\n\nexport default function Example() {\n  const [ready, setReady] = useState(false);\n  useEffect(() => {\n    const t = setTimeout(() => setReady(true), 1500);\n    return () => clearTimeout(t);\n  }, []);\n  return <div aria-live=\"polite\">{ready ? <p>3 new comments since yesterday.</p> : <Skeleton lines={2} />}</div>;\n}"
       }
     ]
   },
@@ -601,22 +601,22 @@
     "importName": "Avatar",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Avatar with theme tokens.",
-        "body": "import { Avatar } from '@bareframe/react';\n\nexport default function Example() {\n  return <Avatar />;\n}"
+        "file": "initials",
+        "title": "Initials",
+        "description": "With no photo, initials come from the name.",
+        "body": "import { Avatar } from '@bareframe/react';\n\nexport default function Example() {\n  return <Avatar name=\"Priya Patel\" />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Avatar } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Avatar />\n    </div>\n  );\n}"
+        "file": "sizes",
+        "title": "Sizes",
+        "description": "Small in lists, large on profiles.",
+        "body": "import { Avatar } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>\n      <Avatar name=\"Ava Chen\" size=\"sm\" />\n      <Avatar name=\"Ava Chen\" size=\"md\" />\n      <Avatar name=\"Ava Chen\" size=\"lg\" />\n    </div>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Avatar } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Avatar />\n    </div>\n  );\n}"
+        "file": "with-name",
+        "title": "Beside a name",
+        "description": "Pair it with visible text in lists.",
+        "body": "import { Avatar } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>\n      <Avatar name=\"Jordan Lee\" size=\"sm\" />\n      <span>Jordan Lee commented on Checkout</span>\n    </div>\n  );\n}"
       }
     ]
   },
@@ -624,22 +624,22 @@
     "importName": "Table",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Table with theme tokens.",
-        "body": "import { Table } from '@bareframe/react';\n\nexport default function Example() {\n  return <Table />;\n}"
+        "file": "data",
+        "title": "Your data",
+        "description": "Pass columns and rows; cells can be any React content.",
+        "body": "import { Badge, Table } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Table\n      caption=\"Invoices\"\n      columns={[\n        { key: 'number', header: 'Invoice' },\n        { key: 'status', header: 'Status' },\n        { key: 'amount', header: 'Amount', align: 'end' },\n      ]}\n      rows={[\n        { number: '#1042', status: <Badge variant=\"success\">Paid</Badge>, amount: '£48.00' },\n        { number: '#1043', status: <Badge variant=\"warning\">Due</Badge>, amount: '£120.00' },\n      ]}\n    />\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Table } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Table />\n    </div>\n  );\n}"
+        "file": "striped",
+        "title": "Striped",
+        "description": "Stripes help scanning across wide rows.",
+        "body": "import { Table } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Table\n      striped\n      caption=\"Usage this week\"\n      columns={[\n        { key: 'day', header: 'Day' },\n        { key: 'screens', header: 'Screens designed', align: 'end' },\n      ]}\n      rows={[\n        { day: 'Monday', screens: 12 },\n        { day: 'Tuesday', screens: 9 },\n        { day: 'Wednesday', screens: 15 },\n        { day: 'Thursday', screens: 7 },\n      ]}\n    />\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Table } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Table />\n    </div>\n  );\n}"
+        "file": "empty",
+        "title": "No rows",
+        "description": "Say why the table is empty.",
+        "body": "import { Table } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <Table\n      caption=\"API keys\"\n      columns={[\n        { key: 'name', header: 'Name' },\n        { key: 'created', header: 'Created' },\n      ]}\n      rows={[]}\n      emptyMessage=\"No API keys yet. Create one to connect your tools.\"\n    />\n  );\n}"
       }
     ]
   },
@@ -647,22 +647,22 @@
     "importName": "EmptyState",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default EmptyState with theme tokens.",
-        "body": "import { EmptyState } from '@bareframe/react';\n\nexport default function Example() {\n  return <EmptyState />;\n}"
+        "file": "first-run",
+        "title": "First run",
+        "description": "Explain what will appear here and how to start.",
+        "body": "import { EmptyState } from '@bareframe/react';\n\nexport default function Example() {\n  return <EmptyState title=\"No projects yet\" description=\"Projects you create or are invited to appear here.\" actionLabel=\"New project\" onAction={() => {}} />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { EmptyState } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <EmptyState />\n    </div>\n  );\n}"
+        "file": "no-results",
+        "title": "No search results",
+        "description": "Offer a way out of an empty search.",
+        "body": "import { EmptyState } from '@bareframe/react';\n\nexport default function Example() {\n  return <EmptyState title=\"No matches for “invoce”\" description=\"Check the spelling or try a broader term.\" actionLabel=\"Clear search\" onAction={() => {}} />;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { EmptyState } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <EmptyState />\n    </div>\n  );\n}"
+        "file": "all-done",
+        "title": "All done",
+        "description": "Empty can be good news.",
+        "body": "import { EmptyState } from '@bareframe/react';\n\nexport default function Example() {\n  return <EmptyState title=\"You’re all caught up\" description=\"New comments will show up here.\" actionLabel=\"View archive\" onAction={() => {}} />;\n}"
       }
     ]
   },
@@ -670,22 +670,22 @@
     "importName": "StatCard",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default StatCard with theme tokens.",
-        "body": "import { StatCard } from '@bareframe/react';\n\nexport default function Example() {\n  return <StatCard />;\n}"
+        "file": "growth",
+        "title": "Growth",
+        "description": "A metric that went up.",
+        "body": "import { StatCard } from '@bareframe/react';\n\nexport default function Example() {\n  return <StatCard label=\"Weekly active teams\" value=\"128\" delta=\"+12% vs last week\" trend=\"up\" />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { StatCard } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <StatCard />\n    </div>\n  );\n}"
+        "file": "drop",
+        "title": "A drop",
+        "description": "Use trend=\"down\" so a fall is not shown in green.",
+        "body": "import { StatCard } from '@bareframe/react';\n\nexport default function Example() {\n  return <StatCard label=\"Checkout conversion\" value=\"3.1%\" delta=\"−0.4 pts vs last week\" trend=\"down\" />;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { StatCard } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <StatCard />\n    </div>\n  );\n}"
+        "file": "row",
+        "title": "A row of stats",
+        "description": "Lay several out in a grid.",
+        "body": "import { StatCard } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(10rem, 1fr))', gap: '0.75rem' }}>\n      <StatCard label=\"Revenue\" value=\"£12.4k\" delta=\"+8%\" trend=\"up\" />\n      <StatCard label=\"Refunds\" value=\"£310\" delta=\"+2%\" trend=\"down\" />\n      <StatCard label=\"Open tickets\" value=\"14\" delta=\"No change\" trend=\"neutral\" />\n    </div>\n  );\n}"
       }
     ]
   },
@@ -693,22 +693,22 @@
     "importName": "Calendar",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default Calendar with theme tokens.",
-        "body": "import { Calendar } from '@bareframe/react';\n\nexport default function Example() {\n  return <Calendar />;\n}"
+        "file": "pick",
+        "title": "Pick a date",
+        "description": "Read the chosen date from onChange.",
+        "body": "import { useState } from 'react';\nimport { Calendar } from '@bareframe/react';\n\nexport default function Example() {\n  const [picked, setPicked] = useState('');\n  return (\n    <div>\n      <Calendar aria-label=\"Delivery date\" onChange={(d) => setPicked(d.toString())} />\n      <p>{picked ? 'Delivery on ' + picked : 'No date picked yet.'}</p>\n    </div>\n  );\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { Calendar } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <Calendar />\n    </div>\n  );\n}"
+        "file": "weekdays-only",
+        "title": "Weekdays only",
+        "description": "Block dates that cannot be booked.",
+        "body": "import { Calendar } from '@bareframe/react';\n\nexport default function Example() {\n  return <Calendar aria-label=\"Appointment\" isDateUnavailable={(d) => { const day = new Date(d.toString()).getDay(); return day === 0 || day === 6; }} />;\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { Calendar } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <Calendar />\n    </div>\n  );\n}"
+        "file": "read-only",
+        "title": "Read only",
+        "description": "Show a calendar people can look at but not change.",
+        "body": "import { Calendar } from '@bareframe/react';\n\nexport default function Example() {\n  return <Calendar aria-label=\"Booked days\" isReadOnly />;\n}"
       }
     ]
   },
@@ -716,22 +716,22 @@
     "importName": "DatePicker",
     "samples": [
       {
-        "file": "basic",
-        "title": "Basic usage",
-        "description": "Default DatePicker with theme tokens.",
-        "body": "import { DatePicker } from '@bareframe/react';\n\nexport default function Example() {\n  return <DatePicker />;\n}"
+        "file": "field",
+        "title": "Date field",
+        "description": "Type a date or pick one from the calendar.",
+        "body": "import { DatePicker } from '@bareframe/react';\n\nexport default function Example() {\n  return <DatePicker label=\"Start date\" />;\n}"
       },
       {
-        "file": "in-form",
-        "title": "In context",
-        "description": "Typical placement in an app surface.",
-        "body": "import { DatePicker } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div style={{ maxWidth: '20rem' }}>\n      <DatePicker />\n    </div>\n  );\n}"
+        "file": "required",
+        "title": "Required",
+        "description": "Mark the field as required in a form.",
+        "body": "import { DatePicker } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <form>\n      <DatePicker label=\"Date of birth\" isRequired />\n    </form>\n  );\n}"
       },
       {
-        "file": "themed",
-        "title": "Themed surface",
-        "description": "Scoped inside a theme wrapper.",
-        "body": "import { DatePicker } from '@bareframe/react';\n\nexport default function Example() {\n  return (\n    <div data-bf-theme=\"dark\">\n      <DatePicker />\n    </div>\n  );\n}"
+        "file": "controlled",
+        "title": "Controlled",
+        "description": "Read the chosen date from onChange.",
+        "body": "import { useState } from 'react';\nimport { DatePicker } from '@bareframe/react';\n\nexport default function Example() {\n  const [due, setDue] = useState('');\n  return (\n    <div>\n      <DatePicker label=\"Due date\" onChange={(d) => setDue(d ? d.toString() : '')} />\n      <p>{due ? 'Due ' + due : 'No due date.'}</p>\n    </div>\n  );\n}"
       }
     ]
   }

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Button, Drawer, Modal, PopoverPanel, Tooltip } from '@bareframe/react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Button, Checkbox, Drawer, Modal, Pagination, PopoverPanel, RadioGroup, Slider, Switch, Tooltip } from '@bareframe/react';
 
 import { usePlaygroundPortal } from './PlaygroundPortal';
 
@@ -7,17 +7,49 @@ function playgroundPortal(): Element | null {
 	return usePlaygroundPortal();
 }
 
+/**
+ * The playground's control sets the value; the preview keeps its own copy so it can still be
+ * clicked, dragged or opened. Changing the control resets the preview to it.
+ */
+function useControlledByPlayground<T>(value: T): [T, (next: T) => void] {
+	const [current, setCurrent] = useState(value);
+	useEffect(() => setCurrent(value), [value]);
+	return [current, setCurrent];
+}
+
+export function CheckboxDocPreview({ checked, ...rest }: Record<string, unknown>) {
+	const [on, setOn] = useControlledByPlayground(Boolean(checked));
+	return <Checkbox {...rest} checked={on} onChange={(e) => setOn(e.target.checked)} />;
+}
+
+export function SwitchDocPreview({ checked, ...rest }: Record<string, unknown>) {
+	const [on, setOn] = useControlledByPlayground(Boolean(checked));
+	return <Switch {...rest} checked={on} onChange={(e) => setOn(e.target.checked)} />;
+}
+
+export function RadioGroupDocPreview({ value, ...rest }: Record<string, unknown>) {
+	const [current, setCurrent] = useControlledByPlayground(String(value ?? ''));
+	return <RadioGroup aria-label="Notify me by" {...rest} value={current} onChange={setCurrent} />;
+}
+
+export function SliderDocPreview({ value, ...rest }: Record<string, unknown>) {
+	const [current, setCurrent] = useControlledByPlayground(Number(value ?? 0));
+	return <Slider {...rest} value={current} onChange={(e) => setCurrent(Number(e.target.value))} />;
+}
+
+export function PaginationDocPreview({ page, total, ...rest }: Record<string, unknown>) {
+	const pages = Math.max(1, Number(total ?? 5));
+	const [current, setCurrent] = useControlledByPlayground(Math.min(Number(page ?? 1), pages));
+	return <Pagination {...rest} total={pages} page={current} onPageChange={setCurrent} />;
+}
+
 export function ModalDocPreview(props: Record<string, unknown>) {
 	const { open, title, children, footer, onOpenChange, ...rest } = props;
 	const portalContainer = playgroundPortal();
-	const isControlled = typeof open === 'boolean';
-	const [internalOpen, setInternalOpen] = useState(false);
-	const isOpen = isControlled ? open : internalOpen;
+	const [isOpen, setOpen] = useControlledByPlayground(open === true);
 
 	const handleOpenChange = (next: boolean) => {
-		if (!isControlled) {
-			setInternalOpen(next);
-		}
+		setOpen(next);
 		if (typeof onOpenChange === 'function') {
 			onOpenChange(next);
 		}
@@ -63,14 +95,10 @@ export function ModalDocPreview(props: Record<string, unknown>) {
 export function DrawerDocPreview(props: Record<string, unknown>) {
 	const { open, title, side, children, onOpenChange, ...rest } = props;
 	const portalContainer = playgroundPortal();
-	const isControlled = typeof open === 'boolean';
-	const [internalOpen, setInternalOpen] = useState(false);
-	const isOpen = isControlled ? open : internalOpen;
+	const [isOpen, setOpen] = useControlledByPlayground(open === true);
 
 	const handleOpenChange = (next: boolean) => {
-		if (!isControlled) {
-			setInternalOpen(next);
-		}
+		setOpen(next);
 		if (typeof onOpenChange === 'function') {
 			onOpenChange(next);
 		}
@@ -101,20 +129,20 @@ export function DrawerDocPreview(props: Record<string, unknown>) {
 }
 
 export function PopoverDocPreview(props: Record<string, unknown>) {
+	const { open, title, children, trigger } = props;
 	const portalContainer = playgroundPortal();
-	const isOpen = props.open as boolean | undefined;
-	const onOpenChange = props.onOpenChange as ((open: boolean) => void) | undefined;
+	const [isOpen, setOpen] = useControlledByPlayground(open === true);
 	return (
 		<PopoverPanel
-			trigger="Open popover"
+			trigger={String(trigger ?? 'Open popover')}
 			isOpen={isOpen}
-			onOpenChange={onOpenChange}
+			onOpenChange={setOpen}
 			contained
 			portalContainer={portalContainer}
 			className="bf-popover-anchor--contained"
 		>
-			<strong>Popover</strong>
-			<p>Floating content anchored to the trigger.</p>
+			<strong>{String(title ?? 'Popover')}</strong>
+			<p>{(children as ReactNode) ?? 'Floating content anchored to the trigger.'}</p>
 		</PopoverPanel>
 	);
 }
@@ -147,6 +175,8 @@ export function TooltipDocPreview(props: Record<string, unknown>) {
 export function ToastDocPreview(props: Record<string, unknown> & { message?: string }) {
 	const { variant = 'success', message = 'Saved.' } = props;
 	const [items, setItems] = useState<{ id: number; text: string; variant: string }[]>([]);
+	const live = String(message);
+	const tone = String(variant);
 
 	const pushToast = () => {
 		const id = Date.now();
@@ -164,6 +194,10 @@ export function ToastDocPreview(props: Record<string, unknown> & { message?: str
 				Show toast
 			</Button>
 			<div className="bf-doc-toast-stack" aria-live="polite">
+				{/* The toast as configured, always visible so the controls show their effect. */}
+				<div className={`bf-toast bf-toast--${tone}`} role="status" data-testid="toast-preview">
+					{live}
+				</div>
 				{items.map((t) => (
 					<div key={t.id} className={`bf-toast bf-toast--${t.variant}`} role="status">
 						{t.text}

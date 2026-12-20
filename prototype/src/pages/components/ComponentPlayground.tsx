@@ -325,7 +325,7 @@ export function ComponentPlayground({ entry }: Props) {
 			<div className="playground-hero">
 				<div>
 					<PreviewCodeTabs preview={previewNode} code={snippet} />
-					{entry.variants.length > 0 ? (
+					{entry.variants.length > 1 ? (
 						<div className="playground__variants" style={{ marginTop: '0.75rem' }}>
 							<span className="playground__variants-label">Variants</span>
 							<div className="playground__variant-pills">

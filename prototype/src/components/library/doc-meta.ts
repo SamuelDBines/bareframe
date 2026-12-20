@@ -11,8 +11,8 @@ export type DocMeta = {
 
 export const DOC_META: Record<string, DocMeta> = {
 	"badge": {
-		"overview": "Badges label status, counts, and metadata in compact chips.",
-		"whenToUse": "Use badge when the pattern matches your layout and accessibility needs.",
+		"overview": "Badges label status, counts and metadata in a compact chip.",
+		"whenToUse": "Use beside a title or in a table cell to show state at a glance. For messages that need reading, use Alert.",
 		"docExamples": [
 			{
 				"title": "Status label",
@@ -32,12 +32,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep badge usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Keep the text to a word or two.",
+				"dont": "Make badges look like buttons; they aren’t clickable."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use the same variant for the same status everywhere.",
+				"dont": "Rely on colour alone; the text should carry the meaning."
 			}
 		],
 		"themeTokens": [
@@ -47,8 +47,8 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"button": {
-		"overview": "Buttons trigger actions with clear hierarchy across primary, secondary, ghost, and destructive styles.",
-		"whenToUse": "Use button when the pattern matches your layout and accessibility needs.",
+		"overview": "Buttons trigger actions, with primary, secondary, ghost and destructive styles to show their weight.",
+		"whenToUse": "Use for actions. To go to another page, use a link.",
 		"docExamples": [
 			{
 				"title": "Primary action",
@@ -68,12 +68,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep button usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Use one primary button per area, labelled with a verb (\"Save changes\").",
+				"dont": "Put several primary buttons side by side."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use loading while an action is in progress, so it can’t be pressed twice.",
+				"dont": "Disable a button without explaining why nearby."
 			}
 		],
 		"themeTokens": [
@@ -83,8 +83,8 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"card": {
-		"overview": "Cards group related content with optional titles, footers, and elevation.",
-		"whenToUse": "Use card when the pattern matches your layout and accessibility needs.",
+		"overview": "Cards group related content with an optional title and footer.",
+		"whenToUse": "Use to separate items in a list or dashboard. For page sections, plain headings are often enough.",
 		"docExamples": [
 			{
 				"title": "Summary card",
@@ -104,12 +104,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep card usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Keep one idea per card.",
+				"dont": "Nest cards inside cards."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use elevated sparingly, for the thing that matters most.",
+				"dont": "Make the whole card clickable and also put buttons inside it."
 			}
 		],
 		"themeTokens": [
@@ -119,33 +119,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"checkbox": {
-		"overview": "Checkbox is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use checkbox when the pattern matches your layout and accessibility needs.",
+		"overview": "Checkboxes turn independent options on or off. Each one stands alone, so several can be ticked at once.",
+		"whenToUse": "Use for yes/no choices and lists where any number can be picked. Use RadioGroup when only one may be picked, and Switch for settings that apply instantly.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Checkbox with theme tokens."
+				"title": "Consent",
+				"file": "consent",
+				"description": "A required agreement before submitting."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Controlled",
+				"file": "controlled",
+				"description": "Read the value from React state."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Group of options",
+				"file": "group",
+				"description": "Several independent choices under one heading."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep checkbox usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Write labels as positive statements (\"Email me updates\").",
+				"dont": "Use negative labels people have to untick (\"Don’t email me\")."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Group related checkboxes in a fieldset with a legend.",
+				"dont": "Use a single checkbox to switch between two different things."
 			}
 		],
 		"themeTokens": [
@@ -155,33 +155,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"switch": {
-		"overview": "Switch is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use switch when the pattern matches your layout and accessibility needs.",
+		"overview": "Switches turn a setting on or off and take effect immediately, like a light switch.",
+		"whenToUse": "Use for settings that apply straight away. If the change only happens after a Save button, use a Checkbox instead.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Switch with theme tokens."
+				"title": "Instant setting",
+				"file": "setting",
+				"description": "A switch applies straight away, with no Save button."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Controlled",
+				"file": "controlled",
+				"description": "Reflect the setting elsewhere on the page."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Locked by policy",
+				"file": "disabled",
+				"description": "Show a setting people can see but not change."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep switch usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Label the setting, not the state (\"Email alerts\", not \"On\").",
+				"dont": "Make people press Save after flipping a switch."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Show the effect of the switch nearby when you can.",
+				"dont": "Use a switch to pick between two unrelated options."
 			}
 		],
 		"themeTokens": [
@@ -191,8 +191,8 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"field": {
-		"overview": "Field is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use field when the pattern matches your layout and accessibility needs.",
+		"overview": "Field is a labelled text input with a hint and an error message, wired together for screen readers.",
+		"whenToUse": "Use for text inputs in forms. For a compact control with no visible label, like search, use Input.",
 		"docExamples": [
 			{
 				"title": "Labeled input",
@@ -212,12 +212,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep field usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Use a hint for format or privacy notes.",
+				"dont": "Put instructions in the placeholder."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Say how to fix an error (\"Enter a valid email address\").",
+				"dont": "Show errors before people have finished typing."
 			}
 		],
 		"themeTokens": [
@@ -227,33 +227,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"input": {
-		"overview": "Input is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use input when the pattern matches your layout and accessibility needs.",
+		"overview": "Input is a single-line text field built on React Aria’s TextField, with an error state.",
+		"whenToUse": "Use on its own for compact controls such as search. In forms, use Field, which adds the label, hint and error message.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Input with theme tokens."
+				"title": "Search box",
+				"file": "search",
+				"description": "A standalone input still needs a name, so give it aria-label."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Invalid value",
+				"file": "invalid",
+				"description": "Mark the input when its value is wrong; explain why with Field."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Controlled",
+				"file": "controlled",
+				"description": "Keep the value in React state."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep input usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Give a standalone input an aria-label.",
+				"dont": "Rely on placeholder text as the only label."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use the right type (email, search, password) for better keyboards.",
+				"dont": "Mark an input invalid without saying what is wrong."
 			}
 		],
 		"themeTokens": [
@@ -263,33 +263,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"textarea": {
-		"overview": "Textarea is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use textarea when the pattern matches your layout and accessibility needs.",
+		"overview": "Textarea collects longer, multi-line text such as comments, descriptions and feedback.",
+		"whenToUse": "Use when the answer might run to more than a line. For a single line, use Input or Field.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Textarea with theme tokens."
+				"title": "Feedback box",
+				"file": "feedback",
+				"description": "Multi-line text with a visible label."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Character limit",
+				"file": "character-count",
+				"description": "Show how much room is left."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Read only",
+				"file": "read-only",
+				"description": "Show text people can select and copy but not edit."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep textarea usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Size it with rows to match the expected length.",
+				"dont": "Hide a character limit until people hit it."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use readOnly for text people should copy but not edit.",
+				"dont": "Use a textarea for short values like names."
 			}
 		],
 		"themeTokens": [
@@ -299,8 +299,8 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"select": {
-		"overview": "Select is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use select when the pattern matches your layout and accessibility needs.",
+		"overview": "Select picks one value from a list in a popover, with full keyboard support.",
+		"whenToUse": "Use for longer lists of options. For two to six options people should compare, use RadioGroup.",
 		"docExamples": [
 			{
 				"title": "Pick one option",
@@ -320,12 +320,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep select usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Order options logically (alphabetically, or most common first).",
+				"dont": "Use a select for actions; that is DropdownMenu."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Disable options that aren’t available and say why nearby.",
+				"dont": "Use a select with only two options."
 			}
 		],
 		"themeTokens": [
@@ -335,33 +335,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"slider": {
-		"overview": "Slider is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use slider when the pattern matches your layout and accessibility needs.",
+		"overview": "Slider picks a number from a range by dragging, with the value shown beside it.",
+		"whenToUse": "Use when the exact number matters less than the rough amount, like volume or a discount. For exact numbers, use an Input with type=\"number\".",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Slider with theme tokens."
+				"title": "Controlled value",
+				"file": "controlled",
+				"description": "Show the value as people drag."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Steps",
+				"file": "steps",
+				"description": "Snap to set values, here in 5% steps."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Disabled",
+				"file": "disabled",
+				"description": "Show a limit that cannot be changed on this plan."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep slider usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Show the current value, and use step for sensible increments.",
+				"dont": "Use a slider for values people need to type exactly."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Label what the number means, including units.",
+				"dont": "Use huge ranges where one pixel jumps many values."
 			}
 		],
 		"themeTokens": [
@@ -371,33 +371,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"radio-group": {
-		"overview": "Radio group is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use radio group when the pattern matches your layout and accessibility needs.",
+		"overview": "RadioGroup lets people pick exactly one option from a short list.",
+		"whenToUse": "Use for two to about six options that people should compare side by side. For longer lists, use Select.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default RadioGroup with theme tokens."
+				"title": "Choose a plan",
+				"file": "plans",
+				"description": "One choice from a short list, with your own options."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Controlled",
+				"file": "controlled",
+				"description": "React to the choice straight away."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Inside a form",
+				"file": "named",
+				"description": "Give it a name so the choice is submitted with the form."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep radio group usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Pre-select the most common option when there is a safe default.",
+				"dont": "Use radios for options that can be combined; use checkboxes."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Give the group an aria-label or a visible heading.",
+				"dont": "Put more than about six options in one group."
 			}
 		],
 		"themeTokens": [
@@ -407,8 +407,8 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"multiselect": {
-		"overview": "MultiSelect collects many values with removable chips and an add control.",
-		"whenToUse": "Use multiselect when the pattern matches your layout and accessibility needs.",
+		"overview": "MultiSelect collects several values as removable chips, with a control to add more.",
+		"whenToUse": "Use for tags and other lists where people pick any number of items from a set.",
 		"docExamples": [
 			{
 				"title": "Tag picker",
@@ -428,12 +428,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep multiselect usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Let people remove chips with the × button.",
+				"dont": "Use it when only one value is allowed."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Label it, so the chips have context.",
+				"dont": "Offer so many options that people can’t find them without search."
 			}
 		],
 		"themeTokens": [
@@ -443,8 +443,8 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"combobox": {
-		"overview": "Comboboxes combine typeahead filtering with a single selection list.",
-		"whenToUse": "Use combobox when the pattern matches your layout and accessibility needs.",
+		"overview": "Combobox lets people type to filter a list, then pick one value.",
+		"whenToUse": "Use when the list is long enough that searching beats scrolling, like countries or repositories.",
 		"docExamples": [
 			{
 				"title": "Searchable list",
@@ -464,12 +464,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep combobox usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Give it a visible label, or aria-label when it must be compact.",
+				"dont": "Use it for a handful of options; use Select or RadioGroup."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Keep the value in state when other fields depend on it.",
+				"dont": "Let people type values that aren’t in the list unless you handle them."
 			}
 		],
 		"themeTokens": [
@@ -479,13 +479,13 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"modal": {
-		"overview": "Modal is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use modal when the pattern matches your layout and accessibility needs.",
+		"overview": "Modal opens a focused dialog over the page and keeps focus inside until it closes.",
+		"whenToUse": "Use for short tasks and confirmations that need attention before people continue. For longer side tasks, use Drawer.",
 		"docExamples": [
 			{
-				"title": "Confirm dialog",
+				"title": "Confirm a destructive action",
 				"file": "confirm",
-				"description": "Critical confirmation with actions."
+				"description": "Open from the action; the dialog repeats what will happen."
 			},
 			{
 				"title": "Controlled open",
@@ -493,19 +493,19 @@ export const DOC_META: Record<string, DocMeta> = {
 				"description": "Drive visibility from React state."
 			},
 			{
-				"title": "Form in modal",
+				"title": "Form in a modal",
 				"file": "form",
 				"description": "Short forms fit well in modals."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep modal usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Open it from the action it relates to, and name the action on its buttons.",
+				"dont": "Open modals without people asking for them."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Let Escape and a Cancel button close it.",
+				"dont": "Put long forms or multi-step flows in a modal."
 			}
 		],
 		"themeTokens": [
@@ -515,33 +515,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"drawer": {
-		"overview": "Drawer is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use drawer when the pattern matches your layout and accessibility needs.",
+		"overview": "Drawer slides a panel in from the edge of the screen for secondary work, keeping the page behind it in view.",
+		"whenToUse": "Use for filters, details about a row, and navigation on small screens. For short confirmations, use Modal.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Drawer with theme tokens."
+				"title": "Filters panel",
+				"file": "filters",
+				"description": "Open from a button; secondary work slides in over the page."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "From the left",
+				"file": "left",
+				"description": "Navigation menus usually come from the left."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Record details",
+				"file": "details",
+				"description": "Show more about a row without leaving the list."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep drawer usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Open it from a clearly labelled button.",
+				"dont": "Stack drawers on top of drawers."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use side=\"left\" for navigation and the right for details.",
+				"dont": "Hide primary actions in a drawer."
 			}
 		],
 		"themeTokens": [
@@ -551,8 +551,8 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"tooltip": {
-		"overview": "Tooltip is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use tooltip when the pattern matches your layout and accessibility needs.",
+		"overview": "Tooltips show a short hint on hover or focus, such as the name of an icon-only button.",
+		"whenToUse": "Use for brief labels and hints. Anything people need to read or interact with belongs in a Popover or on the page.",
 		"docExamples": [
 			{
 				"title": "Icon hint",
@@ -572,12 +572,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep tooltip usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Keep it to a short phrase.",
+				"dont": "Put links or buttons inside a tooltip."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use it to name icon-only buttons.",
+				"dont": "Hide information people need to complete a task."
 			}
 		],
 		"themeTokens": [
@@ -587,8 +587,8 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"popover": {
-		"overview": "Popover is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use popover when the pattern matches your layout and accessibility needs.",
+		"overview": "Popover opens a small panel anchored to a button, for extra details or quick actions.",
+		"whenToUse": "Use for supplementary content people choose to see. For a focused task, use Modal.",
 		"docExamples": [
 			{
 				"title": "Extra actions",
@@ -608,12 +608,12 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Keep popover usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Keep content short and related to the trigger.",
+				"dont": "Put whole forms in a popover."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Let Escape and clicking away close it.",
+				"dont": "Open popovers on hover; use a tooltip for that."
 			}
 		],
 		"themeTokens": [
@@ -623,33 +623,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"dropdown-menu": {
-		"overview": "Dropdown menu is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use dropdown menu when the pattern matches your layout and accessibility needs.",
+		"overview": "DropdownMenu shows a list of actions behind a button, with full keyboard support.",
+		"whenToUse": "Use to group secondary actions, such as row actions or an account menu. To choose a value, use Select instead.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default DropdownMenu with theme tokens."
+				"title": "Row actions",
+				"file": "row-actions",
+				"description": "Handle the chosen action with onAction."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Unavailable action",
+				"file": "disabled-item",
+				"description": "Keep an action visible but disabled."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Account menu",
+				"file": "account",
+				"description": "A short menu behind a name."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep dropdown menu usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Use short verbs for items (\"Rename\", \"Delete\").",
+				"dont": "Put the only way to do a primary action inside a menu."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Disable unavailable items rather than hiding them, when that explains more.",
+				"dont": "Use a menu to pick a value; that is Select."
 			}
 		],
 		"themeTokens": [
@@ -659,33 +659,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"tabs": {
-		"overview": "Tabs organize peer views at the same level of hierarchy with keyboard support.",
-		"whenToUse": "Use tabs when the pattern matches your layout and accessibility needs.",
+		"overview": "Tabs switch between related views at the same level, with arrow-key navigation between tabs.",
+		"whenToUse": "Use when content splits into peer sections people move between. Don’t use tabs for steps in a sequence.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Tabs with theme tokens."
+				"title": "Settings sections",
+				"file": "settings",
+				"description": "Your own tabs and panel content."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Pills",
+				"file": "pills",
+				"description": "A lighter style for filters within a page."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Controlled",
+				"file": "controlled",
+				"description": "Keep the open tab in state, for example to sync it with the URL."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep tabs usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Keep tab labels short and parallel.",
+				"dont": "Use tabs for a step-by-step flow."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Control the value when the open tab should live in the URL.",
+				"dont": "Put more than about six tabs in one row."
 			}
 		],
 		"themeTokens": [
@@ -695,33 +695,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"breadcrumbs": {
-		"overview": "Breadcrumbs is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use breadcrumbs when the pattern matches your layout and accessibility needs.",
+		"overview": "Breadcrumbs show where the current page sits in the hierarchy and link back up it.",
+		"whenToUse": "Use on pages two or more levels deep. The last item is the current page and is not a link.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Breadcrumbs with theme tokens."
+				"title": "Page trail",
+				"file": "page-trail",
+				"description": "Your own trail; the last item is the current page."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Two levels",
+				"file": "short",
+				"description": "Short trails work too."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Named landmark",
+				"file": "named",
+				"description": "Give each trail its own aria-label when a page has more than one."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep breadcrumbs usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Give each trail an aria-label when a page has more than one navigation.",
+				"dont": "Use breadcrumbs instead of main navigation."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use the same names as the pages’ headings.",
+				"dont": "Make the current page a link."
 			}
 		],
 		"themeTokens": [
@@ -731,33 +731,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"pagination": {
-		"overview": "Pagination is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use pagination when the pattern matches your layout and accessibility needs.",
+		"overview": "Pagination moves between pages of results. It is controlled: you keep the current page in state.",
+		"whenToUse": "Use for long, ordered lists where people need to jump between pages. For feeds, consider loading more instead.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Pagination with theme tokens."
+				"title": "Paged list",
+				"file": "controlled",
+				"description": "Pagination is controlled: keep the page in state."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "At the ends",
+				"file": "first-last",
+				"description": "Previous and Next disable themselves on the first and last page."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "One page",
+				"file": "single",
+				"description": "With one page, both arrows are disabled."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep pagination usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Show which results are on screen (\"21–30 of 50\").",
+				"dont": "Forget onPageChange; the buttons do nothing without it."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Name it with aria-label when a page has more than one.",
+				"dont": "Paginate lists short enough to show in full."
 			}
 		],
 		"themeTokens": [
@@ -767,33 +767,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"accordion": {
-		"overview": "Accordions reveal progressive disclosure for FAQs and dense settings.",
-		"whenToUse": "Use accordion when the pattern matches your layout and accessibility needs.",
+		"overview": "Accordions reveal content section by section, for FAQs and dense settings.",
+		"whenToUse": "Use when people only need some of the content. If they need all of it, show it all.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Accordion with theme tokens."
+				"title": "FAQ",
+				"file": "faq",
+				"description": "Your own questions and answers."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Start closed",
+				"file": "all-closed",
+				"description": "Pass an empty list to open nothing at first."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Controlled",
+				"file": "controlled",
+				"description": "Track which section is open."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep accordion usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Write titles that answer \"what’s in here?\".",
+				"dont": "Hide content people need to finish a task."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Open the most useful section first, or none.",
+				"dont": "Nest accordions inside accordions."
 			}
 		],
 		"themeTokens": [
@@ -803,33 +803,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"toast": {
-		"overview": "Toast is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use for transient global notices; prefer Alert for inline contextual feedback.",
+		"overview": "Toasts confirm that something happened, briefly and without interrupting.",
+		"whenToUse": "Use for quick confirmations and failures after an action. For problems people must fix, use Alert near the problem.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Toast with theme tokens."
+				"title": "Saved",
+				"file": "saved",
+				"description": "Confirm an action that worked."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Something failed",
+				"file": "error",
+				"description": "Say what failed and what to do next."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Shown after an action",
+				"file": "on-action",
+				"description": "Render a toast when something happens, then remove it."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep toast usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Say what happened, and for failures what to do next.",
+				"dont": "Put the only copy of important information in a toast."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Remove it after a few seconds.",
+				"dont": "Show several toasts at once for one action."
 			}
 		],
 		"themeTokens": [
@@ -839,33 +839,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"progress": {
-		"overview": "Progress is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use progress when the pattern matches your layout and accessibility needs.",
+		"overview": "Progress shows how far along a task is. The bar is named by its label for screen readers.",
+		"whenToUse": "Use when you know how much is done. When you don’t, use Spinner.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Progress with theme tokens."
+				"title": "Upload",
+				"file": "upload",
+				"description": "Name what is in progress; the bar is named by its label."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Steps, not percent",
+				"file": "steps",
+				"description": "Use max for counts of things."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Live updates",
+				"file": "live",
+				"description": "Feed it a changing value."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep progress usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Name the task (\"Uploading 3 files\").",
+				"dont": "Use a progress bar for an unknown duration."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use max for counts, like steps.",
+				"dont": "Let the bar jump backwards."
 			}
 		],
 		"themeTokens": [
@@ -875,33 +875,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"spinner": {
-		"overview": "Spinner is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use spinner when the pattern matches your layout and accessibility needs.",
+		"overview": "Spinner shows that something is loading when you don’t know how long it will take.",
+		"whenToUse": "Use for short waits of unknown length. For known progress, use Progress; for whole layouts, use Skeleton.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Spinner with theme tokens."
+				"title": "Loading a section",
+				"file": "loading-section",
+				"description": "Say what is loading; the label is read out."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Sizes",
+				"file": "sizes",
+				"description": "Small inline, large for a whole area."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Inside a button",
+				"file": "in-button",
+				"description": "Buttons have their own loading state; use that rather than a Spinner."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep spinner usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Label it with what is loading.",
+				"dont": "Show a spinner for less than about half a second."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use Button’s loading state inside buttons.",
+				"dont": "Cover a whole page with a spinner when a Skeleton would hold the layout."
 			}
 		],
 		"themeTokens": [
@@ -911,33 +911,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"skeleton": {
-		"overview": "Skeleton is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use skeleton when the pattern matches your layout and accessibility needs.",
+		"overview": "Skeleton holds the shape of content while it loads, so the page doesn’t jump when it arrives.",
+		"whenToUse": "Use for content with a known layout, like lists and cards. For short actions, use Spinner.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Skeleton with theme tokens."
+				"title": "Text placeholder",
+				"file": "text",
+				"description": "Hold the space while text loads."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Card placeholder",
+				"file": "card",
+				"description": "Combine with your own layout."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Swap in the content",
+				"file": "swap",
+				"description": "Show the skeleton until data arrives, and announce it."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep skeleton usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Match the skeleton to the real layout.",
+				"dont": "Leave skeletons up when loading has failed; show an error."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Announce the loaded content with an aria-live region.",
+				"dont": "Use skeletons for content that loads instantly."
 			}
 		],
 		"themeTokens": [
@@ -947,33 +947,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"avatar": {
-		"overview": "Avatar is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use avatar when the pattern matches your layout and accessibility needs.",
+		"overview": "Avatar shows a person or team as a photo, or as initials when there is no photo.",
+		"whenToUse": "Use beside names in lists, comments and account menus.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Avatar with theme tokens."
+				"title": "Initials",
+				"file": "initials",
+				"description": "With no photo, initials come from the name."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Sizes",
+				"file": "sizes",
+				"description": "Small in lists, large on profiles."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Beside a name",
+				"file": "with-name",
+				"description": "Pair it with visible text in lists."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep avatar usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Show the name in text nearby in lists.",
+				"dont": "Use an avatar as the only way to identify someone."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use one size per list.",
+				"dont": "Stretch photos; use the size prop."
 			}
 		],
 		"themeTokens": [
@@ -983,33 +983,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"table": {
-		"overview": "Table is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use table when the pattern matches your layout and accessibility needs.",
+		"overview": "Table lays out data in columns and rows. Pass columns and rows; cells can hold any React content.",
+		"whenToUse": "Use for data people compare across rows. For a few facts about one thing, use a list instead.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Table with theme tokens."
+				"title": "Your data",
+				"file": "data",
+				"description": "Pass columns and rows; cells can be any React content."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Striped",
+				"file": "striped",
+				"description": "Stripes help scanning across wide rows."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "No rows",
+				"file": "empty",
+				"description": "Say why the table is empty."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep table usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Give the table a caption, and right-align numbers with align=\"end\".",
+				"dont": "Use tables for page layout."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Explain empty tables with emptyMessage.",
+				"dont": "Leave an empty table with only its headers."
 			}
 		],
 		"themeTokens": [
@@ -1019,33 +1019,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"empty-state": {
-		"overview": "Empty state is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use empty state when the pattern matches your layout and accessibility needs.",
+		"overview": "EmptyState fills the space where a list would be when there is nothing to show, and offers a next step.",
+		"whenToUse": "Use on first run, after a search with no results, and when everything is done.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default EmptyState with theme tokens."
+				"title": "First run",
+				"file": "first-run",
+				"description": "Explain what will appear here and how to start."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "No search results",
+				"file": "no-results",
+				"description": "Offer a way out of an empty search."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "All done",
+				"file": "all-done",
+				"description": "Empty can be good news."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep empty state usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Say why it is empty and offer one clear action.",
+				"dont": "Show a bare \"No data\"."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Celebrate empty when it is good news.",
+				"dont": "Offer several competing actions."
 			}
 		],
 		"themeTokens": [
@@ -1055,33 +1055,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"stat-card": {
-		"overview": "Stat card is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use stat card when the pattern matches your layout and accessibility needs.",
+		"overview": "StatCard highlights one number with its label and change, coloured by trend.",
+		"whenToUse": "Use at the top of dashboards for the few numbers that matter most.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default StatCard with theme tokens."
+				"title": "Growth",
+				"file": "growth",
+				"description": "A metric that went up."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "A drop",
+				"file": "drop",
+				"description": "Use trend=\"down\" so a fall is not shown in green."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "A row of stats",
+				"file": "row",
+				"description": "Lay several out in a grid."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep stat card usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Set trend so falls aren’t shown in green.",
+				"dont": "Rely on colour alone; say the change in words too."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Say what the change is compared to (\"vs last week\").",
+				"dont": "Show so many stats that none stands out."
 			}
 		],
 		"themeTokens": [
@@ -1091,33 +1091,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"calendar": {
-		"overview": "Calendar is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use calendar when the pattern matches your layout and accessibility needs.",
+		"overview": "Calendar is a date grid built on React Aria, with full keyboard navigation.",
+		"whenToUse": "Use when people need to see days in context, like availability. For typing a known date, use DatePicker.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default Calendar with theme tokens."
+				"title": "Pick a date",
+				"file": "pick",
+				"description": "Read the chosen date from onChange."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Weekdays only",
+				"file": "weekdays-only",
+				"description": "Block dates that cannot be booked."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Read only",
+				"file": "read-only",
+				"description": "Show a calendar people can look at but not change."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep calendar usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Block unavailable dates with isDateUnavailable.",
+				"dont": "Make people guess why a date can’t be picked."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Give it an aria-label that says what the date is for.",
+				"dont": "Use a calendar for dates far in the past, like a birthday."
 			}
 		],
 		"themeTokens": [
@@ -1127,33 +1127,33 @@ export const DOC_META: Record<string, DocMeta> = {
 		]
 	},
 	"datepicker": {
-		"overview": "Datepicker is part of Bareframe’s accessible React kit, styled with `--bf-theme-*` tokens and React Aria where appropriate.",
-		"whenToUse": "Use datepicker when the pattern matches your layout and accessibility needs.",
+		"overview": "DatePicker is a typed date field with a calendar popover, built on React Aria.",
+		"whenToUse": "Use for picking a single date in forms. People can type it or pick it.",
 		"docExamples": [
 			{
-				"title": "Basic usage",
-				"file": "basic",
-				"description": "Default DatePicker with theme tokens."
+				"title": "Date field",
+				"file": "field",
+				"description": "Type a date or pick one from the calendar."
 			},
 			{
-				"title": "In context",
-				"file": "in-form",
-				"description": "Typical placement in an app surface."
+				"title": "Required",
+				"file": "required",
+				"description": "Mark the field as required in a form."
 			},
 			{
-				"title": "Themed surface",
-				"file": "themed",
-				"description": "Scoped inside a theme wrapper."
+				"title": "Controlled",
+				"file": "controlled",
+				"description": "Read the chosen date from onChange."
 			}
 		],
 		"dosDonts": [
 			{
-				"do": "Keep datepicker usage consistent with surrounding typography and spacing tokens.",
-				"dont": "Hard-code colors that bypass theme variables."
+				"do": "Label the field with what the date is for.",
+				"dont": "Force people through the calendar for dates they already know."
 			},
 			{
-				"do": "Provide visible labels and keyboard paths for interactive controls.",
-				"dont": "Rely on placeholder text alone for critical context."
+				"do": "Use isRequired and minValue/maxValue to validate.",
+				"dont": "Ask for a date format in the label; the field handles it."
 			}
 		],
 		"themeTokens": [

@@ -84,6 +84,7 @@ test.describe('component previews behave like the real thing', () => {
 	test('multiselect chips can be removed', async ({ page }) => {
 		await page.goto('/#/components/multiselect', { waitUntil: 'domcontentloaded' });
 		const preview = page.getByTestId('playground-preview');
+		await page.getByRole('complementary', { name: 'Playground controls' }).getByRole('checkbox', { name: 'Start with a tag' }).check();
 		await preview.getByRole('button', { name: 'Remove Design' }).click();
 		await expect(preview.getByRole('button', { name: 'Remove Design' })).toHaveCount(0);
 	});

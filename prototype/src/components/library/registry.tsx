@@ -4,14 +4,9 @@ import { DOC_META } from './doc-meta';
 import GENERATED_PROPS from './generated-props.json';
 import type { ComponentRegistryEntry } from './types';
 import {
-	CheckboxDocPreview,
 	DrawerDocPreview,
 	ModalDocPreview,
-	PaginationDocPreview,
 	PopoverDocPreview,
-	RadioGroupDocPreview,
-	SliderDocPreview,
-	SwitchDocPreview,
 	ToastDocPreview,
 	TooltipDocPreview,
 } from '../../pages/components/docs/DocComponentPreview';
@@ -183,7 +178,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ prop: 'checked', label: 'Checked', kind: 'boolean' },
 			commonInteraction,
 		],
-		render: (p) => <CheckboxDocPreview {...p} />,
+		render: (p) => render(Bf.Checkbox, p),
 		examples: [{ title: 'Unchecked', props: { checked: false } }],
 		a11y: { summary: 'Label wraps control; Space toggles when focused.', keyboard: ['Space toggles'] },
 	},
@@ -204,7 +199,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ prop: 'checked', label: 'On', kind: 'boolean' },
 			commonInteraction,
 		],
-		render: (p) => <SwitchDocPreview {...p} />,
+		render: (p) => render(Bf.Switch, p),
 		examples: [],
 		a11y: { summary: 'Uses role="switch" via input type checkbox pattern.', keyboard: ['Space toggles'] },
 	},
@@ -325,7 +320,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ prop: 'value', label: 'Value', kind: 'number', min: 0, max: 100 },
 			commonInteraction,
 		],
-		render: (p) => <SliderDocPreview {...p} />,
+		render: (p) => render(Bf.Slider, p),
 		examples: [],
 		a11y: {
 			summary: 'Range input with visible label and value.',
@@ -346,7 +341,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ prop: 'value', label: 'Selected', kind: 'select', options: ['email', 'sms', 'push'] },
 			commonInteraction,
 		],
-		render: (p) => <RadioGroupDocPreview {...p} />,
+		render: (p) => render(Bf.RadioGroup, p),
 		examples: [],
 		a11y: { summary: 'Wrapped in role="radiogroup".', keyboard: ['Arrow keys move selection'] },
 	},
@@ -358,7 +353,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		status: 'stable',
 		variants: ['default'],
 		props: [],
-		defaultProps: { label: 'Tags', placeholder: 'Add…', preselected: true },
+		defaultProps: { label: 'Tags', placeholder: 'Add…', preselected: false },
 		controls: [
 			{ prop: 'label', label: 'Label', kind: 'text' },
 			{ prop: 'placeholder', label: 'Placeholder', kind: 'text' },
@@ -606,7 +601,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ prop: 'total', label: 'Total pages', kind: 'number', min: 1, max: 10 },
 			commonInteraction,
 		],
-		render: (p) => <PaginationDocPreview {...p} />,
+		render: (p) => render(Bf.Pagination, p),
 		examples: [],
 		a11y: { summary: 'Current page exposed with aria-current="page".' },
 	},

@@ -1,11 +1,9 @@
-import { FLOW_CARD_WIDTH, FLOW_THUMB_HEIGHT, type DesignDevice } from '@bareframe/designer-core';
+import type { DesignDevice } from '@bareframe/designer-core';
+import { FLOW_CARD_SIZES } from './flowMapLayout';
 import {
 	PROTOTYPE_VIEWPORT_PRESETS,
 	type PrototypeViewportKind,
 } from '../prototypeDeviceViewport';
-
-/** Inner width of a map card (it has a 1px border each side). */
-const MAP_THUMB_WIDTH = FLOW_CARD_WIDTH - 2;
 
 /** Design generation uses the same breakpoints as map preview and prototype. */
 export function designDeviceToViewport(device: DesignDevice): PrototypeViewportKind {
@@ -19,8 +17,10 @@ export function viewportToDesignDevice(kind: PrototypeViewportKind): DesignDevic
 /** Card thumbnails render the screen at the device's own width, scaled down to fit the card. */
 export function mapThumbSizeForDevice(device: DesignDevice): { width: number; height: number; scale: number } {
 	const preset = PROTOTYPE_VIEWPORT_PRESETS[device];
-	const scale = MAP_THUMB_WIDTH / preset.width;
+	const card = FLOW_CARD_SIZES[device];
+	// The card has a 1px border each side.
+	const scale = (card.w - 2) / preset.width;
 	// Tall enough to fill the card's thumbnail area once scaled.
-	const height = Math.ceil(FLOW_THUMB_HEIGHT / scale);
+	const height = Math.ceil(card.thumbH / scale);
 	return { width: preset.width, height, scale };
 }

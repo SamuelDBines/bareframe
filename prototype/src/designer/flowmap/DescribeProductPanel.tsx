@@ -48,6 +48,7 @@ export function DescribeProductPanel({ projectId, aiAvailable, onGenerated, onAd
 				Bareframe maps the screens and the links between them. You can rename, add or remove anything afterwards.
 			</p>
 			<DescribeProductForm
+				draftKey={`bareframe.describeDraft.${projectId}`}
 				busy={busy}
 				error={error}
 				submitLabel="Map my flow"

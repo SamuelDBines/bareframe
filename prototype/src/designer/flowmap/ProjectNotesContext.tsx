@@ -12,10 +12,15 @@ type Value = {
 
 const ProjectNotesContext = createContext<Value | null>(null);
 
-export function ProjectNotesProvider({ projectId, children }: { projectId: string; children: ReactNode }) {
+/**
+ * Without a projectId (not signed in yet, or read-only) it provides no notes. The workspace keeps
+ * it in the tree either way: swapping the wrapper in once sign-in resolves would remount the map.
+ */
+export function ProjectNotesProvider({ projectId, children }: { projectId?: string; children: ReactNode }) {
 	const [notes, setNotes] = useState<ProjectNote[]>([]);
 
 	const refresh = useCallback(async () => {
+		if (!projectId) return;
 		const list = await listProjectNotes(projectId, { status: 'all' });
 		setNotes(list);
 	}, [projectId]);
@@ -50,7 +55,7 @@ export function ProjectNotesProvider({ projectId, children }: { projectId: strin
 		[notes, openCountByFrame, refresh],
 	);
 
-	return <ProjectNotesContext.Provider value={value}>{children}</ProjectNotesContext.Provider>;
+	return <ProjectNotesContext.Provider value={projectId ? value : null}>{children}</ProjectNotesContext.Provider>;
 }
 
 export function useProjectNotes() {

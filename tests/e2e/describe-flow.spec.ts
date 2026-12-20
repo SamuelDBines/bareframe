@@ -208,12 +208,39 @@ async function openProject(page: Page) {
 	await expect(page.getByTestId('describe-product-panel')).toBeVisible({ timeout: 30_000 });
 }
 
+async function describeProduct(page: Page, text: string) {
+	const box = page.getByRole('textbox', { name: 'What are you building?' });
+	await box.fill(text);
+	await expect(box).toHaveValue(text);
+}
+
 async function expectFlowMapCards(page: Page, count: number) {
 	await expect(page.getByTestId('flow-gen-toast')).toContainText(/Mapped:|Updated the flow/, { timeout: 30_000 });
 	await expect(page.locator('.flow-map-card')).toHaveCount(count, { timeout: 30_000 });
 }
 
 test.describe('describe your product → flow map', () => {
+	test('the panel is not rebuilt after load, so early typing is kept', async ({ page }) => {
+		await mockApi(page);
+		await page.addInitScript(() => {
+			localStorage.setItem('bareframe.flowMapTour.v1', JSON.stringify({ dismissed: true }));
+			const w = window as unknown as { __rebuilt: number };
+			w.__rebuilt = 0;
+			new MutationObserver((muts) => {
+				for (const m of muts) {
+					for (const n of m.removedNodes) if (n instanceof HTMLElement && n.matches('.flow-map-workspace')) w.__rebuilt += 1;
+				}
+			}).observe(document, { childList: true, subtree: true });
+		});
+		await page.goto(`/#/app/project/${PROJECT_ID}`);
+		await expect(page.getByTestId('describe-product-panel')).toBeVisible({ timeout: 30_000 });
+		await describeProduct(page, 'Habitual: a habit tracker for busy parents who want small daily routines.');
+		// Sign-in and the project load finish after the first render; none of that may swap the map out.
+		await page.waitForTimeout(1500);
+		expect(await page.evaluate(() => (window as unknown as { __rebuilt: number }).__rebuilt)).toBe(0);
+		await expect(page.getByRole('textbox', { name: 'What are you building?' })).toHaveValue(/^Habitual/);
+	});
+
 	test('maps a described product onto the canvas', async ({ page }) => {
 		const api = await mockApi(page, { generateDelayMs: 400 });
 		await openProject(page);
@@ -224,9 +251,7 @@ test.describe('describe your product → flow map', () => {
 		await expect(panel.getByText('Add a little more detail')).toBeVisible();
 		await expect(panel.getByRole('textbox', { name: 'What are you building?' })).toHaveAttribute('aria-invalid', 'true');
 
-		await panel
-			.getByRole('textbox', { name: 'What are you building?' })
-			.fill('Habitual: a habit tracker for busy parents who want small daily routines.');
+		await describeProduct(page, 'Habitual: a habit tracker for busy parents who want small daily routines.');
 		await panel.getByRole('checkbox', { name: 'Mobile' }).uncheck();
 		await panel.getByRole('checkbox', { name: 'Tablet' }).check();
 		await panel.getByRole('button', { name: 'Map my flow' }).click();
@@ -262,9 +287,7 @@ test.describe('describe your product → flow map', () => {
 
 		await group.getByRole('checkbox', { name: 'Mobile' }).uncheck();
 		await group.getByRole('checkbox', { name: 'Desktop' }).uncheck();
-		await page
-			.getByRole('textbox', { name: 'What are you building?' })
-			.fill('Habitual: a habit tracker for busy parents who want small daily routines.');
+		await describeProduct(page, 'Habitual: a habit tracker for busy parents who want small daily routines.');
 		await page.getByRole('button', { name: 'Map my flow' }).click();
 		await expect(group.getByText('Choose at least one platform.')).toBeVisible();
 		expect(api.generateBodies).toHaveLength(0);
@@ -279,9 +302,7 @@ test.describe('describe your product → flow map', () => {
 	test('refines the flow with a follow-up instruction', async ({ page }) => {
 		await mockApi(page);
 		await openProject(page);
-		await page
-			.getByRole('textbox', { name: 'What are you building?' })
-			.fill('Habitual: a habit tracker for busy parents who want small daily routines.');
+		await describeProduct(page, 'Habitual: a habit tracker for busy parents who want small daily routines.');
 		await page.getByRole('button', { name: 'Map my flow' }).click();
 		await expectFlowMapCards(page, 4);
 
@@ -301,9 +322,7 @@ test.describe('describe your product → flow map', () => {
 	test('shows the plan limit message and closes on Escape', async ({ page }) => {
 		await mockApi(page, { refineStatus: 429 });
 		await openProject(page);
-		await page
-			.getByRole('textbox', { name: 'What are you building?' })
-			.fill('Habitual: a habit tracker for busy parents who want small daily routines.');
+		await describeProduct(page, 'Habitual: a habit tracker for busy parents who want small daily routines.');
 		await page.getByRole('button', { name: 'Map my flow' }).click();
 		await expectFlowMapCards(page, 4);
 
@@ -322,9 +341,7 @@ test.describe('describe your product → flow map', () => {
 async function openMappedProject(page: Page, options: MockOptions = {}) {
 	const api = await mockApi(page, options);
 	await openProject(page);
-	await page
-		.getByRole('textbox', { name: 'What are you building?' })
-		.fill('Habitual: a habit tracker for busy parents who want small daily routines.');
+	await describeProduct(page, 'Habitual: a habit tracker for busy parents who want small daily routines.');
 	await page.getByRole('button', { name: 'Map my flow' }).click();
 	await expectFlowMapCards(page, 4);
 	return api;
@@ -408,6 +425,84 @@ test.describe('generate screen designs', () => {
 		// Each reload blanks the card for a moment: that was the flicker while moving.
 		expect(result.loads).toBe(0);
 		expect(result.ready).toBe(4);
+
+		// Selecting a card re-renders the map too; previews must not reload then either.
+		await page.evaluate(() => {
+			(window as unknown as { __loads: number }).__loads = 0;
+			document
+				.querySelectorAll('.flow-map-card iframe')
+				.forEach((f) => f.addEventListener('load', () => ((window as unknown as { __loads: number }).__loads += 1)));
+		});
+		// From the keyboard: after the pan a card can sit off-screen or under the zoom bar on a phone.
+		for (const name of ['Sign up', 'Home']) {
+			const card = page.getByRole('button', { name, exact: true });
+			await card.focus();
+			await page.keyboard.press('Enter');
+			await expect(card).toHaveAttribute('aria-pressed', 'true');
+		}
+		await page.waitForTimeout(400);
+		expect(await page.evaluate(() => (window as unknown as { __loads: number }).__loads)).toBe(0);
+	});
+
+	test('cards take the shape of the chosen device without overlapping', async ({ page }) => {
+		await openMappedProject(page);
+		const boxes = () =>
+			page.locator('.flow-map-card').evaluateAll((cards) =>
+				cards
+					.map((c) => ({ x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }))
+					.sort((a, b) => a.x - b.x || a.y - b.y),
+			);
+		const bar = page.getByTestId('design-bar');
+		const phone = await boxes();
+		expect(phone[0]!.h).toBeGreaterThan(phone[0]!.w);
+
+		await bar.getByRole('button', { name: /Desktop/ }).click();
+		await expect.poll(async () => (await boxes())[0]!.w).toBeGreaterThan(phone[0]!.w);
+		const desktop = await boxes();
+		expect(desktop[0]!.w).toBeGreaterThan(desktop[0]!.h);
+		// Screens in the same row keep a gap between them at the bigger size.
+		for (let i = 1; i < desktop.length; i++) {
+			const a = desktop[i - 1]!;
+			const b = desktop[i]!;
+			if (Math.abs(a.y - b.y) < 1) expect(b.x).toBeGreaterThan(a.x + a.w + 40);
+		}
+		// The thumbnail fills the card's width at the device's own proportions.
+		const thumb = await page.locator('.flow-map-card').first().evaluate((c) => {
+			const inner = c.querySelector<HTMLElement>('.flow-map-card__thumb-inner')!;
+			// Screen sizes include the map's zoom; the ratio cancels it out.
+			return { card: c.offsetWidth, ratio: inner.getBoundingClientRect().width / c.getBoundingClientRect().width };
+		});
+		expect(Math.abs(thumb.ratio * thumb.card - (thumb.card - 2))).toBeLessThan(2);
+
+		await bar.getByRole('button', { name: /Tablet/ }).click();
+		await expect.poll(async () => (await boxes())[0]!.w).toBeLessThan(desktop[0]!.w);
+	});
+
+	test('the + on a card adds the next screen, linked and laid out', async ({ page }) => {
+		await openMappedProject(page);
+		await page.getByRole('button', { name: 'Add a screen after Home' }).click();
+		const menu = page.getByTestId('add-next-menu');
+		await expect(menu).toContainText('Next screen after Home');
+		await expect(menu.getByRole('searchbox', { name: 'Find a screen' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(menu).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Add a screen after Home' }).click();
+		await menu.getByRole('searchbox', { name: 'Find a screen' }).fill('check');
+		await menu.getByRole('button', { name: 'Checkout', exact: true }).click();
+		await expect(menu).toHaveCount(0);
+		await expect(page.locator('.flow-map-card')).toHaveCount(5);
+		await expect(page.getByRole('button', { name: 'Checkout', exact: true })).toBeAttached();
+		await expect(page.locator('.flow-map-edges')).toContainText('Continue');
+		// It starts from the checkout template, not an empty page.
+		const thumb = page.frameLocator('iframe[title="Preview Checkout"]').first();
+		await expect(thumb.locator('button, input').first()).toBeAttached();
+
+		// A blank screen is one click away too.
+		await page.getByRole('button', { name: 'Add a screen after Checkout' }).click();
+		await menu.getByRole('button', { name: 'Blank screen' }).click();
+		await expect(page.locator('.flow-map-card')).toHaveCount(6);
+		await expect(page.getByRole('button', { name: 'New screen', exact: true })).toBeAttached();
 	});
 
 	test('keeps going when an autosave lands mid-queue', async ({ page }) => {
@@ -452,9 +547,7 @@ test.describe('without LLM writer', () => {
 		await page.goto(`/#/app/project/${PROJECT_ID}`);
 		const panel = page.getByTestId('describe-product-panel');
 		await expect(panel.getByRole('heading', { name: 'Start with your product' })).toBeVisible({ timeout: 30_000 });
-		await panel
-			.getByRole('textbox', { name: 'What are you building?' })
-			.fill('Acme Shop: an ecommerce store with catalog, cart and checkout.');
+		await describeProduct(page, 'Acme Shop: an ecommerce store with catalog, cart and checkout.');
 		await panel.getByRole('button', { name: 'Map my flow' }).click();
 		await expectFlowMapCards(page, 4);
 		await expect(page.getByTestId('describe-product-panel')).toHaveCount(0);
@@ -484,3 +577,4 @@ test('with AI, a starter flow is still one click away', async ({ page }) => {
 	expect(api.generateBodies).toHaveLength(0);
 	await expect(page.getByTestId('flow-refine-open')).toBeVisible();
 });
+

@@ -204,8 +204,9 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 							{toast}
 						</span>
 					) : null}
-					<button type="button" className="proto__btn" onClick={back} disabled={history.length === 0}>
-						← Back
+					<button type="button" className="proto__btn" onClick={back} disabled={history.length === 0} aria-label="Back">
+						<span aria-hidden>←</span>
+						<span className="proto__btn-label"> Back</span>
 					</button>
 					<button type="button" className="proto__btn" onClick={restart}>
 						Restart
@@ -220,11 +221,13 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 									.catch((e) => setToast(friendlyError(e, 'We couldn’t create a share link.')))
 							}
 						>
-							Copy share link
+							<span className="proto__btn-label">Copy share link</span>
+							<span className="proto__btn-short">Share</span>
 						</button>
 					) : null}
 					<button ref={closeRef} type="button" className="proto__btn" onClick={onExit} aria-label="Close prototype">
-						✕ Close
+						<span aria-hidden>✕</span>
+						<span className="proto__btn-label"> Close</span>
 					</button>
 				</div>
 			</header>
@@ -337,7 +340,8 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 				)}
 			</div>
 			<p className="proto__hint" aria-hidden>
-				Tap a hotspot or press its number · ← back · Esc to exit
+				<span className="proto__hint-keys">Tap a hotspot or press its number · ← back · Esc to exit</span>
+				<span className="proto__hint-touch">Tap a hotspot to move through the flow</span>
 			</p>
 		</div>,
 		document.body,

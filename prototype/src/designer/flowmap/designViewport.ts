@@ -1,4 +1,5 @@
 import type { DesignDevice } from '@bareframe/designer-core';
+import { FLOW_CARD_SIZES } from './flowMapLayout';
 import {
 	PROTOTYPE_VIEWPORT_PRESETS,
 	type PrototypeViewportKind,
@@ -13,10 +14,13 @@ export function viewportToDesignDevice(kind: PrototypeViewportKind): DesignDevic
 	return kind;
 }
 
+/** Card thumbnails render the screen at the device's own width, scaled down to fit the card. */
 export function mapThumbSizeForDevice(device: DesignDevice): { width: number; height: number; scale: number } {
 	const preset = PROTOTYPE_VIEWPORT_PRESETS[device];
-	const width = 393;
-	const scale = width / preset.width;
-	const height = Math.round(preset.height * scale);
-	return { width, height, scale };
+	const card = FLOW_CARD_SIZES[device];
+	// The card has a 1px border each side.
+	const scale = (card.w - 2) / preset.width;
+	// Tall enough to fill the card's thumbnail area once scaled.
+	const height = Math.ceil(card.thumbH / scale);
+	return { width: preset.width, height, scale };
 }

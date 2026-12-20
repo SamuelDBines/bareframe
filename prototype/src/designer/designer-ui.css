@@ -794,6 +794,10 @@ html.designer-app .frame-preview-shell--ready {
 		color var(--bx-fast, 0.15s) ease;
 }
 
+.device-viewport-switch__icon {
+	flex-shrink: 0;
+}
+
 .device-viewport-switch button:hover {
 	background: rgb(255 255 255 / 10%);
 	color: #fff;

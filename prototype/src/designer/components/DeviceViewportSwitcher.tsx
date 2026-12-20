@@ -1,12 +1,14 @@
+import type { ComponentType } from 'react';
+import { IconDesktop, IconPhone, IconTablet } from '../flowmap/FlowMapIcons';
 import {
 	PROTOTYPE_VIEWPORT_PRESETS,
 	type PrototypeViewportKind,
 } from '../prototypeDeviceViewport';
 
-const ICONS: Record<PrototypeViewportKind, string> = {
-	phone: '📱',
-	tablet: '📋',
-	desktop: '🖥',
+const ICONS: Record<PrototypeViewportKind, ComponentType<{ size?: number; className?: string }>> = {
+	phone: IconPhone,
+	tablet: IconTablet,
+	desktop: IconDesktop,
 };
 
 type Props = {
@@ -32,6 +34,7 @@ export function DeviceViewportSwitcher({
 			{(Object.keys(PROTOTYPE_VIEWPORT_PRESETS) as PrototypeViewportKind[]).map((kind) => {
 				const preset = PROTOTYPE_VIEWPORT_PRESETS[kind];
 				const active = value === kind;
+				const Icon = ICONS[kind];
 				return (
 					<button
 						key={kind}
@@ -42,7 +45,7 @@ export function DeviceViewportSwitcher({
 						title={`${preset.label} · ${preset.width}×${preset.height}`}
 						onClick={() => onChange(kind)}
 					>
-						<span aria-hidden>{ICONS[kind]}</span>
+						<Icon size={16} className="device-viewport-switch__icon" />
 						<span className="device-viewport-switch__label">{preset.label}</span>
 					</button>
 				);

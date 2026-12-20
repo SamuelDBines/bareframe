@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import { cn } from './utils/cn';
 
 export const Progress = forwardRef<
@@ -11,15 +11,17 @@ export const Progress = forwardRef<
 	}
 >(function Progress({ value = 0, max = 100, label = 'Progress', className }, ref) {
 	const pct = Math.round((value / max) * 100);
+	const labelId = useId();
 	return (
 		<div ref={ref} className={cn('bf-progress', className)}>
 			<div className="bf-progress__label">
-				<span>{label}</span>
+				<span id={labelId}>{label}</span>
 				<span>{pct}%</span>
 			</div>
 			<div
 				className="bf-progress__track"
 				role="progressbar"
+				aria-labelledby={labelId}
 				aria-valuenow={value}
 				aria-valuemin={0}
 				aria-valuemax={max}

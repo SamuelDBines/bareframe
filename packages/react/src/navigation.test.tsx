@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@react-aria/i18n';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { Accordion, Pagination, Tabs } from './navigation';
+import { Accordion, Breadcrumbs, Pagination, Tabs } from './navigation';
 
 function wrap(ui: React.ReactElement) {
 	return render(<I18nProvider locale="en-US">{ui}</I18nProvider>);
@@ -102,5 +102,18 @@ describe('Pagination', () => {
 		wrap(<Pagination page={2} total={4} onPageChange={onPageChange} />);
 		await user.click(screen.getByRole('button', { name: '3' }));
 		expect(onPageChange).toHaveBeenCalledWith(3);
+	});
+});
+
+describe('navigation landmarks', () => {
+	it('lets each breadcrumb trail and pagination have its own name', () => {
+		render(
+			<>
+				<Breadcrumbs aria-label="Folder path" items={[{ href: '#', label: 'Drive' }, { label: 'Exports' }]} />
+				<Pagination aria-label="Results pages" page={1} total={3} />
+			</>,
+		);
+		expect(screen.getByRole('navigation', { name: 'Folder path' })).toBeInTheDocument();
+		expect(screen.getByRole('navigation', { name: 'Results pages' })).toBeInTheDocument();
 	});
 });

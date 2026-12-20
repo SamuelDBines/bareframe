@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nProvider } from '@react-aria/i18n';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { DropdownMenu, Popover, Tooltip } from './overlays';
+import { DropdownMenu, Popover, PopoverPanel, Tooltip } from './overlays';
 
 function wrap(ui: React.ReactElement) {
 	return render(<I18nProvider locale="en-US">{ui}</I18nProvider>);
@@ -56,5 +56,20 @@ describe('DropdownMenu', () => {
 	it('has no axe violations', async () => {
 		const { container } = wrap(<DropdownMenu />);
 		expect(await axe(container)).toHaveNoViolations();
+	});
+});
+
+describe('PopoverPanel contained', () => {
+	it('keeps the rest of the page usable while open', () => {
+		render(
+			<>
+				<button type="button">Elsewhere</button>
+				<PopoverPanel trigger="Open" isOpen contained>
+					Details
+				</PopoverPanel>
+			</>,
+		);
+		expect(screen.getByText('Details')).toBeInTheDocument();
+		expect(screen.getByText('Elsewhere').closest('[inert], [aria-hidden="true"]')).toBeNull();
 	});
 });

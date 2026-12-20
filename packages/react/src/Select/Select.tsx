@@ -1,4 +1,4 @@
-import { forwardRef, useState, type ReactNode } from 'react';
+import { forwardRef, useId, useState, type ReactNode } from 'react';
 import {
 	Button as RACButton,
 	ComboBox,
@@ -166,28 +166,44 @@ export function MultiSelect({
 		onChange?.(next);
 	};
 	const addLabel = label ?? ariaLabel ?? 'Add item';
+	const labelId = useId();
 	return (
 		<div className={cn('bf-multiselect', className)}>
 			{label ? (
-				<span id="bf-multiselect-label" className="bf-field__label">
+				<span id={labelId} className="bf-field__label">
 					{label}
 				</span>
 			) : null}
-			<div className="bf-multiselect__chips" aria-labelledby={label ? 'bf-multiselect-label' : undefined}>
-				{value.map((v) => {
-					const chipLabel = options.find((o) => o.value === v)?.label ?? v;
-					return (
-						<span key={v} className="bf-badge bf-badge--outline">
-							{chipLabel}
-						</span>
-					);
-				})}
-			</div>
+			{value.length > 0 ? (
+				<div
+					className="bf-multiselect__chips"
+					role="group"
+					aria-labelledby={label ? labelId : undefined}
+					aria-label={label ? undefined : addLabel}
+				>
+					{value.map((v) => {
+						const chipLabel = options.find((o) => o.value === v)?.label ?? v;
+						return (
+							<span key={v} className="bf-badge bf-badge--outline bf-multiselect__chip">
+								{chipLabel}
+								<button
+									type="button"
+									className="bf-multiselect__remove"
+									aria-label={`Remove ${chipLabel}`}
+									onClick={() => setValue(value.filter((x) => x !== v))}
+								>
+									×
+								</button>
+							</span>
+						);
+					})}
+				</div>
+			) : null}
 			<Select
 				options={options.filter((o) => !value.includes(o.value))}
 				placeholder={placeholder}
 				aria-label={label ? undefined : addLabel}
-				aria-labelledby={label ? 'bf-multiselect-label' : undefined}
+				aria-labelledby={label ? labelId : undefined}
 				onSelectionChange={(key) => {
 					if (key) setValue([...value, String(key)]);
 				}}

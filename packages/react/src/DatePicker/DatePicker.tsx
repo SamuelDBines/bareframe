@@ -37,7 +37,10 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 					{(segment) => <DateSegment segment={segment} />}
 				</DateInput>
 				<RACButton className="btn btn-secondary btn-sm bf-datepicker__trigger" aria-label="Open calendar">
-					📅
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+						<rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="currentColor" strokeWidth="1.75" />
+						<path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+					</svg>
 				</RACButton>
 			</Group>
 			<Popover className="bf-datepicker__popover" placement="bottom start" offset={8}>

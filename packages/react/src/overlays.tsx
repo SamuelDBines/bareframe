@@ -1,5 +1,6 @@
 import { forwardRef, type ReactNode } from 'react';
 import {
+	Dialog,
 	Button as RACButton,
 	DialogTrigger,
 	Menu,
@@ -65,8 +66,13 @@ export function PopoverPanel({
 				<RACPopover
 					className={cn('bf-popover', (contained || portalContainer) && 'bf-popover--contained')}
 					UNSTABLE_portalContainer={portalContainer ?? undefined}
+					// Contained popovers leave the page usable; without this React Aria makes everything else inert.
+					isNonModal={contained}
 				>
-					<div className="bf-popover__content">{children}</div>
+					{/* A Dialog owns the id the trigger's aria-controls points at. */}
+					<Dialog className="bf-popover__content" aria-label={typeof trigger === 'string' ? trigger : 'Details'}>
+						{children}
+					</Dialog>
 				</RACPopover>
 			</DialogTrigger>
 		</div>

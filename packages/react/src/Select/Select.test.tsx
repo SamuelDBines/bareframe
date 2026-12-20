@@ -96,3 +96,37 @@ describe('MultiSelect', () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 });
+
+describe('MultiSelect chips', () => {
+	it('removes a chosen value with its × button', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<MultiSelect
+				label="Tags"
+				options={[
+					{ value: 'design', label: 'Design' },
+					{ value: 'docs', label: 'Docs' },
+				]}
+				defaultValue={['design', 'docs']}
+				onChange={onChange}
+			/>,
+		);
+		expect(screen.getByRole('group', { name: 'Tags' })).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: 'Remove Design' }));
+		expect(onChange).toHaveBeenCalledWith(['docs']);
+		expect(screen.queryByRole('button', { name: 'Remove Design' })).not.toBeInTheDocument();
+	});
+
+	it('gives each instance its own label id', () => {
+		const options = [{ value: 'a', label: 'A' }];
+		render(
+			<>
+				<MultiSelect label="First" options={options} defaultValue={['a']} />
+				<MultiSelect label="Second" options={options} defaultValue={['a']} />
+			</>,
+		);
+		expect(screen.getByRole('group', { name: 'First' })).toBeInTheDocument();
+		expect(screen.getByRole('group', { name: 'Second' })).toBeInTheDocument();
+	});
+});

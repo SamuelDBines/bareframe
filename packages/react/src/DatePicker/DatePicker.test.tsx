@@ -18,7 +18,8 @@ describe('DatePicker', () => {
 	it('opens calendar on button press', async () => {
 		const user = userEvent.setup();
 		renderPicker();
-		await user.click(screen.getByText('📅'));
+		// React Aria names the button from the field label; it is the picker's only button.
+		await user.click(screen.getByRole('button'));
 		expect(await screen.findByRole('grid')).toBeInTheDocument();
 	});
 

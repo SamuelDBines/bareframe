@@ -366,3 +366,12 @@ jobs:
         run: pnpm exec playwright test
         env:
           CI: true
+
+      # Screenshot diffs and traces, so a failing visual test can be reviewed (and a CI-rendered baseline taken).
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7

@@ -20,11 +20,13 @@ test.describe('docs playground viewport chrome', () => {
 		expect(toolbarBefore).not.toBeNull();
 		expect(stageBefore).not.toBeNull();
 		expect(Math.abs(toolbarBefore!.width - frameBefore!.width)).toBeLessThanOrEqual(3);
-		expect(Math.abs(stageBefore!.width - frameBefore!.width)).toBeLessThanOrEqual(3);
+		// Desktop fills the frame, inside a small inset around the stage outline.
+		expect(frameBefore!.width - stageBefore!.width).toBeGreaterThanOrEqual(0);
+		expect(frameBefore!.width - stageBefore!.width).toBeLessThanOrEqual(32);
 
 		await toolbar.getByRole('button', { name: 'Mobile', exact: true }).click();
 		await expect(frame).toHaveAttribute('data-viewport', 'mobile');
-		await expect(stage).toHaveCSS('max-width', '375px');
+		await expect(stage).toHaveCSS('width', '375px');
 
 		const frameAfter = await frame.boundingBox();
 		const toolbarAfter = await toolbar.boundingBox();

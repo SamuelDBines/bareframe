@@ -466,7 +466,7 @@
         "file": "controlled",
         "title": "Paged list",
         "description": "Pagination is controlled: keep the page in state.",
-        "body": "import { useState } from 'react';\nimport { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  const [page, setPage] = useState(1);\n  return (\n    <div>\n      <p>Showing results {(page - 1) * 10 + 1}–{page * 10} of 50</p>\n      <Pagination aria-label=\"Results pages\" page={page} total={5} onPageChange={setPage} />\n    </div>\n  );\n}"
+        "body": "import { useState } from 'react';\nimport { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  const [page, setPage] = useState(1);\n  return (\n    <div>\n      <p>Showing results {(page - 1) * 10 + 1} to {page * 10} of 50</p>\n      <Pagination aria-label=\"Results pages\" page={page} total={5} onPageChange={setPage} />\n    </div>\n  );\n}"
       },
       {
         "file": "first-last",

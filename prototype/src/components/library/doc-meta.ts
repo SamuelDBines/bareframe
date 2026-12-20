@@ -752,7 +752,7 @@ export const DOC_META: Record<string, DocMeta> = {
 		],
 		"dosDonts": [
 			{
-				"do": "Show which results are on screen (\"21–30 of 50\").",
+				"do": "Show which results are on screen (\"21 to 30 of 50\").",
 				"dont": "Forget onPageChange; the buttons do nothing without it."
 			},
 			{

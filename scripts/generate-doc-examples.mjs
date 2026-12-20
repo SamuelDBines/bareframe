@@ -249,7 +249,7 @@ Object.assign(SPECS, {
 	pagination: {
 		importName: 'Pagination',
 		samples: [
-			ex('controlled', 'Paged list', 'Pagination is controlled: keep the page in state.', `import { useState } from 'react';\nimport { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  const [page, setPage] = useState(1);\n  return (\n    <div>\n      <p>Showing results {(page - 1) * 10 + 1}–{page * 10} of 50</p>\n      <Pagination aria-label="Results pages" page={page} total={5} onPageChange={setPage} />\n    </div>\n  );\n}`),
+			ex('controlled', 'Paged list', 'Pagination is controlled: keep the page in state.', `import { useState } from 'react';\nimport { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  const [page, setPage] = useState(1);\n  return (\n    <div>\n      <p>Showing results {(page - 1) * 10 + 1} to {page * 10} of 50</p>\n      <Pagination aria-label="Results pages" page={page} total={5} onPageChange={setPage} />\n    </div>\n  );\n}`),
 			ex('first-last', 'At the ends', 'Previous and Next disable themselves on the first and last page.', `import { useState } from 'react';\nimport { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  const [page, setPage] = useState(3);\n  return <Pagination aria-label="Invoice pages" page={page} total={3} onPageChange={setPage} />;\n}`),
 			ex('single', 'One page', 'With one page, both arrows are disabled.', `import { Pagination } from '@bareframe/react';\n\nexport default function Example() {\n  return <Pagination aria-label="Team pages" page={1} total={1} />;\n}`),
 		],

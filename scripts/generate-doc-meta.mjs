@@ -236,7 +236,7 @@ const GUIDE = {
 		overview: 'Pagination moves between pages of results. It is controlled: you keep the current page in state.',
 		whenToUse: 'Use for long, ordered lists where people need to jump between pages. For feeds, consider loading more instead.',
 		dosDonts: [
-			{ do: 'Show which results are on screen ("21–30 of 50").', dont: 'Forget onPageChange; the buttons do nothing without it.' },
+			{ do: 'Show which results are on screen ("21 to 30 of 50").', dont: 'Forget onPageChange; the buttons do nothing without it.' },
 			{ do: 'Name it with aria-label when a page has more than one.', dont: 'Paginate lists short enough to show in full.' },
 		],
 	},

@@ -1,0 +1,111 @@
+name: Node tests
+'on':
+  push:
+    branches:
+    - main
+  pull_request: {}
+jobs:
+  root:
+    container: node:22
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install
+      run: npm ci
+    - name: Typecheck
+      run: npm run --if-present typecheck
+    - name: Lint
+      run: npm run --if-present lint
+    - name: Test
+      run: npm test --if-present
+    name: top level
+  api:
+    container: node:22
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install
+      run: npm ci
+      working-directory: api
+    - name: Typecheck
+      run: npm run --if-present typecheck
+      working-directory: api
+    - name: Lint
+      run: npm run --if-present lint
+      working-directory: api
+    - name: Test
+      run: npm test --if-present
+      working-directory: api
+    name: api
+  extension:
+    container: node:22
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install
+      run: npm ci
+      working-directory: extension
+    - name: Typecheck
+      run: npm run --if-present typecheck
+      working-directory: extension
+    - name: Lint
+      run: npm run --if-present lint
+      working-directory: extension
+    - name: Test
+      run: npm test --if-present
+      working-directory: extension
+    name: extension
+  mcp:
+    container: node:22
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install
+      run: npm ci
+      working-directory: mcp
+    - name: Typecheck
+      run: npm run --if-present typecheck
+      working-directory: mcp
+    - name: Lint
+      run: npm run --if-present lint
+      working-directory: mcp
+    - name: Test
+      run: npm test --if-present
+      working-directory: mcp
+    name: mcp
+  packages-design-handoff:
+    container: node:22
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install
+      run: npm ci
+      working-directory: packages/design-handoff
+    - name: Typecheck
+      run: npm run --if-present typecheck
+      working-directory: packages/design-handoff
+    - name: Lint
+      run: npm run --if-present lint
+      working-directory: packages/design-handoff
+    - name: Test
+      run: npm test --if-present
+      working-directory: packages/design-handoff
+    name: packages/design-handoff
+  packages-designer-core:
+    container: node:22
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install
+      run: npm ci
+      working-directory: packages/designer-core
+    - name: Typecheck
+      run: npm run --if-present typecheck
+      working-directory: packages/designer-core
+    - name: Lint
+      run: npm run --if-present lint
+      working-directory: packages/designer-core
+    - name: Test
+      run: npm test --if-present
+      working-directory: packages/designer-core
+    name: packages/designer-core

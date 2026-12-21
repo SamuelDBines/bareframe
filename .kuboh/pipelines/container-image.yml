@@ -1,72 +1,76 @@
 name: Build the images
-'on':
+on:
   push:
-    branches:
-    - main
+    branches: [main]
   pull_request: {}
-  workflow_dispatch: null
+  workflow_dispatch:
+
 jobs:
   root:
-    timeout-minutes: 30
-    outputs:
-      image: ${{ steps.build.outputs.image }}
-    steps:
-    - uses: actions/checkout@v4
-    - id: build
-      uses: kuboh/build-image@v1
-      with:
-        tags: ${{ github.sha }},latest
-        push: ${{ github.event_name != 'pull_request' }}
     name: top level
+    timeout-minutes: 30
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: build
+        uses: kuboh/build-image@v1
+        with:
+          tags: ${{ github.sha }},latest
+          push: ${{ github.event_name != 'pull_request' }}
+
   api:
-    timeout-minutes: 30
-    outputs:
-      image: ${{ steps.build.outputs.image }}
-    steps:
-    - uses: actions/checkout@v4
-    - id: build
-      uses: kuboh/build-image@v1
-      with:
-        context: api
-        tags: ${{ github.sha }},latest
-        push: ${{ github.event_name != 'pull_request' }}
     name: api
+    timeout-minutes: 30
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: build
+        uses: kuboh/build-image@v1
+        with:
+          context: api
+          tags: ${{ github.sha }},latest
+          push: ${{ github.event_name != 'pull_request' }}
+
   designer:
-    timeout-minutes: 30
-    outputs:
-      image: ${{ steps.build.outputs.image }}
-    steps:
-    - uses: actions/checkout@v4
-    - id: build
-      uses: kuboh/build-image@v1
-      with:
-        context: designer
-        tags: ${{ github.sha }},latest
-        push: ${{ github.event_name != 'pull_request' }}
     name: designer
+    timeout-minutes: 30
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: build
+        uses: kuboh/build-image@v1
+        with:
+          context: designer
+          tags: ${{ github.sha }},latest
+          push: ${{ github.event_name != 'pull_request' }}
+
   mcp:
-    timeout-minutes: 30
-    outputs:
-      image: ${{ steps.build.outputs.image }}
-    steps:
-    - uses: actions/checkout@v4
-    - id: build
-      uses: kuboh/build-image@v1
-      with:
-        context: mcp
-        tags: ${{ github.sha }},latest
-        push: ${{ github.event_name != 'pull_request' }}
     name: mcp
-  render:
     timeout-minutes: 30
     outputs:
       image: ${{ steps.build.outputs.image }}
     steps:
-    - uses: actions/checkout@v4
-    - id: build
-      uses: kuboh/build-image@v1
-      with:
-        context: render
-        tags: ${{ github.sha }},latest
-        push: ${{ github.event_name != 'pull_request' }}
+      - uses: actions/checkout@v4
+      - id: build
+        uses: kuboh/build-image@v1
+        with:
+          context: mcp
+          tags: ${{ github.sha }},latest
+          push: ${{ github.event_name != 'pull_request' }}
+
+  render:
     name: render
+    timeout-minutes: 30
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: build
+        uses: kuboh/build-image@v1
+        with:
+          context: render
+          tags: ${{ github.sha }},latest
+          push: ${{ github.event_name != 'pull_request' }}

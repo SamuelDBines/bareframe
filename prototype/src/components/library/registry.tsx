@@ -3,7 +3,13 @@ import * as Bf from '@bareframe/react';
 import { DOC_META } from './doc-meta';
 import GENERATED_PROPS from './generated-props.json';
 import type { ComponentRegistryEntry } from './types';
-import { DrawerDocPreview, ModalDocPreview, PopoverDocPreview, ToastDocPreview, TooltipDocPreview } from '../../pages/components/docs/DocComponentPreview';
+import {
+	DrawerDocPreview,
+	ModalDocPreview,
+	PopoverDocPreview,
+	ToastDocPreview,
+	TooltipDocPreview,
+} from '../../pages/components/docs/DocComponentPreview';
 
 function render(Component: ComponentType<any>, props: Record<string, unknown>): ReactNode {
 	return <Component {...props} />;
@@ -242,7 +248,8 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ prop: 'error', label: 'Error state', kind: 'boolean' },
 			commonInteraction,
 		],
-		render: (p) => render(Bf.Input, p),
+		// Standalone inputs need a name; in a form, wrap them in Field instead.
+		render: (p) => render(Bf.Input, { 'aria-label': String(p.placeholder || 'Search'), ...p }),
 		examples: [],
 		a11y: { summary: 'Use with Field for labels; focus ring from theme tokens.' },
 	},
@@ -263,7 +270,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ prop: 'rows', label: 'Rows', kind: 'number', min: 2, max: 8 },
 			commonInteraction,
 		],
-		render: (p) => render(Bf.Textarea, p),
+		render: (p) => render(Bf.Textarea, { 'aria-label': String(p.placeholder || 'Description'), ...p }),
 		examples: [],
 		a11y: { summary: 'Pair with Field for accessible labeling.' },
 	},
@@ -346,18 +353,25 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		status: 'stable',
 		variants: ['default'],
 		props: [],
-		defaultProps: {},
-		controls: [commonInteraction],
-		render: (p) =>
-			render(Bf.MultiSelect, {
-				label: 'Tags',
-				options: [
+		defaultProps: { label: 'Tags', placeholder: 'Add…', preselected: false },
+		controls: [
+			{ prop: 'label', label: 'Label', kind: 'text' },
+			{ prop: 'placeholder', label: 'Placeholder', kind: 'text' },
+			{ prop: 'preselected', label: 'Start with a tag', kind: 'boolean' },
+			commonInteraction,
+		],
+		render: ({ preselected, ...p }) => (
+			<Bf.MultiSelect
+				key={String(preselected)}
+				defaultValue={preselected ? ['design'] : []}
+				options={[
 					{ value: 'design', label: 'Design' },
 					{ value: 'eng', label: 'Engineering' },
 					{ value: 'docs', label: 'Docs' },
-				],
-				...p,
-			}),
+				]}
+				{...p}
+			/>
+		),
 		examples: [],
 		a11y: { summary: 'Chips represent selected values; trigger opens listbox.' },
 	},
@@ -369,11 +383,14 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		status: 'beta',
 		variants: ['default'],
 		props: [],
-		defaultProps: {},
-		controls: [commonInteraction],
+		defaultProps: { label: 'Framework', placeholder: 'Search…' },
+		controls: [
+			{ prop: 'label', label: 'Label', kind: 'text' },
+			{ prop: 'placeholder', label: 'Placeholder', kind: 'text' },
+			commonInteraction,
+		],
 		render: (p) =>
 			render(Bf.Combobox, {
-				label: 'Framework',
 				contained: true,
 				options: [
 					{ value: 'react', label: 'React' },
@@ -428,6 +445,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ prop: 'open', label: 'Open', kind: 'boolean' },
 			{ prop: 'side', label: 'Side', kind: 'select', options: ['left', 'right'] },
 			{ prop: 'title', label: 'Title', kind: 'text' },
+			{ prop: 'children', label: 'Body', kind: 'textarea' },
 			commonInteraction,
 		],
 		render: (p) => <DrawerDocPreview {...p} />,
@@ -448,7 +466,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ name: 'content', type: 'string', description: 'Tooltip text' },
 			{ name: 'open', type: 'boolean', description: 'Visible (playground / touch)' },
 		],
-		defaultProps: { content: 'Exports the current frame to TSX.', open: false },
+		defaultProps: { content: 'Exports the current frame to TSX.', open: true },
 		controls: [
 			{ prop: 'content', label: 'Content', kind: 'text' },
 			{ prop: 'open', label: 'Open', kind: 'boolean' },
@@ -465,10 +483,19 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		category: 'Overlays',
 		status: 'stable',
 		variants: ['default'],
-		props: [{ name: 'open', type: 'boolean', description: 'Visible' }],
-		defaultProps: { open: false },
+		props: [
+			{ name: 'trigger', type: 'ReactNode', description: 'Content of the button that opens it' },
+			{ name: 'children', type: 'ReactNode', description: 'Panel content' },
+			{ name: 'isOpen', type: 'boolean', description: 'Controlled visibility' },
+			{ name: 'defaultOpen', type: 'boolean', description: 'Initial visibility' },
+			{ name: 'onOpenChange', type: '(open: boolean) => void', description: 'Called when it opens or closes' },
+		],
+		defaultProps: { open: false, trigger: 'Open popover', title: 'Share link', children: 'Anyone with the link can view this project.' },
 		controls: [
 			{ prop: 'open', label: 'Open', kind: 'boolean' },
+			{ prop: 'trigger', label: 'Trigger', kind: 'text' },
+			{ prop: 'title', label: 'Title', kind: 'text' },
+			{ prop: 'children', label: 'Body', kind: 'textarea' },
 			commonInteraction,
 		],
 		render: (p) => <PopoverDocPreview {...p} />,
@@ -487,9 +514,21 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		status: 'stable',
 		variants: ['default'],
 		props: [],
-		defaultProps: {},
-		controls: [commonInteraction],
-		render: (p) => render(Bf.DropdownMenu, p),
+		defaultProps: { label: 'Actions', disableLast: false },
+		controls: [
+			{ prop: 'label', label: 'Trigger label', kind: 'text' },
+			{ prop: 'disableLast', label: 'Disable "Archive"', kind: 'boolean' },
+			commonInteraction,
+		],
+		render: ({ disableLast, ...p }) =>
+			render(Bf.DropdownMenu, {
+				items: [
+					{ id: 'edit', label: 'Edit' },
+					{ id: 'duplicate', label: 'Duplicate' },
+					{ id: 'archive', label: 'Archive', disabled: Boolean(disableLast) },
+				],
+				...p,
+			}),
 		examples: [],
 		a11y: { summary: 'role="menu" with menuitem children.', keyboard: ['Arrow keys navigate items', 'Escape closes'] },
 	},
@@ -524,10 +563,23 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		category: 'Navigation',
 		status: 'stable',
 		variants: ['default'],
-		props: [],
-		defaultProps: {},
-		controls: [commonInteraction],
-		render: (p) => render(Bf.Breadcrumbs, p),
+		props: [{ name: 'aria-label', type: 'string', default: 'Breadcrumb', description: 'Names the navigation landmark' }],
+		defaultProps: { section: 'Projects', current: 'Checkout flow' },
+		controls: [
+			{ prop: 'section', label: 'Section', kind: 'text' },
+			{ prop: 'current', label: 'Current page', kind: 'text' },
+			commonInteraction,
+		],
+		render: ({ section, current, ...p }) =>
+			render(Bf.Breadcrumbs, {
+				'aria-label': 'Playground breadcrumb',
+				items: [
+					{ href: '#', label: 'Home' },
+					...(section ? [{ href: '#', label: String(section) }] : []),
+					{ label: String(current || 'Current page') },
+				],
+				...p,
+			}),
 		examples: [],
 		a11y: { summary: 'nav with aria-label; current page uses aria-current.' },
 	},
@@ -541,6 +593,7 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		props: [
 			{ name: 'page', type: 'number', default: '2', description: 'Current page' },
 			{ name: 'total', type: 'number', default: '5', description: 'Total pages' },
+			{ name: 'aria-label', type: 'string', default: 'Pagination', description: 'Names the navigation landmark' },
 		],
 		defaultProps: { page: 2, total: 5 },
 		controls: [
@@ -560,9 +613,25 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		status: 'stable',
 		variants: ['default'],
 		props: [],
-		defaultProps: {},
-		controls: [commonInteraction],
-		render: (p) => render(Bf.Accordion, p),
+		defaultProps: { firstOpen: true, firstTitle: 'What are design tokens?' },
+		controls: [
+			{ prop: 'firstTitle', label: 'First title', kind: 'text' },
+			{ prop: 'firstOpen', label: 'First section open', kind: 'boolean' },
+			commonInteraction,
+		],
+		render: ({ firstOpen, firstTitle, ...p }) => (
+			// Keyed on the toggle so the default expansion applies again when it flips.
+			<Bf.Accordion
+				key={String(firstOpen)}
+				defaultExpandedKeys={firstOpen ? ['tokens'] : []}
+				items={[
+					{ id: 'tokens', title: String(firstTitle || 'Section'), content: 'Named variables for color, spacing, and typography.' },
+					{ id: 'themes', title: 'How do themes work?', content: 'Themes override CSS custom properties on [data-bf-theme].' },
+					{ id: 'install', title: 'How do I install it?', content: 'npm install @bareframe/react, then import the theme CSS.' },
+				]}
+				{...p}
+			/>
+		),
 		examples: [],
 		a11y: {
 			summary: 'Expandable regions with aria-expanded on triggers.',
@@ -683,9 +752,30 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		status: 'stable',
 		variants: ['default'],
 		props: [],
-		defaultProps: {},
-		controls: [commonInteraction],
-		render: (p) => render(Bf.Table, p),
+		defaultProps: { caption: 'Team members', striped: false, empty: false },
+		controls: [
+			{ prop: 'caption', label: 'Caption', kind: 'text' },
+			{ prop: 'striped', label: 'Striped rows', kind: 'boolean' },
+			{ prop: 'empty', label: 'No rows', kind: 'boolean' },
+			commonInteraction,
+		],
+		render: ({ empty, ...p }) =>
+			render(Bf.Table, {
+				columns: [
+					{ key: 'name', header: 'Name' },
+					{ key: 'role', header: 'Role' },
+					{ key: 'seats', header: 'Seats', align: 'end' },
+				],
+				rows: empty
+					? []
+					: [
+							{ name: 'Ava Chen', role: 'Designer', seats: 3 },
+							{ name: 'Jordan Lee', role: 'Engineer', seats: 5 },
+							{ name: 'Priya Patel', role: 'Product', seats: 2 },
+						],
+				emptyMessage: 'No team members yet.',
+				...p,
+			}),
 		examples: [],
 		a11y: { summary: 'Use th scope for column headers.' },
 	},
@@ -724,11 +814,12 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 			{ name: 'value', type: 'string', description: 'Primary value' },
 			{ name: 'delta', type: 'string', description: 'Change indicator' },
 		],
-		defaultProps: { label: 'Weekly active teams', value: '128', delta: '+12% vs last week' },
+		defaultProps: { label: 'Weekly active teams', value: '128', delta: '+12% vs last week', trend: 'up' },
 		controls: [
 			{ prop: 'label', label: 'Label', kind: 'text' },
 			{ prop: 'value', label: 'Value', kind: 'text' },
 			{ prop: 'delta', label: 'Delta', kind: 'text' },
+			{ prop: 'trend', label: 'Trend', kind: 'select', options: ['up', 'down', 'neutral'] },
 			commonInteraction,
 		],
 		render: (p) => render(Bf.StatCard, p),
@@ -743,10 +834,21 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		status: 'beta',
 		variants: ['single', 'range'],
 		props: [
-			{ name: 'value', type: 'Date', description: 'Selected date' },
+			{ name: 'value', type: 'DateValue', description: 'Selected date (controlled)' },
+			{ name: 'defaultValue', type: 'DateValue', description: 'Initially selected date' },
+			{ name: 'onChange', type: '(value: DateValue) => void', description: 'Called when a date is picked' },
+			{ name: 'minValue', type: 'DateValue', description: 'Earliest selectable date' },
+			{ name: 'maxValue', type: 'DateValue', description: 'Latest selectable date' },
+			{ name: 'isDateUnavailable', type: '(date: DateValue) => boolean', description: 'Marks dates that cannot be picked' },
+			{ name: 'isDisabled', type: 'boolean', default: 'false', description: 'Disables the whole calendar' },
+			{ name: 'isReadOnly', type: 'boolean', default: 'false', description: 'Shows dates without allowing changes' },
 		],
-		defaultProps: { 'aria-label': 'Choose date' },
-		controls: [commonInteraction],
+		defaultProps: { 'aria-label': 'Choose date', isDisabled: false, isReadOnly: false },
+		controls: [
+			{ prop: 'isDisabled', label: 'Disabled', kind: 'boolean' },
+			{ prop: 'isReadOnly', label: 'Read only', kind: 'boolean' },
+			commonInteraction,
+		],
 		render: (p) => render(Bf.Calendar, p),
 		examples: [],
 		a11y: { summary: 'Grid navigation with arrow keys once React Aria is wired.' },
@@ -759,11 +861,19 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		status: 'beta',
 		variants: ['default'],
 		props: [
-			{ name: 'label', type: 'string', description: 'Field label' },
+			{ name: 'label', type: 'string', default: 'Date', description: 'Field label' },
+			{ name: 'value', type: 'DateValue', description: 'Selected date (controlled)' },
+			{ name: 'defaultValue', type: 'DateValue', description: 'Initially selected date' },
+			{ name: 'onChange', type: '(value: DateValue) => void', description: 'Called when the date changes' },
+			{ name: 'minValue', type: 'DateValue', description: 'Earliest selectable date' },
+			{ name: 'maxValue', type: 'DateValue', description: 'Latest selectable date' },
+			{ name: 'isDisabled', type: 'boolean', default: 'false', description: 'Disables the field' },
+			{ name: 'isRequired', type: 'boolean', default: 'false', description: 'Marks the field as required' },
 		],
-		defaultProps: { label: 'Start date' },
+		defaultProps: { label: 'Start date', isDisabled: false },
 		controls: [
 			{ prop: 'label', label: 'Label', kind: 'text' },
+			{ prop: 'isDisabled', label: 'Disabled', kind: 'boolean' },
 			commonInteraction,
 		],
 		render: (p) => render(Bf.DatePicker, p),
@@ -771,6 +881,66 @@ export const COMPONENT_REGISTRY: ComponentRegistryEntry[] = [
 		a11y: { summary: 'Combines text field with dialog calendar popup.' },
 	},
 ];
+
+/** Descriptions for props the generator finds without one: shared names first, then per component. */
+const COMMON_PROP_DOCS: Record<string, string> = {
+	className: 'Extra class on the root element',
+	style: 'Inline styles on the root element',
+	inputClassName: 'Extra class on the input element',
+	triggerClassName: 'Extra class on the trigger button',
+	dialogClassName: 'Extra class on the dialog surface',
+	options: 'Choices to show, as { value, label, disabled? }',
+	value: 'Current value (controlled)',
+	defaultValue: 'Initial value (uncontrolled)',
+	onChange: 'Called with the new value when it changes',
+	label: 'Visible label',
+	placeholder: 'Hint shown while empty',
+	items: 'Items to render',
+	isOpen: 'Whether it is open (controlled)',
+	onOpenChange: 'Called when it opens or closes',
+	portalContainer: 'Element to render the overlay into',
+	contained: 'Keep the overlay inside portalContainer and leave the page usable',
+	defaultChecked: 'Initially checked (uncontrolled)',
+	name: 'Form field name, so the value is submitted with the form',
+	max: 'Value that counts as complete',
+	src: 'Image URL; initials are shown without one',
+};
+const PROP_DOCS: Record<string, Record<string, string>> = {
+	alert: {
+		visible: 'Whether it is shown (controlled)',
+		defaultVisible: 'Shown at first (uncontrolled)',
+		onDismiss: 'Called when the dismiss button is pressed',
+	},
+	field: { errorMessage: 'Error shown under the input; also marks it invalid' },
+	modal: { footer: 'Actions shown at the bottom', showCloseButton: 'Show a close button in the header' },
+	'dropdown-menu': {
+		label: 'Text of the button that opens the menu',
+		items: 'Menu items, as { id, label, disabled? }',
+		onAction: 'Called with the id of the chosen item',
+	},
+	tabs: { items: 'Tabs, as { id, label, content }', value: 'Open tab id (controlled)', onChange: 'Called with the id of the tab opened' },
+	breadcrumbs: { items: 'Trail, as { href?, label }; the last item is the current page' },
+	pagination: { onPageChange: 'Called with the page to show; keep it in state' },
+	accordion: {
+		items: 'Sections, as { id, title, content }',
+		defaultExpandedKeys: 'Ids open at first (uncontrolled)',
+		expandedKeys: 'Ids that are open (controlled)',
+		onExpandedChange: 'Called with the set of open ids',
+	},
+	table: {
+		columns: 'Columns, as { key, header, align? }',
+		rows: 'Rows, as objects keyed by column key; cells can be any React content',
+		striped: 'Shade every other row',
+	},
+	'empty-state': { actionLabel: 'Label of the action button', onAction: 'Called when the action button is pressed' },
+	multiselect: { value: 'Chosen values (controlled)', defaultValue: 'Chosen at first (uncontrolled)', onChange: 'Called with the chosen values' },
+};
+
+function describeProp<T extends { name: string; description?: string }>(slug: string, prop: T, curated?: string): T {
+	if (prop.description) return prop;
+	const description = curated ?? PROP_DOCS[slug]?.[prop.name] ?? COMMON_PROP_DOCS[prop.name];
+	return description ? { ...prop, description } : prop;
+}
 
 export function getRegistryEntry(slug: string): ComponentRegistryEntry | undefined {
 	const base = COMPONENT_REGISTRY.find((c) => c.slug === slug);
@@ -784,7 +954,14 @@ export function getRegistryEntry(slug: string): ComponentRegistryEntry | undefin
 		docExamples: base.docExamples ?? meta?.docExamples,
 		dosDonts: base.dosDonts ?? meta?.dosDonts,
 		themeTokens: base.themeTokens ?? meta?.themeTokens,
-		props: generated?.length ? generated : base.props,
+		// Generated props first (with curated descriptions where the source has none), plus curated ones
+		// the generator can't see (React Aria, aria-*).
+		props: generated?.length
+			? [
+					...generated.map((g) => describeProp(slug, g, base.props.find((p) => p.name === g.name)?.description)),
+					...base.props.filter((p) => !generated.some((g) => g.name === p.name)),
+				]
+			: base.props,
 	};
 }
 

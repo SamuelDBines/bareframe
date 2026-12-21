@@ -29,4 +29,9 @@ describe('feedback components', () => {
 		const { container } = render(<Toast>Hi</Toast>);
 		expect(await axe(container)).toHaveNoViolations();
 	});
+
+	it('names the progress bar with its label', () => {
+		render(<Progress label="Uploading 3 files" value={40} />);
+		expect(screen.getByRole('progressbar', { name: 'Uploading 3 files' })).toHaveAttribute('aria-valuenow', '40');
+	});
 });

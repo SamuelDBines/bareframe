@@ -2,28 +2,64 @@ import { forwardRef, type ReactNode } from 'react';
 import { cn } from './utils/cn';
 import { Button } from './Button/Button';
 
-export const Table = forwardRef<HTMLDivElement, { className?: string }>(function Table({ className }, ref) {
+export type TableColumn = { key: string; header: ReactNode; align?: 'start' | 'end' };
+
+export type TableProps = {
+	columns?: TableColumn[];
+	rows?: Record<string, ReactNode>[];
+	/** Shown above the table and used as its accessible name. */
+	caption?: ReactNode;
+	/** Shown when `rows` is empty. */
+	emptyMessage?: ReactNode;
+	striped?: boolean;
+	className?: string;
+};
+
+const DEMO_COLUMNS: TableColumn[] = [
+	{ key: 'name', header: 'Name' },
+	{ key: 'role', header: 'Role' },
+	{ key: 'status', header: 'Status' },
+];
+const DEMO_ROWS: Record<string, ReactNode>[] = [
+	{ name: 'Ava Chen', role: 'Designer', status: 'Active' },
+	{ name: 'Jordan Lee', role: 'Engineer', status: 'Active' },
+];
+
+export const Table = forwardRef<HTMLDivElement, TableProps>(function Table(
+	{ columns = DEMO_COLUMNS, rows = DEMO_ROWS, caption, emptyMessage = 'No rows to show.', striped, className },
+	ref,
+) {
 	return (
 		<div ref={ref} className={cn('bf-table-wrap', className)}>
-			<table className="bf-table">
+			<table className={cn('bf-table', striped && 'bf-table--striped')}>
+				{caption ? <caption className="bf-table__caption">{caption}</caption> : null}
 				<thead>
 					<tr>
-						<th scope="col">Name</th>
-						<th scope="col">Role</th>
-						<th scope="col">Status</th>
+						{columns.map((c) => (
+							<th key={c.key} scope="col" className={c.align === 'end' ? 'bf-table__cell--end' : undefined}>
+								{c.header}
+							</th>
+						))}
 					</tr>
 				</thead>
 				<tbody>
-					<tr>
-						<td>Ava Chen</td>
-						<td>Designer</td>
-						<td>Active</td>
-					</tr>
-					<tr>
-						<td>Jordan Lee</td>
-						<td>Engineer</td>
-						<td>Active</td>
-					</tr>
+					{rows.length === 0 ? (
+						<tr>
+							<td colSpan={columns.length} className="bf-table__empty">
+								{emptyMessage}
+							</td>
+						</tr>
+					) : (
+						rows.map((row, i) => (
+							<tr key={i}>
+								{columns.map((c) => (
+									<td key={c.key} className={c.align === 'end' ? 'bf-table__cell--end' : undefined}>
+										{row[c.key]}
+									</td>
+								))}
+							</tr>
+						))
+					)}
 				</tbody>
 			</table>
 		</div>
@@ -59,13 +95,20 @@ export const EmptyState = forwardRef<
 
 export const StatCard = forwardRef<
 	HTMLDivElement,
-	{ label?: string; value?: string; delta?: string; className?: string }
->(function StatCard({ label = 'Active users', value = '12.4k', delta = '+8.2%', className }, ref) {
+	{
+		label?: string;
+		value?: string;
+		delta?: string;
+		/** Colours the delta: up is good news, down is bad, neutral is no change. */
+		trend?: 'up' | 'down' | 'neutral';
+		className?: string;
+	}
+>(function StatCard({ label = 'Active users', value = '12.4k', delta = '+8.2%', trend = 'up', className }, ref) {
 	return (
 		<div ref={ref} className={cn('bf-stat-card', className)}>
 			<p className="bf-stat-card__label">{label}</p>
 			<p className="bf-stat-card__value">{value}</p>
-			<p className="bf-stat-card__delta">{delta}</p>
+			<p className={cn('bf-stat-card__delta', `bf-stat-card__delta--${trend}`)}>{delta}</p>
 		</div>
 	);
 });

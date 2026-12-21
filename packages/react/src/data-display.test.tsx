@@ -29,4 +29,31 @@ describe('data display', () => {
 		const { container } = render(<Table />);
 		expect(await axe(container)).toHaveNoViolations();
 	});
+
+	it('renders your own columns and rows', () => {
+		render(
+			<Table
+				caption="Invoices"
+				columns={[
+					{ key: 'number', header: 'Invoice' },
+					{ key: 'amount', header: 'Amount', align: 'end' },
+				]}
+				rows={[{ number: '#1042', amount: '£48.00' }]}
+			/>,
+		);
+		expect(screen.getByRole('table', { name: 'Invoices' })).toBeInTheDocument();
+		expect(screen.getByRole('columnheader', { name: 'Invoice' })).toBeInTheDocument();
+		expect(screen.getByRole('cell', { name: '£48.00' })).toHaveClass('bf-table__cell--end');
+		expect(screen.queryByText('Ava Chen')).not.toBeInTheDocument();
+	});
+
+	it('says why a table is empty', () => {
+		render(<Table columns={[{ key: 'name', header: 'Name' }]} rows={[]} emptyMessage="No keys yet." />);
+		expect(screen.getByRole('cell', { name: 'No keys yet.' })).toBeInTheDocument();
+	});
+
+	it('colours a stat card delta by trend', () => {
+		render(<StatCard label="Conversion" value="3.1%" delta="-0.4 pts" trend="down" />);
+		expect(screen.getByText('-0.4 pts')).toHaveClass('bf-stat-card__delta--down');
+	});
 });

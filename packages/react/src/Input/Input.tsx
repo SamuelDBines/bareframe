@@ -10,8 +10,9 @@ import {
 } from 'react-aria-components';
 import { cn } from '../utils/cn';
 
+// Every prop goes to TextField, so its definitions (onChange gets the string value) win over the input's.
 export type InputProps = Omit<TextFieldProps, 'className'> &
-	Omit<RACInputProps, 'className'> & {
+	Omit<RACInputProps, 'className' | keyof TextFieldProps> & {
 		className?: string;
 		inputClassName?: string;
 		error?: boolean;

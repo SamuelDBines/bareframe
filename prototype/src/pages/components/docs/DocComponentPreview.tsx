@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Drawer, Modal, PopoverPanel, Tooltip } from '@bareframe/react';
 
 import { usePlaygroundPortal } from './PlaygroundPortal';
@@ -7,17 +7,23 @@ function playgroundPortal(): Element | null {
 	return usePlaygroundPortal();
 }
 
+/**
+ * The playground's control sets the value; the preview keeps its own copy so it can still be
+ * clicked, dragged or opened. Changing the control resets the preview to it.
+ */
+function useControlledByPlayground<T>(value: T): [T, (next: T) => void] {
+	const [current, setCurrent] = useState(value);
+	useEffect(() => setCurrent(value), [value]);
+	return [current, setCurrent];
+}
+
 export function ModalDocPreview(props: Record<string, unknown>) {
 	const { open, title, children, footer, onOpenChange, ...rest } = props;
 	const portalContainer = playgroundPortal();
-	const isControlled = typeof open === 'boolean';
-	const [internalOpen, setInternalOpen] = useState(false);
-	const isOpen = isControlled ? open : internalOpen;
+	const [isOpen, setOpen] = useControlledByPlayground(open === true);
 
 	const handleOpenChange = (next: boolean) => {
-		if (!isControlled) {
-			setInternalOpen(next);
-		}
+		setOpen(next);
 		if (typeof onOpenChange === 'function') {
 			onOpenChange(next);
 		}
@@ -63,14 +69,10 @@ export function ModalDocPreview(props: Record<string, unknown>) {
 export function DrawerDocPreview(props: Record<string, unknown>) {
 	const { open, title, side, children, onOpenChange, ...rest } = props;
 	const portalContainer = playgroundPortal();
-	const isControlled = typeof open === 'boolean';
-	const [internalOpen, setInternalOpen] = useState(false);
-	const isOpen = isControlled ? open : internalOpen;
+	const [isOpen, setOpen] = useControlledByPlayground(open === true);
 
 	const handleOpenChange = (next: boolean) => {
-		if (!isControlled) {
-			setInternalOpen(next);
-		}
+		setOpen(next);
 		if (typeof onOpenChange === 'function') {
 			onOpenChange(next);
 		}
@@ -101,20 +103,24 @@ export function DrawerDocPreview(props: Record<string, unknown>) {
 }
 
 export function PopoverDocPreview(props: Record<string, unknown>) {
+	const { open, title, children, trigger, onOpenChange } = props;
 	const portalContainer = playgroundPortal();
-	const isOpen = props.open as boolean | undefined;
-	const onOpenChange = props.onOpenChange as ((open: boolean) => void) | undefined;
+	const [isOpen, setOpenState] = useControlledByPlayground(open === true);
+	const setOpen = (next: boolean) => {
+		setOpenState(next);
+		if (typeof onOpenChange === 'function') onOpenChange(next);
+	};
 	return (
 		<PopoverPanel
-			trigger="Open popover"
+			trigger={String(trigger ?? 'Open popover')}
 			isOpen={isOpen}
-			onOpenChange={onOpenChange}
+			onOpenChange={setOpen}
 			contained
 			portalContainer={portalContainer}
 			className="bf-popover-anchor--contained"
 		>
-			<strong>Popover</strong>
-			<p>Floating content anchored to the trigger.</p>
+			<strong>{String(title ?? 'Popover')}</strong>
+			<p>{(children as ReactNode) ?? 'Floating content anchored to the trigger.'}</p>
 		</PopoverPanel>
 	);
 }

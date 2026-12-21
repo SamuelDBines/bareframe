@@ -88,6 +88,11 @@
       "description": ""
     },
     {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "Alias for `isDisabled`, matching the native button attribute."
+    },
+    {
       "name": "className",
       "type": "string",
       "description": ""
@@ -697,6 +702,34 @@
   ],
   "table": [
     {
+      "name": "columns",
+      "type": "TableColumn[]",
+      "default": "[\n\t{ key: 'name', header: 'Name' },\n\t{ key: 'role', header: 'Role' },\n\t{ key: 'status', header: 'Status' },\n]",
+      "description": ""
+    },
+    {
+      "name": "rows",
+      "type": "Record<string, ReactNode>[]",
+      "default": "[\n\t{ name: 'Ava Chen', role: 'Designer', status: 'Active' },\n\t{ name: 'Jordan Lee', role: 'Engineer', status: 'Active' },\n]",
+      "description": ""
+    },
+    {
+      "name": "caption",
+      "type": "ReactNode",
+      "description": "Shown above the table and used as its accessible name."
+    },
+    {
+      "name": "emptyMessage",
+      "type": "ReactNode",
+      "default": "No rows to show.",
+      "description": "Shown when `rows` is empty."
+    },
+    {
+      "name": "striped",
+      "type": "boolean",
+      "description": ""
+    },
+    {
       "name": "className",
       "type": "string",
       "description": ""
@@ -750,6 +783,12 @@
       "type": "string",
       "default": "+8.2%",
       "description": ""
+    },
+    {
+      "name": "trend",
+      "type": "\"up\" | \"down\" | \"neutral\"",
+      "default": "up",
+      "description": "Colours the delta: up is good news, down is bad, neutral is no change."
     },
     {
       "name": "className",

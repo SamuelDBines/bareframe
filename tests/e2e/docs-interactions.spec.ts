@@ -23,9 +23,9 @@ test.describe('Overlay interactions', () => {
 		await openComponent(page, 'popover');
 		const openToggle = panel(page).getByRole('checkbox', { name: 'Open' });
 		await openToggle.check();
-		await expect(preview(page).getByText('Floating content')).toBeVisible();
+		await expect(preview(page).getByText('Anyone with the link can view this project.')).toBeVisible();
 		await page.keyboard.press('Escape');
-		await expect(preview(page).getByText('Floating content')).toBeHidden();
+		await expect(preview(page).getByText('Anyone with the link can view this project.')).toBeHidden();
 		await expect(openToggle).not.toBeChecked();
 	});
 
@@ -116,7 +116,7 @@ test.describe('Overlay interactions', () => {
 
 	test('MultiSelect: adds a chip via listbox', async ({ page }, testInfo) => {
 		await openComponent(page, 'multiselect');
-		const trigger = preview(page).getByRole('button');
+		const trigger = preview(page).getByRole('button', { name: /Add/ });
 		if (isMobileProject(testInfo.project.name)) {
 			await trigger.tap();
 			await page.getByRole('option', { name: 'Design' }).tap();
@@ -161,8 +161,8 @@ test.describe('Navigation & structure interactions', () => {
 
 	test('Breadcrumbs: trail renders current page', async ({ page }) => {
 		await openComponent(page, 'breadcrumbs');
-		await expect(preview(page).getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
-		await expect(preview(page).getByText('Alert')).toHaveAttribute('aria-current', 'page');
+		await expect(preview(page).getByRole('navigation', { name: 'Playground breadcrumb' })).toBeVisible();
+		await expect(preview(page).getByText('Checkout flow')).toHaveAttribute('aria-current', 'page');
 		await setPreviewColorMode(page, 'dark');
 		await expect(preview(page).getByRole('link', { name: 'Home' })).toBeVisible();
 	});

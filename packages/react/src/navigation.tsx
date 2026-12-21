@@ -70,15 +70,15 @@ export const Tabs = forwardRef<
 
 export const Breadcrumbs = forwardRef<
 	HTMLElement,
-	{ items?: { href?: string; label: string }[]; className?: string }
->(function Breadcrumbs({ items, className }, ref) {
+	{ items?: { href?: string; label: string }[]; className?: string; 'aria-label'?: string }
+>(function Breadcrumbs({ items, className, 'aria-label': ariaLabel = 'Breadcrumb' }, ref) {
 	const crumbs = items ?? [
 		{ href: '/', label: 'Home' },
 		{ href: '/components', label: 'Components' },
 		{ label: 'Alert' },
 	];
 	return (
-		<nav ref={ref} className={cn('bf-breadcrumbs', className)} aria-label="Breadcrumb">
+		<nav ref={ref} className={cn('bf-breadcrumbs', className)} aria-label={ariaLabel}>
 			<ol>
 				{crumbs.map((c, i) => (
 					<li key={`${c.label}-${i}`}>
@@ -92,11 +92,11 @@ export const Breadcrumbs = forwardRef<
 
 export const Pagination = forwardRef<
 	HTMLElement,
-	{ page?: number; total?: number; onPageChange?: (page: number) => void; className?: string }
->(function Pagination({ page: pageProp = 1, total = 5, onPageChange, className }, ref) {
+	{ page?: number; total?: number; onPageChange?: (page: number) => void; className?: string; 'aria-label'?: string }
+>(function Pagination({ page: pageProp = 1, total = 5, onPageChange, className, 'aria-label': ariaLabel = 'Pagination' }, ref) {
 	const page = pageProp;
 	return (
-		<nav ref={ref} className={cn('bf-pagination', className)} aria-label="Pagination">
+		<nav ref={ref} className={cn('bf-pagination', className)} aria-label={ariaLabel}>
 			<BfButton variant="secondary" size="sm" isDisabled={page <= 1} onPress={() => onPageChange?.(page - 1)}>
 				Previous
 			</BfButton>

@@ -27,7 +27,7 @@ async function openDatePickerDoc(page: import('@playwright/test').Page) {
 
 test('DatePicker QA artifact screenshot', async ({ page }) => {
 	await openDatePickerDoc(page);
-	await page.getByTestId('playground-preview').getByText('📅').click();
+	await page.getByTestId('playground-preview').locator('.bf-datepicker__trigger').click();
 	await expect(page.getByRole('grid')).toBeVisible();
 	await page.screenshot({ path: path.join(ARTIFACTS, 'datepicker-open-desktop.png'), fullPage: false });
 });

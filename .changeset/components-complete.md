@@ -1,0 +1,14 @@
+---
+"@bareframe/react": minor
+---
+
+Components fixes and additions found while completing the docs:
+
+- `Table` takes `columns`, `rows`, `caption`, `emptyMessage` and `striped` (it used to render fixed demo rows only).
+- `StatCard` takes `trend` (`up` | `down` | `neutral`), so a fall isn't shown in green.
+- `Breadcrumbs` and `Pagination` take `aria-label`, so several on one page each have their own landmark name.
+- `MultiSelect` chips can be removed, the chip group is labelled, and each instance has its own label id.
+- `Progress` names its progress bar with its label.
+- Contained `Popover` no longer makes the rest of the page inert, and its trigger's `aria-controls` points at a real dialog.
+- `Input`'s `onChange` is typed as `(value: string) => void`, matching what it receives.
+- Styling: Calendar's weekday header and grid, Combobox's arrow inside its input, DatePicker's calendar icon (was an emoji), Progress and Skeleton widths, collapsed Accordion sections, right-aligned table cells, and an accessible success colour for StatCard.

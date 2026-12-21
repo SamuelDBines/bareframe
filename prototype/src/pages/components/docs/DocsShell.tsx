@@ -56,9 +56,10 @@ export function DocsShell() {
 						Search ⌘K
 					</Button>
 				</div>
-				<main className="docs-shell__main" id="docs-main">
+				{/* The app shell already provides the page's one <main> landmark. */}
+				<div className="docs-shell__main" id="docs-main">
 					<Outlet />
-				</main>
+				</div>
 			</div>
 			<DocsToc items={tocItems} />
 		</div>

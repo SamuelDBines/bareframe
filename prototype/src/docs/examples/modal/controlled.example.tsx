@@ -5,9 +5,9 @@ export default function Example() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onPress={() => setOpen(true)}>Open</Button>
-      <Modal isOpen={open} onOpenChange={setOpen} title="Settings">
-        Modal content
+      <Button onPress={() => setOpen(true)}>Open settings</Button>
+      <Modal isOpen={open} onOpenChange={setOpen} isDismissable showCloseButton title="Settings">
+        Changes save as you go.
       </Modal>
     </>
   );

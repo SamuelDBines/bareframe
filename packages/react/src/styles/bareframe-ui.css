@@ -182,9 +182,14 @@
 .bf-slider { width: 100%; max-width: 16rem; accent-color: var(--bf-theme-button-primary-bg); }
 .bf-slider-value { font-size: 0.8rem; color: var(--bf-theme-text-2); margin-left: 0.5rem; }
 
+.bf-progress {
+	width: 100%;
+	max-width: 20rem;
+}
 .bf-progress__label {
 	display: flex;
 	justify-content: space-between;
+	gap: 0.75rem;
 	font-size: 0.85rem;
 	margin-bottom: 0.35rem;
 }
@@ -214,7 +219,7 @@
 .bf-spinner--lg .bf-spinner__ring { width: 2rem; height: 2rem; }
 @keyframes bf-spin { to { transform: rotate(360deg); } }
 
-.bf-skeleton-stack { display: flex; flex-direction: column; gap: 0.5rem; max-width: 20rem; }
+.bf-skeleton-stack { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; max-width: 20rem; }
 .bf-skeleton {
 	height: 0.75rem;
 	border-radius: 6px;
@@ -331,6 +336,10 @@
 	font-size: 0.9rem;
 	color: var(--bf-theme-text-2);
 	background: var(--bf-theme-accordion-panel-bg, var(--bf-theme-surface-1));
+}
+/* Collapsed sections take no space (the panel's padding used to show as an empty band). */
+.bf-accordion__item:not([data-expanded]) .bf-accordion__panel {
+	display: none;
 }
 
 .bf-modal-scene,
@@ -502,6 +511,27 @@
 	max-width: 16rem;
 }
 .bf-combobox { width: 100%; max-width: 16rem; }
+/* The arrow sits inside the input, on the right. */
+.bf-combobox__input-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+.bf-combobox__input { width: 100%; padding-right: 2.25rem; }
+.bf-combobox__trigger {
+	position: absolute;
+	right: 0.35rem;
+	display: grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--bf-theme-text-2);
+	cursor: pointer;
+}
+.bf-combobox__trigger:hover { background: var(--bf-theme-surface-2); }
 .bf-combobox-wrap--contained {
 	position: relative;
 	width: 100%;
@@ -553,6 +583,24 @@
 	margin-bottom: 0.5rem;
 }
 .bf-multiselect__trigger { text-align: left; cursor: pointer; }
+.bf-multiselect { display: flex; flex-direction: column; gap: 0.35rem; max-width: 20rem; }
+.bf-multiselect__chip { display: inline-flex; align-items: center; gap: 0.25rem; }
+.bf-multiselect__remove {
+	border: none;
+	background: transparent;
+	padding: 0 0.1rem;
+	font: inherit;
+	line-height: 1;
+	color: inherit;
+	cursor: pointer;
+	border-radius: 4px;
+}
+.bf-multiselect__remove:hover { background: var(--bf-theme-surface-2); }
+.bf-multiselect__remove:focus-visible { outline: 2px solid var(--bf-theme-button-primary-bg); }
+.bf-table__caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom: 0.5rem; }
+.bf-table .bf-table__cell--end { text-align: right; }
+.bf-table__empty { text-align: center; color: var(--bf-theme-text-2); padding: 1rem; }
+.bf-table--striped tbody tr:nth-child(even) { background: var(--bf-theme-surface-2); }
 
 .bf-table-wrap { overflow-x: auto; }
 .bf-table {
@@ -591,7 +639,9 @@
 }
 .bf-stat-card__label { font-size: 0.8rem; color: var(--bf-theme-text-2); margin: 0; }
 .bf-stat-card__value { font-size: 1.75rem; font-weight: 700; margin: 0.25rem 0; }
-.bf-stat-card__delta { font-size: 0.8rem; color: #16a34a; margin: 0; }
+.bf-stat-card__delta { font-size: 0.8rem; color: var(--bf-theme-success-text, #15803d); margin: 0; }
+.bf-stat-card__delta--down { color: var(--bf-theme-danger-text, #b91c1c); }
+.bf-stat-card__delta--neutral { color: var(--bf-theme-text-2); }
 
 .bf-avatar {
 	display: inline-flex;
@@ -623,16 +673,24 @@
 	margin-bottom: 0.5rem;
 }
 .bf-calendar__grid {
-	display: grid;
-	grid-template-columns: repeat(7, 1fr);
-	gap: 2px;
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 2px;
+}
+.bf-calendar__grid td {
+	padding: 0;
+	text-align: center;
 }
 .bf-calendar__dow {
-	font-size: 0.65rem;
+	padding-bottom: 0.25rem;
+	font-size: 0.7rem;
+	font-weight: 600;
 	text-align: center;
 	color: var(--bf-theme-text-2);
 }
 .bf-calendar__day {
+	display: block;
+	text-align: center;
 	border: none;
 	background: transparent;
 	font: inherit;
@@ -656,6 +714,20 @@
 	cursor: not-allowed;
 }
 .bf-calendar__day.is-muted { visibility: hidden; }
+.bf-calendar__day[data-outside-month] { visibility: hidden; }
+.bf-calendar__header button {
+	border: none;
+	background: transparent;
+	font: inherit;
+	font-size: 1.1rem;
+	width: 1.9rem;
+	height: 1.9rem;
+	border-radius: 6px;
+	cursor: pointer;
+	color: inherit;
+}
+.bf-calendar__header button:hover { background: var(--bf-theme-surface-2); }
+.bf-calendar__header h2 { margin: 0; font-size: 0.95rem; }
 
 .bf-alert__action {
 	margin-top: 0.5rem;
@@ -717,6 +789,7 @@
 	align-items: stretch;
 	gap: 0.35rem;
 }
+.bf-datepicker__trigger { display: inline-grid; place-items: center; }
 
 .bf-datepicker__input {
 	flex: 1;

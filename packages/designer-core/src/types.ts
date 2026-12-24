@@ -64,6 +64,8 @@ export type Page = {
 	nodes: Record<string, DesignNode>;
 	/** What this screen is for, from "Describe your product" (or edited by hand). */
 	brief?: ScreenBrief;
+	/** Laid out in the page designer: show its own content, never a generated or template preview. */
+	handEdited?: boolean;
 };
 
 export type ScreenBrief = {

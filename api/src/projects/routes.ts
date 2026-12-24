@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type pg from 'pg';
+import type { ZodError } from 'zod';
 import { randomToken, hashToken } from '../auth/crypto.js';
 import { isValidComponentSlug } from '../catalog/components.js';
 import {
@@ -20,8 +21,8 @@ import {
 	VersionConflictError,
 	actorCanCreateProject,
 } from '../db/projects.js';
-import { assertCanCreateProject, assertScreenCountForUser, PlanLimitError } from '../plans/limits.js';
-import type { ProjectDocument } from '@bareframe/designer-core';
+import { assertCanCreateProject, PlanLimitError } from '../plans/limits.js';
+import { readJourney, type ProjectDocument } from '@bareframe/designer-core';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from './auth.js';
 import { publishProjectUpdate, subscribeProject } from './events.js';
 import { createTelemetryClient } from '../telemetry/client.js';
@@ -117,6 +118,16 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 		}
 	});
 
+	/** The pages as plain blocks and the links between them, in the shape `design_pages` takes. */
+	router.get('/projects/:projectId/journey', async (c) => {
+		try {
+			const project = await assertProjectAccess(pool, c.req.param('projectId'), getActor(c), 'projects:read');
+			return c.json({ version: project.version, name: project.name, ...readJourney(project.document) });
+		} catch (err) {
+			return handleProjectError(c, err);
+		}
+	});
+
 	router.put('/projects/:projectId/document', async (c) => {
 		try {
 			const actor = getActor(c);
@@ -154,6 +165,11 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 		} catch (err) {
 			if (err instanceof VersionConflictError) {
 				return c.json({ error: 'Version conflict', currentVersion: err.currentVersion }, 409);
+			}
+			// By name: designer-core brings its own copy of zod, so instanceof misses it.
+			if (err instanceof Error && err.name === 'ZodError') {
+				const issues = (err as ZodError).issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`);
+				return c.json({ error: 'Invalid command', message: issues.join('; ') }, 400);
 			}
 			return handleProjectError(c, err);
 		}

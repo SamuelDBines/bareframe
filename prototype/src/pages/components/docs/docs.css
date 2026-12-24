@@ -165,7 +165,7 @@
 
 .docs-nav__link.is-active {
 	background: color-mix(in srgb, var(--bf-theme-button-primary-bg) 12%, transparent);
-	color: var(--bf-theme-button-primary-bg);
+	color: color-mix(in srgb, var(--bf-theme-button-primary-bg) 75%, var(--bf-theme-text-1));
 	font-weight: 600;
 }
 
@@ -1336,4 +1336,9 @@
 .app-main.docs-main {
 	max-width: none;
 	padding: 0;
+}
+
+.text-link {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
 }

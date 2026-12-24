@@ -2,15 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ThemeId } from '../../theme/themes';
 import { SEVERITY_ORDER, severityOf, useReview, type Severity } from '../../app/ReviewContext';
 import type { ReviewIssue } from '../../app/reviewApi';
-import { FramePreview } from '../components/FramePreview';
+import { PAGE_DRAG_TYPE } from '../pages/PagesList';
+import { PageView } from '../pages/PageView';
 import { useAppCanvasChrome } from '../AppCanvasChrome';
 import { useDesigner } from '../store';
-import type { Annotation, Frame, Page } from '../types';
+import type { Frame, Page } from '../types';
 import {
 	FLOW_CARD_SIZES,
 	FLOW_LABEL_BOX_HEIGHT,
 	autoLayoutFlowMap,
 	boundsForFlowMapFrames,
+	clearSpot,
 	displayFrames,
 	fromDisplayPosition,
 	routeConnectors,
@@ -18,7 +20,6 @@ import {
 } from './flowMapLayout';
 import { panCamera, setCameraZoomAtScreenPoint, zoomCameraAroundPoint, type Camera } from '../camera';
 import type { ContextMenuState } from './FlowMapContextMenu';
-import { useProjectNotes } from './ProjectNotesContext';
 import {
 	FLOW_CARD_GAP_X,
 	FLOW_CARD_GAP_Y,
@@ -28,7 +29,7 @@ import {
 	type DesignDevice,
 	type DesignSpec,
 } from '@bareframe/designer-core';
-import { hasScreenDesign, resolveMapPreviewPage } from './resolveMapPreviewPage';
+import { resolveMapPreviewPage } from './resolveMapPreviewPage';
 import { mapThumbSizeForDevice } from './designViewport';
 import { AddNextScreenMenu, type AddScreenChoice } from './AddNextScreenMenu';
 
@@ -93,18 +94,11 @@ function CardFlags({
 	);
 }
 
-function LegacyPins({ annotations }: { annotations: Annotation[] }) {
-	const callouts = annotations.filter((a) => a.kind !== 'note');
-	if (!callouts.length) return null;
-	return (
-		<div className="map-flags">
-			{callouts.map((a) => (
-				<span key={a.id} className="map-flag map-flag--major" title={a.text}>
-					!
-				</span>
-			))}
-		</div>
-	);
+/** The same object until its contents change: the store copies the project on every edit. */
+function useStable<T>(value: T): T {
+	const key = JSON.stringify(value);
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	return useMemo(() => value, [key]);
 }
 
 function FlowMapCard({
@@ -117,17 +111,12 @@ function FlowMapCard({
 	dimmed,
 	onSelect,
 	onDrag,
-	annotations,
 	issues,
 	zoom,
-	connectMode,
-	connectSource,
 	readOnly,
 	onContextMenu,
 	onMenuKey,
-	onGenerateDesign,
-	designing,
-	designBusy,
+	onOpen,
 	previewDevice,
 	previewDesigns,
 	productDescription,
@@ -150,41 +139,32 @@ function FlowMapCard({
 	dimmed: boolean;
 	onSelect: () => void;
 	onDrag: (x: number, y: number) => void;
-	annotations: Annotation[];
 	issues: ReviewIssue[] | null;
 	zoom: number;
 	projectId?: string;
-	connectMode?: boolean;
-	connectSource?: boolean;
 	readOnly?: boolean;
 	onContextMenu?: (e: React.MouseEvent, frame: Frame) => void;
 	onMenuKey?: (e: React.KeyboardEvent, frame: Frame) => void;
-	/** Shows "Generate design" on the card. */
-	onGenerateDesign?: (frame: Frame) => void;
-	designing?: boolean;
-	designBusy?: boolean;
+	/** Opens the page in the page designer (double-click). */
+	onOpen?: (frame: Frame) => void;
 }) {
 	const review = useReview();
-	const projectNotes = useProjectNotes();
-	// Keyed on the labels, not the array: a new preview page reloads the card's iframe (a visible flash).
+	const stablePage = useStable(page);
+	const stableTokens = useStable(customTokens);
+	// Keyed on the labels, not the array, so the preview is only redrawn when it changes.
 	const actionsKey = outgoingActions.join('\u0000');
 	const previewPage = useMemo(
-		() => resolveMapPreviewPage(page, previewDevice, previewDesigns, productDescription, outgoingActions),
+		() => resolveMapPreviewPage(stablePage, previewDevice, previewDesigns, productDescription, outgoingActions),
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[page, previewDevice, previewDesigns, productDescription, actionsKey],
+		[stablePage, previewDevice, previewDesigns, productDescription, actionsKey],
 	);
 	const thumb = mapThumbSizeForDevice(previewDevice);
-	const hasDesign = hasScreenDesign(page, previewDevice, previewDesigns);
 	const dragRef = useRef<{ x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
-	const notes = annotations.filter((a) => a.kind === 'note');
-	const projectNoteOpenCount = projectNotes?.openCountByFrame.get(frame.id) ?? 0;
 	const openCount = issues?.filter((i) => i.status === 'open').length ?? 0;
 
 	return (
 		<div
-			className={`flow-map-card${selected ? ' flow-map-card--selected' : ''}${
-				connectSource ? ' flow-map-card--connect-source' : ''
-			}${connectMode ? ' flow-map-card--connectable' : ''}${dimmed ? ' flow-map-card--dimmed' : ''}`}
+			className={`flow-map-card${selected ? ' flow-map-card--selected' : ''}${dimmed ? ' flow-map-card--dimmed' : ''}`}
 			style={{
 				left: frame.x,
 				top: frame.y,
@@ -198,7 +178,7 @@ function FlowMapCard({
 				if (e.button !== 0) return;
 				e.stopPropagation();
 				onSelect();
-				if (connectMode || readOnly) return;
+				if (readOnly) return;
 				dragRef.current = { x: e.clientX, y: e.clientY, ox: frame.x, oy: frame.y, moved: false };
 				const onMove = (ev: PointerEvent) => {
 					const d = dragRef.current;
@@ -214,6 +194,7 @@ function FlowMapCard({
 				window.addEventListener('pointermove', onMove);
 				window.addEventListener('pointerup', onUp);
 			}}
+			onDoubleClick={() => onOpen?.(frame)}
 			onContextMenu={(e) => {
 				if (readOnly) return;
 				e.preventDefault();
@@ -252,8 +233,8 @@ function FlowMapCard({
 					type="button"
 					className="flow-map-card__add"
 					style={{ top: size.thumbH / 2 }}
-					aria-label={`Add a screen after ${frame.name}`}
-					title="Add the next screen"
+					aria-label={`Add a page after ${frame.name}`}
+					title="Add the next page"
 					data-testid="flow-map-card-add"
 					onPointerDown={(e) => e.stopPropagation()}
 					onClick={(e) => {
@@ -266,49 +247,19 @@ function FlowMapCard({
 			) : null}
 			<div className="flow-map-card__thumb">
 				<div className="flow-map-card__thumb-inner" style={{ width: thumb.width, height: thumb.height }} aria-hidden>
-					<FramePreview
-						frame={{ ...frame, width: thumb.width, height: thumb.height }}
+					<PageView
 						page={previewPage}
+						width={thumb.width}
+						minHeight={thumb.height}
 						themeId={themeId}
-						customTokens={customTokens}
+						customTokens={stableTokens}
 						projectId={projectId}
-						selectedNodeId={null}
-						onSelectNode={() => undefined}
+						still
 					/>
 				</div>
-				{notes.length ? (
-					<span className="flow-map-card__note" title={notes.map((n) => n.text).join('\n')}>
-						{notes.length} fix note{notes.length === 1 ? '' : 's'}
-					</span>
-				) : null}
-				{projectNoteOpenCount > 0 ? (
-					<span
-						className="flow-map-card__project-note"
-						data-testid="flow-map-card-project-note-count"
-						title={`${projectNoteOpenCount} open project note${projectNoteOpenCount === 1 ? '' : 's'}`}
-					>
-						{projectNoteOpenCount}
-					</span>
-				) : null}
 			</div>
-			<footer className={`flow-map-card__footer${onGenerateDesign ? ' flow-map-card__footer--actions' : ''}`}>
+			<footer className="flow-map-card__footer">
 				<span className="flow-map-card__name">{frame.name}</span>
-				{onGenerateDesign ? (
-					<button
-						type="button"
-						className="btn btn-secondary btn-sm flow-map-card__design"
-						data-testid="card-generate-design"
-						aria-label={`${hasDesign ? 'Regenerate' : 'Generate'} design for ${frame.name}`}
-						disabled={designBusy}
-						onPointerDown={(e) => e.stopPropagation()}
-						onClick={(e) => {
-							e.stopPropagation();
-							onGenerateDesign(frame);
-						}}
-					>
-						{designing ? 'Designing…' : hasDesign ? 'Redesign' : 'Generate design'}
-					</button>
-				) : null}
 			</footer>
 			{issues && review ? (
 				<CardFlags
@@ -319,45 +270,27 @@ function FlowMapCard({
 						onSelect();
 					}}
 				/>
-			) : (
-				<LegacyPins annotations={annotations} />
-			)}
+			) : null}
 		</div>
 	);
 }
 
 export function FlowMapCanvas({
 	projectId,
-	connectMode,
-	connectFromFrameId,
-	onConnectFrameSelect,
 	readOnly,
 	onContextMenuChange,
-	hideEmptyState,
-	onGenerateDesign,
-	designingFrameId,
-	designBusy,
+	onOpenPage,
 	previewDevice = 'phone',
 	previewDesigns,
 	productDescription,
 }: {
 	projectId?: string;
 	previewDevice?: DesignDevice;
-	previewDesigns?: Map<string, import('@bareframe/designer-core').DesignSpec>;
+	previewDesigns?: Map<string, DesignSpec>;
 	productDescription?: string;
-	connectMode?: boolean;
-	onGenerateDesign?: (frame: Frame) => void;
-	designingFrameId?: string | null;
-	designBusy?: boolean;
-	/** The describe-your-product panel replaces the empty-map message. */
-	hideEmptyState?: boolean;
-	connectFromFrameId?: string | null;
-	onConnectFrameSelect?: (frameId: string) => void;
 	readOnly?: boolean;
 	onContextMenuChange?: (menu: ContextMenuState) => void;
-	onRenameFrame?: (frameId: string, currentName: string) => void;
-	onRequestDeleteFrame?: (frame: Frame, connectorCount: number) => void;
-	onAddScreenFromMenu?: () => void;
+	onOpenPage?: (pageId: string) => void;
 }) {
 	const { state, dispatch, fitAll } = useDesigner();
 	const review = useReview();
@@ -600,6 +533,8 @@ export function FlowMapCanvas({
 	};
 
 	const selected = frames.some((f) => f.id === ui.selectedFrameId) ? ui.selectedFrameId : null;
+	// Selecting a page highlights what it links to; with no links yet, nothing fades.
+	const focusLinks = project.connectors.some((c) => c.fromFrameId === selected || c.toFrameId === selected);
 	const svgW = bounds.maxX + 400;
 	const svgH = bounds.maxY + 400;
 
@@ -623,13 +558,17 @@ export function FlowMapCanvas({
 		const taken = (ty: number) =>
 			placed.some((f) => Math.abs(f.x - x) < FLOW_CARD_WIDTH && Math.abs(f.y - ty) < FLOW_CARD_HEIGHT);
 		while (taken(y)) y += FLOW_CARD_HEIGHT + FLOW_CARD_GAP_Y;
-		const name = choice.kind === 'blank' ? 'New screen' : choice.title;
+		if (choice.kind === 'page') {
+			dispatch({ type: 'connectToPage', fromFrameId, toPageId: choice.pageId, x, y });
+			return;
+		}
+		const name = choice.kind === 'blank' ? 'New page' : choice.title;
 		dispatch({
 			type: 'addScreen',
 			frameId: defaultNewId('frame'),
 			name,
 			heading: name,
-			body: choice.kind === 'blank' ? 'Describe what happens on this screen.' : undefined,
+			body: choice.kind === 'blank' ? 'Say what happens on this page.' : undefined,
 			x,
 			y,
 			connectFrom: { frameId: fromFrameId, label: 'Continue' },
@@ -642,13 +581,30 @@ export function FlowMapCanvas({
 		onContextMenuChange?.({ kind: 'frame', frame, x: clientX, y: clientY });
 	};
 
-	const openCanvasMenu = (clientX: number, clientY: number) => {
-		onContextMenuChange?.({ kind: 'canvas', x: clientX, y: clientY });
+	const dropPage = (pageId: string, clientX: number, clientY: number) => {
+		const rect = containerRef.current?.getBoundingClientRect();
+		if (!rect || !project.pages.some((p) => p.id === pageId)) return;
+		const cam = liveCameraRef.current;
+		// A page has one place on the journey: dropping it again moves it there.
+		const placed = project.frames.find((f) => f.pageId === pageId && !f.ghost);
+		const spot = clearSpot(
+			{
+				x: (clientX - rect.left - cam.x) / cam.zoom - cardSize.w / 2,
+				y: (clientY - rect.top - cam.y) / cam.zoom - cardSize.thumbH / 2,
+			},
+			frames.filter((f) => f.id !== placed?.id),
+			cardSize,
+		);
+		const at = fromDisplayPosition(spot, cardSize);
+		if (placed) {
+			dispatch({ type: 'moveFrame', frameId: placed.id, ...at });
+			dispatch({ type: 'selectFrame', frameId: placed.id });
+		} else dispatch({ type: 'addFrame', pageId, ...at });
 	};
 
 	return (
 		<div
-			className={`flow-map-viewport${connectMode ? ' is-connecting' : ''}`}
+			className="flow-map-viewport"
 			ref={containerRef}
 			onWheel={onWheel}
 			onKeyDown={onKeyDown}
@@ -658,6 +614,17 @@ export function FlowMapCanvas({
 			aria-label="Flow map. Arrow keys pan, plus and minus zoom, 0 fits the flow. Tab to move between screens."
 			data-testid="flow-map-viewport"
 			data-card-device={previewDevice}
+			onDragOver={(e) => {
+				if (readOnly || !e.dataTransfer.types.includes(PAGE_DRAG_TYPE)) return;
+				e.preventDefault();
+				e.dataTransfer.dropEffect = 'copy';
+			}}
+			onDrop={(e) => {
+				const pageId = e.dataTransfer.getData(PAGE_DRAG_TYPE);
+				if (readOnly || !pageId) return;
+				e.preventDefault();
+				dropPage(pageId, e.clientX, e.clientY);
+			}}
 		>
 			{embedded ? (
 				<p className={`flow-map-scroll-hint${scrollHint ? ' is-visible' : ''}`} aria-hidden={!scrollHint}>
@@ -666,11 +633,6 @@ export function FlowMapCanvas({
 			) : null}
 			<div
 				className="flow-map-grid"
-				onContextMenu={(e) => {
-					if (readOnly || e.target !== e.currentTarget) return;
-					e.preventDefault();
-					openCanvasMenu(e.clientX, e.clientY);
-				}}
 				onPointerDown={(e) => {
 					if (e.target !== e.currentTarget) return;
 					dispatch({ type: 'selectFrame', frameId: null });
@@ -722,12 +684,11 @@ export function FlowMapCanvas({
 						const page = project.pages.find((p) => p.id === frame.pageId);
 						if (!page) return null;
 						const themeId = (frame.themeId ?? project.defaultThemeId) as ThemeId;
-						const anns = project.annotations.filter((a) => a.frameId === frame.id);
 						const outgoingActions = outgoingActionsByFrame.get(frame.id) ?? NO_ACTIONS;
 						const designs = previewDesigns ?? NO_DESIGNS;
 						const desc = productDescription ?? project.productBrief?.description ?? project.name;
 						const linked =
-							!selected ||
+							!focusLinks ||
 							selected === frame.id ||
 							project.connectors.some(
 								(c) =>
@@ -744,20 +705,12 @@ export function FlowMapCanvas({
 								projectId={projectId}
 								selected={selected === frame.id}
 								dimmed={!linked}
-								onSelect={() => {
-									dispatch({ type: 'selectFrame', frameId: frame.id });
-									if (connectMode && onConnectFrameSelect) onConnectFrameSelect(frame.id);
-								}}
+								onSelect={() => dispatch({ type: 'selectFrame', frameId: frame.id })}
 								onDrag={(x, y) => dispatch({ type: 'moveFrame', frameId: frame.id, ...fromDisplayPosition({ x, y }, cardSize) })}
-								annotations={anns}
 								issues={issuesByFrame ? issuesByFrame.get(frame.id) ?? [] : null}
 								zoom={liveCameraRef.current.zoom}
-								connectMode={connectMode}
-								connectSource={connectFromFrameId === frame.id}
 								readOnly={readOnly}
-								onGenerateDesign={connectMode ? undefined : onGenerateDesign}
-								designing={designingFrameId === frame.id}
-								designBusy={designBusy}
+								onOpen={onOpenPage ? (fr) => onOpenPage(fr.pageId) : undefined}
 								onContextMenu={(e, fr) => openContextMenu(e.clientX, e.clientY, fr)}
 								onMenuKey={(e, fr) => {
 									const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -768,18 +721,18 @@ export function FlowMapCanvas({
 								productDescription={desc}
 								outgoingActions={outgoingActions}
 								size={cardSize}
-								onAddNext={readOnly || connectMode ? undefined : openAddMenu}
+								onAddNext={readOnly ? undefined : openAddMenu}
 							/>
 						);
 					})}
 				</div>
 			</div>
 
-			{frames.length === 0 && !hideEmptyState ? (
+			{frames.length === 0 ? (
 				<div className="flow-map-empty" role="status">
-					<strong>This map is empty</strong>
+					<strong>Nothing on the journey yet</strong>
 					<span>
-						{readOnly ? 'Nothing has been added yet.' : 'Import from Figma, or switch to Edit and add your first screen.'}
+						{readOnly ? 'Nothing has been added yet.' : 'Drag a page from the list onto the canvas, then link pages together.'}
 					</span>
 				</div>
 			) : null}
@@ -789,18 +742,17 @@ export function FlowMapCanvas({
 					x={addMenu.x}
 					y={addMenu.y}
 					fromName={addMenu.name}
+					pages={project.pages.filter((p) => {
+						if (p.id === project.frames.find((f) => f.id === addMenu.frameId)?.pageId) return false;
+						const linked = project.connectors.filter((c) => c.fromFrameId === addMenu.frameId).map((c) => c.toFrameId);
+						return !project.frames.some((f) => f.pageId === p.id && linked.includes(f.id));
+					})}
 					onPick={(choice) => addNextScreen(addMenu.frameId, choice)}
 					onClose={() => setAddMenu(null)}
 				/>
 			) : null}
 
-			{connectMode ? (
-				<div className="flow-map-connect-hint" role="status">
-					{connectFromFrameId ? 'Now pick the screen it leads to' : 'Pick the screen the connection starts from'}
-				</div>
-			) : null}
-
-			{frames.length > 0 && !hideEmptyState ? (
+			{frames.length > 0 ? (
 				<div
 					className="flow-map-minimap"
 					style={{ width: miniW, height: miniH }}
@@ -843,7 +795,7 @@ export function FlowMapCanvas({
 				</div>
 			) : null}
 
-			{frames.length > 0 && !hideEmptyState ? (
+			{frames.length > 0 ? (
 			<div className="flow-map-zoom-bar" role="toolbar" aria-label="Zoom" data-testid="flow-map-zoom-bar">
 				<button type="button" className="zoom-btn" onClick={() => zoomBy(-0.1)} aria-label="Zoom out" title="Zoom out (−)">
 					−

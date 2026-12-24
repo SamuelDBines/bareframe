@@ -1,30 +1,21 @@
-import { useParams } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
 import { DesignerWorkspace } from '../../designer/DesignerWorkspace';
-import { AppReviewPanel } from './AppReviewPanel';
-import { fetchPlan } from '../../app/reviewApi';
 
 export function AppProjectPage() {
-  const { projectId } = useParams<{ projectId: string }>();
-  const [showUpgrade, setShowUpgrade] = useState(false);
+	const { projectId } = useParams<{ projectId: string }>();
+	return (
+		<DesignerWorkspace
+			key={projectId}
+			projectId={projectId}
+			compactChrome
+			appChrome={{ projectId, showShare: Boolean(projectId) }}
+			review={{ projectId }}
+		/>
+	);
+}
 
-  useEffect(() => {
-    fetchPlan()
-      .then((p) => setShowUpgrade(p.tier !== 'pro'))
-      .catch(() => setShowUpgrade(false));
-  }, []);
-
-  return (
-    <DesignerWorkspace
-      projectId={projectId}
-      compactChrome
-      appChrome={{
-        projectId,
-        showShare: Boolean(projectId),
-        showUpgrade,
-      }}
-      review={{ projectId }}
-      aside={projectId ? <AppReviewPanel /> : undefined}
-    />
-  );
+/** Old project sub-pages (website import, extension) lead back to the project. */
+export function ProjectRedirect() {
+	const { projectId } = useParams<{ projectId: string }>();
+	return <Navigate to={`/app/project/${projectId}`} replace />;
 }

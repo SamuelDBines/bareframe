@@ -1,27 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useAppCanvasChrome } from '../AppCanvasChrome';
-import { useAiAvailable } from '../../app/useAiAvailable';
-import { useDesigner } from '../store';
-import type { Frame } from '../types';
-import { FlowMapCanvas } from './FlowMapCanvas';
-import { FlowMapContextMenu, FlowMapDeleteScreenDialog, type ContextMenuState } from './FlowMapContextMenu';
-import { FlowMapToolbar, type FlowWorkspaceMode } from './FlowMapToolbar';
-import { FlowMapTour } from './FlowMapTour';
-import { DescribeProductPanel } from './DescribeProductPanel';
-import { RefineFlowDialog } from './RefineFlowDialog';
-import { DesignBar } from './DesignBar';
-import { useDesignQueue } from './designGenApi';
+import { useEffect, useState } from 'react';
 import type { DesignDevice } from '@bareframe/designer-core';
-import { designDeviceToViewport, viewportToDesignDevice } from './designViewport';
-import { useScreenDesigns } from './useScreenDesigns';
-import { PrototypePlayer } from './PrototypePlayer';
-import { FlowMapScreenLinkPanel } from './FlowMapScreenLinkPanel';
-import './flow-map-ui.css';
+import { useReview } from '../../app/ReviewContext';
 import { useAuth } from '../../auth/AuthContext';
-import { ProjectNotesPanel } from './ProjectNotesPanel';
-import { ProjectNotesProvider } from './ProjectNotesContext';
-import { TemplatesGallery } from './TemplatesGallery';
-import { VariantSwapPanel } from './VariantSwapPanel';
+import { AppReviewPanel } from '../../pages/app/AppReviewPanel';
+import { useAppCanvasChrome } from '../AppCanvasChrome';
+import { PageDesigner } from '../pages/PageDesigner';
+import { PagesList } from '../pages/PagesList';
+import { useDesigner } from '../store';
+import { FlowMapCanvas } from './FlowMapCanvas';
+import { FlowMapContextMenu, type ContextMenuState } from './FlowMapContextMenu';
+import { FlowMapToolbar, type WorkspaceView } from './FlowMapToolbar';
+import { JourneyPanel } from './JourneyPanel';
+import { PrototypePlayer } from './PrototypePlayer';
+import { useScreenDesigns } from './useScreenDesigns';
+import './flow-map-ui.css';
+import '../pages/page-designer.css';
 
 type Props = {
 	readOnly?: boolean;
@@ -30,105 +23,59 @@ type Props = {
 	prototypeOnly?: boolean;
 };
 
-export function FlowMapProjectWorkspace({
-	readOnly,
-	openPrototypeOnMount,
-	prototypeStartFrameId,
-	prototypeOnly,
-}: Props) {
+/** A project: design pages from Bareframe components, then lay them out as a journey. */
+export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, prototypeStartFrameId, prototypeOnly }: Props) {
 	const { state, dispatch } = useDesigner();
+	const { project, ui } = state;
 	const chrome = useAppCanvasChrome();
-	const [mode, setMode] = useState<Exclude<FlowWorkspaceMode, 'prototype'>>('map');
-	const [playing, setPlaying] = useState(Boolean(openPrototypeOnMount));
-	const [connectMode, setConnectMode] = useState(false);
-	const [connectFrom, setConnectFrom] = useState<string | null>(null);
-	const [tourOpen, setTourOpen] = useState(false);
-	const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
-	const [pendingDelete, setPendingDelete] = useState<{ frame: Frame; connectors: number } | null>(null);
-	const [refineOpen, setRefineOpen] = useState(false);
-	const [startedByHand, setStartedByHand] = useState(false);
-	const [flowToast, setFlowToast] = useState<string | null>(null);
-	const [designDevice, setDesignDevice] = useState<DesignDevice>(() => {
-		const brief = state.project.productBrief;
-		const first = brief?.platforms?.[0] ?? brief?.platform;
-		return first === 'tablet' ? 'tablet' : first === 'desktop' ? 'desktop' : 'phone';
-	});
-	const designs = useDesignQueue(chrome.projectId);
-	const screenDesigns = useScreenDesigns(chrome.projectId);
+	const review = useReview();
 	const { status: authStatus } = useAuth();
-	const [notesOpen, setNotesOpen] = useState(false);
-	const [templatesOpen, setTemplatesOpen] = useState(false);
-	const cloudProjectId =
-		!readOnly && authStatus === 'authenticated' && chrome.projectId ? chrome.projectId : undefined;
+	const [view, setView] = useState<WorkspaceView>(readOnly ? 'journey' : 'design');
+	const [device, setDevice] = useState<DesignDevice>(() => (readOnly || window.innerWidth <= 820 ? 'phone' : 'desktop'));
+	const [playing, setPlaying] = useState(Boolean(openPrototypeOnMount));
+	const [checkOpen, setCheckOpen] = useState(false);
+	const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
+	const { designsByKey } = useScreenDesigns(readOnly ? undefined : chrome.projectId);
+	const cloudProjectId = !readOnly && authStatus === 'authenticated' ? chrome.projectId : undefined;
+	const loaded = Boolean(state.remote);
+	const opening = !readOnly && Boolean(chrome.projectId) && (authStatus === 'loading' || (Boolean(cloudProjectId) && !loaded));
 
-	const screenCount = useMemo(
-		() => state.project.frames.filter((f) => !f.ghost).length,
-		[state.project.frames],
-	);
-	const canGenerate = !readOnly && Boolean(chrome.projectId);
-	const aiAvailable = useAiAvailable();
-	const canUseDesignTools = canGenerate;
-	const showLinkPanel = mode === 'edit' && !connectMode && !readOnly && Boolean(state.ui.selectedFrameId);
-	// Empty project: no screens yet, or only the untouched starter screen.
-	const flowIsEmpty = useMemo(() => {
-		const frames = state.project.frames.filter((f) => !f.ghost);
-		if (frames.length === 0) return true;
-		if (frames.length > 1 || state.project.connectors.length > 0) return false;
-		return state.project.pages.every((p) => (p.nodes[p.rootNodeId]?.children.length ?? 0) === 0) && !state.project.productBrief;
-	}, [state.project]);
-	const showDescribe = canGenerate && flowIsEmpty && !startedByHand;
-	const variantFrame =
-		mode === 'map' && !showDescribe && state.ui.selectedFrameId
-			? state.project.frames.find((f) => f.id === state.ui.selectedFrameId && !f.ghost)
-			: null;
-	const tourAutoEligible = !readOnly && screenCount <= 1 && !showDescribe;
+	// Open where the work is: a project that already has a journey starts there, at the size it was made for.
+	useEffect(() => {
+		if (readOnly || !loaded) return;
+		setView(project.connectors.length > 0 ? 'journey' : 'design');
+		const platform = project.productBrief?.platforms?.[0] ?? project.productBrief?.platform;
+		if (platform) setDevice(platform === 'tablet' ? 'tablet' : platform === 'desktop' ? 'desktop' : 'phone');
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [loaded, readOnly]);
 
 	useEffect(() => {
-		if (prototypeStartFrameId) {
-			dispatch({ type: 'setPrototypeEntryFrame', frameId: prototypeStartFrameId });
-		}
+		if (prototypeStartFrameId) dispatch({ type: 'setPrototypeEntryFrame', frameId: prototypeStartFrameId });
 	}, [dispatch, prototypeStartFrameId]);
 
 	useEffect(() => {
-		if (!designs.queue.running && designs.queue.done > 0) {
-			void fetch(`/api/projects/${chrome.projectId}/screen-designs`, { credentials: 'include' })
-				.then((r) => (r.ok ? r.json() : null))
-				.then((data) => {
-					if (data?.designs) screenDesigns.mergeDesigns(data.designs);
-				})
-				.catch(() => undefined);
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [designs.queue.running, designs.queue.done]);
-
-	useEffect(() => {
-		if (!flowToast) return;
-		const t = window.setTimeout(() => setFlowToast(null), 5000);
-		return () => window.clearTimeout(t);
-	}, [flowToast]);
-
-	useEffect(() => {
+		if (readOnly) return;
 		const onKey = (e: KeyboardEvent) => {
-			const t = e.target as HTMLElement | null;
-			if (t?.closest('input, textarea, select, [contenteditable="true"]')) return;
-			if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
-			if (e.key === 'z' && !e.shiftKey) {
-				e.preventDefault();
-				dispatch({ type: 'undo' });
-			} else if (e.key === 'z' && e.shiftKey) {
-				e.preventDefault();
-				dispatch({ type: 'redo' });
-			}
+			if ((e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable="true"]')) return;
+			if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== 'z') return;
+			e.preventDefault();
+			dispatch({ type: e.shiftKey ? 'redo' : 'undo' });
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [dispatch]);
+	}, [dispatch, readOnly]);
 
-	const promptRename = (frameId: string, currentName: string) => {
-		const next = window.prompt('Screen name', currentName);
-		if (next == null) return;
-		const trimmed = next.trim();
-		if (trimmed && trimmed !== currentName) dispatch({ type: 'renameFrame', frameId, name: trimmed });
+	// Leaving with an edit still on its way to the server would lose it.
+	useEffect(() => {
+		if (!cloudProjectId || !ui.save || ui.save === 'saved' || ui.save === 'load-failed') return;
+		const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+		window.addEventListener('beforeunload', warn);
+		return () => window.removeEventListener('beforeunload', warn);
+	}, [cloudProjectId, ui.save]);
+
+	const openPage = (pageId: string) => {
+		dispatch({ type: 'selectPage', pageId });
+		setView('design');
 	};
 
 	if (prototypeOnly) {
@@ -141,182 +88,77 @@ export function FlowMapProjectWorkspace({
 		);
 	}
 
-	const stage = (
-		<div
-			className={`flow-map-workspace${
-				notesOpen && cloudProjectId ? ' flow-map-workspace--notes-open' : ''
-			}${showDescribe ? ' flow-map-workspace--onboarding' : ''}`}
-			data-testid="flow-map-workspace"
-		>
-			<FlowMapToolbar
-				mode={mode}
-				onModeChange={(m) => {
-					if (m === 'prototype') {
-						setPlaying(true);
-						return;
-					}
-					setMode(m);
-					setConnectMode(false);
-					setConnectFrom(null);
-				}}
-				connectMode={connectMode}
-				onConnectModeChange={(on) => {
-					setConnectMode(on);
-					setConnectFrom(null);
-				}}
-				readOnly={readOnly}
-				onStartTour={() => setTourOpen(true)}
-				onRefineFlow={canUseDesignTools && !flowIsEmpty ? () => setRefineOpen(true) : undefined}
-				onOpenTemplates={canGenerate ? () => setTemplatesOpen(true) : undefined}
-				showNotes={Boolean(cloudProjectId)}
-				notesOpen={notesOpen}
-				onNotesOpenChange={setNotesOpen}
-			/>
-			{canUseDesignTools && !flowIsEmpty && !showDescribe ? (
-				<DesignBar
-					device={designDevice}
-					onDeviceChange={setDesignDevice}
-					queue={designs.queue}
-					screenCount={screenCount}
-					onGenerateAll={() => void designs.designAll(designDevice)}
-					onCancel={designs.cancel}
-					onDismiss={designs.dismiss}
-				/>
-			) : null}
-			<div
-				className={`flow-map-stage${showLinkPanel ? ' flow-map-stage--with-link' : ''}${
-					notesOpen && cloudProjectId ? ' flow-map-stage--with-notes' : ''
-				}${showDescribe ? ' flow-map-stage--onboarding' : ''}`}
-			>
-				{showLinkPanel ? <FlowMapScreenLinkPanel previewDevice={designDevice} /> : null}
-				{variantFrame ? (
-					<aside className="flow-map-variant-rail" data-testid="flow-map-variant-rail">
-						<VariantSwapPanel frame={variantFrame} previewDevice={designDevice} />
-					</aside>
-				) : null}
-				<FlowMapCanvas
-					projectId={cloudProjectId ?? undefined}
-					previewDevice={designDevice}
-					previewDesigns={screenDesigns.designsByKey}
-					productDescription={state.project.productBrief?.description ?? state.project.name}
-					readOnly={readOnly}
-					hideEmptyState={showDescribe}
-					onGenerateDesign={canUseDesignTools && !flowIsEmpty ? (frame) => void designs.designOne(frame, designDevice) : undefined}
-					designingFrameId={designs.queue.currentFrameId}
-					designBusy={designs.queue.running}
-					connectMode={mode === 'edit' && connectMode && !readOnly}
-					connectFromFrameId={connectFrom}
-					onConnectFrameSelect={(frameId) => {
-						if (!connectFrom) {
-							setConnectFrom(frameId);
-							return;
-						}
-						if (connectFrom !== frameId) {
-							dispatch({
-								type: 'addConnector',
-								fromFrameId: connectFrom,
-								toFrameId: frameId,
-								label: 'Next',
-							});
-						}
-						setConnectFrom(null);
-					}}
-					onContextMenuChange={setContextMenu}
-					onRenameFrame={promptRename}
-					onRequestDeleteFrame={(frame, connectorCount) => setPendingDelete({ frame, connectors: connectorCount })}
-					onAddScreenFromMenu={() => {
-						setMode('edit');
-						dispatch({ type: 'addFrame', presetId: 'iphone-15' });
-					}}
-				/>
-				{notesOpen && cloudProjectId ? (
-					<ProjectNotesPanel
-						projectId={cloudProjectId}
-						onClose={() => setNotesOpen(false)}
-						onFocusFrame={(frameId) => {
-							dispatch({ type: 'selectFrame', frameId });
-							setMode('map');
-						}}
-					/>
-				) : null}
-				{showDescribe && chrome.projectId ? (
-					<DescribeProductPanel
-						projectId={chrome.projectId}
-						aiAvailable={aiAvailable}
-						onGenerated={setFlowToast}
-						onAddScreen={() => {
-							// Use the untouched starter screen if there is one; otherwise create the first screen.
-							setStartedByHand(true);
-							setMode('edit');
-							const starter = state.project.frames.find(
-								(f) => !f.ghost && state.project.pages.some((p) => p.id === f.pageId),
-							);
-							if (starter) {
-								dispatch({ type: 'selectFrame', frameId: starter.id });
-								return;
-							}
-							dispatch({
-								type: 'addScreen',
-								frameId: `frame-${Date.now().toString(36)}`,
-								name: 'First screen',
-								heading: 'First screen',
-								x: 96,
-								y: 88,
-							});
-						}}
-					/>
-				) : null}
-				{flowToast ? (
-					<p className="flow-gen-toast" role="status" data-testid="flow-gen-toast">
-						{flowToast}
-					</p>
-				) : null}
+	if (opening) {
+		return (
+			<div className="share-loading" role={ui.save === 'load-failed' ? 'alert' : 'status'} data-testid="project-opening">
+				{ui.save === 'load-failed' ? (
+					<>
+						We couldn’t open this project.
+						<button type="button" className="btn btn-secondary btn-sm" onClick={() => window.location.reload()}>
+							Try again
+						</button>
+					</>
+				) : (
+					'Opening project…'
+				)}
 			</div>
-			{refineOpen && chrome.projectId ? (
-				<RefineFlowDialog projectId={chrome.projectId} onClose={() => setRefineOpen(false)} onDone={setFlowToast} />
-			) : null}
-			{playing ? (
-				<PrototypePlayer
-					onExit={() => setPlaying(false)}
-					viewportKind={designDeviceToViewport(designDevice)}
-					onViewportKindChange={(k) => setDesignDevice(viewportToDesignDevice(k))}
-					previewDesigns={screenDesigns.designsByKey}
-				/>
-			) : null}
+		);
+	}
+
+	const canCheck = !readOnly && Boolean(cloudProjectId) && Boolean(review);
+	const pagesList = <PagesList view={view} device={device} onOpenPage={openPage} />;
+
+	const canvas = (
+		<FlowMapCanvas
+			projectId={cloudProjectId}
+			previewDevice={device}
+			previewDesigns={designsByKey}
+			productDescription={project.productBrief?.description ?? project.name}
+			readOnly={readOnly}
+			onContextMenuChange={setContextMenu}
+			onOpenPage={readOnly ? undefined : openPage}
+		/>
+	);
+
+	return (
+		<div className="flow-map-workspace" data-testid="flow-map-workspace" data-view={view}>
+			<FlowMapToolbar
+				view={view}
+				onViewChange={setView}
+				device={device}
+				onDeviceChange={setDevice}
+				onPlay={() => setPlaying(true)}
+				readOnly={readOnly}
+				onCheck={canCheck ? () => setCheckOpen((v) => !v) : undefined}
+				checkOpen={checkOpen}
+			/>
+			<div className={`workspace-body${canCheck && checkOpen ? ' workspace-body--check' : ''}`}>
+				{readOnly ? (
+					<div className="flow-map-stage">{canvas}</div>
+				) : view === 'design' ? (
+					<PageDesigner device={device} designs={designsByKey} projectId={cloudProjectId} pagesList={pagesList} />
+				) : (
+					<div className="journey">
+						<div className="workspace-side">{pagesList}</div>
+						<div className="flow-map-stage">{canvas}</div>
+						<aside className="workspace-inspector" aria-label="Page on the journey">
+							<JourneyPanel onOpenPage={openPage} />
+						</aside>
+					</div>
+				)}
+				{canCheck && checkOpen ? <AppReviewPanel onClose={() => setCheckOpen(false)} onOpenPage={openPage} /> : null}
+			</div>
+			{playing ? <PrototypePlayer onExit={() => setPlaying(false)} viewportKind={device} onViewportKindChange={setDevice} previewDesigns={designsByKey} /> : null}
 			<FlowMapContextMenu
 				menu={contextMenu}
 				onClose={() => setContextMenu(null)}
 				readOnly={readOnly}
-				onRename={promptRename}
-				onRequestDelete={(frame, connectorCount) => setPendingDelete({ frame, connectors: connectorCount })}
-				onGenerateDesign={canUseDesignTools && !flowIsEmpty ? (frame) => void designs.designOne(frame, designDevice) : undefined}
-				designBusy={designs.queue.running}
-				previewDevice={designDevice}
-				onAddScreen={() => {
-					setMode('edit');
-					dispatch({ type: 'addFrame', presetId: 'iphone-15' });
+				onOpen={openPage}
+				onRename={(frameId, current) => {
+					const next = window.prompt('Page name', current)?.trim();
+					if (next && next !== current) dispatch({ type: 'renameFrame', frameId, name: next });
 				}}
 			/>
-			<FlowMapDeleteScreenDialog
-				frame={pendingDelete?.frame ?? null}
-				connectorCount={pendingDelete?.connectors ?? 0}
-				onCancel={() => setPendingDelete(null)}
-				onConfirm={() => {
-					if (pendingDelete) dispatch({ type: 'deleteFrame', frameId: pendingDelete.frame.id });
-					setPendingDelete(null);
-				}}
-			/>
-			<FlowMapTour open={tourOpen} onOpenChange={setTourOpen} autoEligible={tourAutoEligible} />
-			{templatesOpen && chrome.projectId ? (
-				<TemplatesGallery
-					projectId={chrome.projectId}
-					open={templatesOpen}
-					onClose={() => setTemplatesOpen(false)}
-					onInserted={setFlowToast}
-				/>
-			) : null}
 		</div>
 	);
-
-	return <ProjectNotesProvider projectId={cloudProjectId}>{stage}</ProjectNotesProvider>;
 }

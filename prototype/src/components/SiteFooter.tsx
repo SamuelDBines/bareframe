@@ -12,7 +12,6 @@ export function SiteFooter() {
 				<nav aria-label="Footer">
 					<Link to="/app">Open app</Link>
 					<Link to="/examples">Examples</Link>
-					<Link to="/pricing">Pricing</Link>
 					<Link to="/components">Components</Link>
 					<Link to="/components/mcp">MCP for agents</Link>
 				</nav>

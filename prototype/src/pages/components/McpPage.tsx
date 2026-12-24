@@ -1,14 +1,20 @@
 import { Link } from 'react-router-dom';
 
-const CURSOR_SNIPPET = `{
+const CLAUDE_CODE = `claude mcp add --transport http bareframe-studio https://bareframe.org/mcp/studio --header "Authorization: Bearer <your token>"`;
+
+const STUDIO_SNIPPET = `{
   "mcpServers": {
-    "bareframe": {
-      "url": "https://bareframe.org/mcp"
+    "bareframe-studio": {
+      "type": "http",
+      "url": "https://bareframe.org/mcp/studio",
+      "headers": {
+        "Authorization": "Bearer <your token>"
+      }
     }
   }
 }`;
 
-const CLAUDE_SNIPPET = `{
+const LIBRARY_SNIPPET = `{
   "mcpServers": {
     "bareframe": {
       "type": "http",
@@ -17,58 +23,31 @@ const CLAUDE_SNIPPET = `{
   }
 }`;
 
-const STUDIO_SNIPPET = `{
-  "mcpServers": {
-    "bareframe-studio": {
-      "url": "https://bareframe.org/mcp/studio",
-      "headers": {
-        "Authorization": "Bearer bf_acc_<account token from App → Settings>"
-      }
-    }
-  }
-}`;
+const STUDIO_TOOLS = [
+	['list_projects', 'Find a project by name.'],
+	['create_project', 'Start a new one.'],
+	['read_journey', 'Read every page as plain blocks, and the links between them.'],
+	['design_pages', 'Add or change pages and link them, all in one go.'],
+	['save_check', 'Save where people would get stuck, shown beside your canvas.'],
+	['create_share_link', 'Get a link to the click-through prototype.'],
+] as const;
 
 const PUBLIC_TOOLS = [
-	['list_components', 'Catalog list with optional detail=full.'],
-	['get_component', 'Props and .example.tsx sources.'],
-	['list_themes', 'Built-in theme ids and CSS paths.'],
-	['get_design_tokens', 'Semantic tokens from themes/*.css.'],
-	['scaffold_screen', 'Generate a @bareframe/react page layout (TSX).'],
-	['export_tokens', 'Legacy flat token manifest.'],
-	['search_docs', 'Search guides and component reference.'],
+	['list_components', 'Every component, with optional detail=full.'],
+	['get_component', 'Props and example code.'],
+	['list_themes', 'Built-in themes and their CSS paths.'],
+	['get_design_tokens', 'Semantic tokens from a theme.'],
+	['scaffold_screen', 'Write a page layout in React.'],
+	['search_docs', 'Search the guides and component reference.'],
 	['get_install_steps', 'Install and CSS import steps.'],
-	['get_migration_guide', 'Repkit → Bareframe migration guide.'],
-	['review_project', 'Hint to call studio review_project for canvas UX reviews.'],
-	['check_url', 'Screenshot metrics and flow-map audit for a public URL.'],
+	['get_migration_guide', 'Moving from Repkit to Bareframe.'],
 ] as const;
 
-const STUDIO_TOOLS = [
-	['create_project', 'Create a project (account token, projects:create).'],
-	['create_share_link', 'Mint share URL; play=true opens the prototype player.'],
-	['generate_flow', 'Describe → flow map (plan limits apply).'],
-	['generate_screen_design', 'AI screen design for one page/device.'],
-	['generate_all_designs', 'Design every screen on a device preset.'],
-	['list_templates', 'Screen and flow template catalog (optional category filter).'],
-	['insert_template', 'Insert a screen or linked flow template into a project.'],
-	['create_click_through_prototype', 'One-shot project + flow + designs + play URL.'],
-	['list_projects', 'Projects visible to the token.'],
-	['get_project', 'Project document and version.'],
-	['add_screen', 'Add a device frame / screen.'],
-	['add_component', 'Insert catalog component instance.'],
-	['add_connector', 'Link screens (optional fromNodeId for button hotspots).'],
-	['add_annotation', 'Callouts and notes on frames.'],
-	['update_node', 'Patch node layout, content, variant.'],
-	['delete_node', 'Remove a node.'],
-	['import_screenshots', 'Build screens from uploaded PNGs.'],
-	['create_flow_map', 'Async flow-map job from recording or sitemap.'],
-	['render_frame', 'PNG render of a frame.'],
-	['screenshot_url', 'Capture a live URL to PNG.'],
-	['review_project', 'AI UX review (Pro).'],
-	['list_notes', 'Project review notes (filter by status, screen, tag, search).'],
-	['add_note', 'Add an issue note while reviewing a site.'],
-	['update_note', 'Edit a note or mark it done.'],
-	['check_url', 'URL audit via studio credentials.'],
-] as const;
+const ASKS = [
+	'Design a sign-up journey for a dog walking app in Bareframe, including what happens when the email is already used.',
+	'In my Walks project, add a page for when the payment is declined and link it back to checkout.',
+	'Check my Walks project as a first-time visitor and save where people would give up.',
+];
 
 function ToolTable({ rows }: { rows: readonly (readonly [string, string])[] }) {
 	return (
@@ -99,61 +78,52 @@ export function McpPage() {
 	return (
 		<>
 			<div className="page-hero">
-				<h1>Connect your agent</h1>
+				<h1>Connect your AI</h1>
 				<p className="lead">
-					Bareframe hosts a public, read-only MCP server on the same origin as the docs. Agents can
-					list components, read real doc examples, search guides, and fetch the Repkit → Bareframe
-					migration guide, no HTML scraping and no API keys.
+					Claude, Cursor and other AI tools that support MCP can design on your Bareframe canvas, using the same
+					components you do. The pages appear as they are made, linked up and ready to click through.
 				</p>
 			</div>
 
-			<div className="grid-2">
-				<div className="card">
-					<h3>Cursor</h3>
-					<p>Add to your MCP config (Settings → MCP, or project <code>.cursor/mcp.json</code>):</p>
-					<pre className="code-block">{CURSOR_SNIPPET}</pre>
-				</div>
-				<div className="card">
-					<h3>Claude Desktop</h3>
-					<p>
-						Add under <code>mcpServers</code> in Claude&apos;s config (see Anthropic docs for the file
-						location on your OS):
-					</p>
-					<pre className="code-block">{CLAUDE_SNIPPET}</pre>
-				</div>
-			</div>
-
-			<section style={{ marginTop: '2rem' }}>
-				<h2>Public endpoint</h2>
+			<section>
+				<h2>Design and check journeys</h2>
+				<ol className="doc-prose">
+					<li>
+						Sign in and make a token in <Link to="/app/settings" className="text-link">Account settings</Link>. Treat it like a password: it can
+						change your projects.
+					</li>
+					<li>Add Bareframe to your AI tool with that token.</li>
+					<li>Open your project beside it and ask for a page.</li>
+				</ol>
+				<h3 style={{ marginTop: '1.25rem' }}>Claude Code</h3>
+				<pre className="code-block" tabIndex={0}>{CLAUDE_CODE}</pre>
+				<h3 style={{ marginTop: '1.25rem' }}>Cursor and others</h3>
+				<p>
+					Add this to the tool’s MCP config, such as <code>.cursor/mcp.json</code>:
+				</p>
+				<pre className="code-block" tabIndex={0}>{STUDIO_SNIPPET}</pre>
+				<h3 style={{ marginTop: '1.25rem' }}>Things to ask for</h3>
 				<ul className="doc-prose">
-					<li>
-						MCP (Streamable HTTP): <code>https://bareframe.org/mcp</code>
-					</li>
-					<li>
-						Health: <code>https://bareframe.org/mcp/healthz</code>
-					</li>
-					<li>Auth: none (read-only; per-IP rate limits)</li>
+					{ASKS.map((ask) => (
+						<li key={ask}>{ask}</li>
+					))}
 				</ul>
-				<h3 style={{ marginTop: '1.25rem' }}>Public tools</h3>
-				<ToolTable rows={PUBLIC_TOOLS} />
+				<h3 style={{ marginTop: '1.25rem' }}>What it can do</h3>
+				<ToolTable rows={STUDIO_TOOLS} />
 			</section>
 
 			<section style={{ marginTop: '2.5rem' }}>
-				<h2>Studio endpoint (canvas &amp; prototypes)</h2>
+				<h2>Build with the component library</h2>
 				<p>
-					<code>https://bareframe.org/mcp/studio</code> accepts a Bearer token: account-level{' '}
-					<code>bf_acc_…</code> (create projects and playable links from{' '}
-					<Link to="/app/settings">Account settings</Link>) or project-scoped <code>bf_proj_…</code>{' '}
-					for a single project.
+					A second server helps your AI write code with <code>@bareframe/react</code>. It’s read-only and needs no token.
 				</p>
-				<pre className="code-block">{STUDIO_SNIPPET}</pre>
-				<h3 style={{ marginTop: '1.25rem' }}>Studio tools</h3>
-				<ToolTable rows={STUDIO_TOOLS} />
+				<pre className="code-block" tabIndex={0}>{LIBRARY_SNIPPET}</pre>
+				<ToolTable rows={PUBLIC_TOOLS} />
 			</section>
 
 			<p style={{ marginTop: '1.5rem' }}>
 				Migrating from <code>@repkit/components</code>? Read{' '}
-				<Link to="/components/migrating">Migrating to @bareframe/react</Link>.
+				<Link to="/components/migrating" className="text-link">Migrating to @bareframe/react</Link>.
 			</p>
 		</>
 	);

@@ -6,6 +6,8 @@ export * from './flowLayout.js';
 export * from './flowSpec.js';
 export * from './designSpec.js';
 export * from './connectorLinks.js';
+export * from './pageBlocks.js';
+export * from './journey.js';
 export * from './templateLibrary/index.js';
 
 export function defaultNewId(prefix: string): string {

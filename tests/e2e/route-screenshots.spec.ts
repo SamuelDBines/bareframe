@@ -104,8 +104,7 @@ async function shoot(page: Page, name: string) {
 type Case = { name: string; hash: string; ready: string; api?: ApiMode; act?: (page: Page) => Promise<void> };
 
 const CASES: Case[] = [
-	{ name: 'home', hash: '', ready: '[data-testid="live-flow-demo"]' },
-	{ name: 'pricing', hash: 'pricing', ready: '.plan--popular' },
+	{ name: 'home', hash: '', ready: '[data-testid="page-demo"]' },
 	{ name: 'examples', hash: 'examples', ready: '.example-card' },
 	{ name: 'sign-in', hash: 'sign-in', ready: '.auth-card' },
 	{ name: 'sign-up', hash: 'sign-up', ready: '.auth-card' },
@@ -127,18 +126,28 @@ const CASES: Case[] = [
 			await expect(page.getByTestId('new-project-dialog')).toBeVisible();
 		},
 	},
+	{ name: 'page-designer', hash: 'app/project/local-new', ready: '[data-testid="page-canvas"]', api: 'signed-out' },
 	{
-		name: 'app-new-project-brief-paused',
-		hash: 'app',
-		ready: '[data-testid="new-project"]',
-		api: 'signed-in-empty',
+		name: 'page-designer-block',
+		hash: 'app/project/local-new',
+		ready: '[data-testid="page-canvas"]',
+		api: 'signed-out',
 		act: async (page) => {
-			await page.getByTestId('new-project').click();
-			await page.getByRole('radio', { name: /Short brief/ }).click();
-			await expect(page.getByTestId('brief-unavailable')).toBeVisible();
+			await page.locator('[data-block="ready:sign-in"]').first().click();
+			await expect(page.getByTestId('block-inspector')).toBeVisible();
 		},
 	},
-	{ name: 'app-brief', hash: 'app/product/new', ready: 'form', api: 'signed-in-empty' },
+	{
+		name: 'journey',
+		hash: 'app/project/local-new',
+		ready: '[data-testid="page-canvas"]',
+		api: 'signed-out',
+		act: async (page) => {
+			await page.getByTestId('view-journey').click();
+			await page.getByTestId('place-page').first().click();
+			await expect(page.getByTestId('journey-panel')).toBeVisible();
+		},
+	},
 	{ name: 'flow-map-review', hash: 'demo/journey-review', ready: '.flow-map-card .map-flag' },
 	{
 		name: 'flow-map-finding-open',
@@ -146,18 +155,7 @@ const CASES: Case[] = [
 		ready: '.flow-map-card .map-flag',
 		act: async (page) => {
 			await page.getByRole('button', { name: /Major finding: Queue has no empty state/ }).click();
-			await expect(page.locator('.finding.is-active')).toBeVisible();
-		},
-	},
-	{
-		name: 'flow-map-fix-applied',
-		hash: 'demo/journey-review',
-		ready: '.flow-map-card .map-flag',
-		act: async (page) => {
-			await page.getByRole('button', { name: /Major finding: Queue has no empty state/ }).click();
-			await page.getByRole('button', { name: 'Add screen' }).click();
-			await expect(page.locator('.flow-map-card')).toHaveCount(4);
-			await page.getByRole('button', { name: 'Fit' }).click();
+			await expect(page.locator('.check-item.is-active')).toBeVisible();
 		},
 	},
 	{
@@ -170,7 +168,7 @@ const CASES: Case[] = [
 			await expect(page.locator('.proto-hotspot').first()).toBeVisible();
 		},
 	},
-	{ name: 'demo-flow-map', hash: 'demo/flow-map', ready: '[data-testid="live-flow-demo"]' },
+	{ name: 'demo-find-a-walk', hash: 'demo/find-a-walk', ready: '.flow-map-card .map-flag' },
 	{ name: 'demo-share-canvas', hash: 'demo/share-canvas', ready: '.flow-map-card' },
 	{ name: 'share-unavailable', hash: 'share/expired-token', ready: '[data-testid="share-unavailable"]', api: 'signed-out' },
 ];
@@ -192,19 +190,6 @@ test.describe('Route screenshots (1440×900)', () => {
 		});
 	}
 
-	test('homepage demo: applying a fix adds the missing screen', async ({ page }) => {
-		await mockApi(page, 'offline');
-		await visit(page, '', '[data-testid="live-flow-demo"]');
-		const demo = page.getByTestId('live-flow-demo');
-		await expect(demo.locator('.ld-card')).toHaveCount(6);
-		await demo.getByRole('button', { name: 'Add screen' }).click();
-		await expect(demo.locator('.ld-card')).toHaveCount(7);
-		await expect(demo.getByText('3 open')).toBeVisible();
-		await demo.getByRole('tab', { name: 'Prototype' }).click();
-		await demo.getByRole('button', { name: 'Start free' }).click();
-		await expect(demo.getByRole('heading', { name: 'Sign up' })).toBeVisible();
-	});
-
 	test('flow map is keyboard operable', async ({ page }) => {
 		await mockApi(page, 'offline');
 		await visit(page, 'demo/journey-review', '.flow-map-card');
@@ -218,26 +203,8 @@ test.describe('Route screenshots (1440×900)', () => {
 		await expect(page.locator('.flow-map-card--selected')).toHaveCount(0);
 	});
 
-	test('pricing shows single Pro price in GBP', async ({ page }) => {
-		await mockApi(page, 'offline');
-		await visit(page, 'pricing', '.plan--popular');
-		const pro = page.locator('.plan--popular');
-		await expect(pro.locator('.plan__amount')).toHaveText('£20');
-		await expect(page.getByTestId('plan-pro-amount')).toHaveText('£20');
-		await expect(page.getByText('Free to start. One Pro price.')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Team' })).toHaveCount(0);
-		await expect(page.getByRole('heading', { name: 'Enterprise' })).toHaveCount(0);
-		for (const line of [
-			'Unlimited projects and screens',
-			'50 AI reviews a month',
-			'Private canvases, no badge',
-		]) {
-			await expect(pro.getByRole('listitem').filter({ hasText: line })).toBeVisible();
-		}
-	});
-
 	for (const c of CASES.filter((x) =>
-		['home', 'pricing', 'examples', 'sign-in', 'app-signed-out', 'app-new-project', 'flow-map-finding-open', 'prototype', 'share-unavailable'].includes(x.name),
+		['home', 'examples', 'components-mcp', 'demo-find-a-walk', 'sign-in', 'app-signed-out', 'app-new-project', 'page-designer', 'page-designer-block', 'journey', 'flow-map-finding-open', 'prototype', 'share-unavailable'].includes(x.name),
 	)) {
 		test(`WCAG AA: ${c.name}`, async ({ page }) => {
 			await mockApi(page, c.api ?? 'offline');
@@ -247,11 +214,9 @@ test.describe('Route screenshots (1440×900)', () => {
 			await page.waitForTimeout(700);
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-				// Screen thumbnails render the user's own designs in iframes; we don't audit their content.
+				// Screen thumbnails render the user's own designs; we don't audit their content.
 				.exclude('.flow-map-card__thumb')
 				.exclude('.proto__screen')
-				.exclude('.ld-card__thumb')
-				.exclude('.ld-phone__screen')
 				.analyze();
 			const summary = results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 4).join(' | ')}`);
 			expect(summary).toEqual([]);

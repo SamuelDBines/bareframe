@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@bareframe/design-handoff": "file:../packages/design-handoff",
+    "@bareframe/designer-core": "file:../packages/designer-core",
     "@modelcontextprotocol/sdk": "1.32.2",
     "express": "^5.1.0",
     "zod": "^3.25.76"

@@ -9,10 +9,8 @@ import {
 import { DeviceViewportSwitcher } from './DeviceViewportSwitcher';
 import { useDesigner } from '../store';
 import { useAppCanvasChrome } from '../AppCanvasChrome';
-import { beginProCheckout } from '../../app/billingUi';
 import { createProjectShare } from '../../app/reviewApi';
 import { useState } from 'react';
-import { friendlyError } from '../../app/apiError';
 
 function compareSelectValue(compare: ReturnType<typeof useDesigner>['state']['ui']['compare']): string {
 	if (!compare) return '';
@@ -41,27 +39,13 @@ export function CanvasToolbar() {
 		}
 	}
 
-	async function handleUpgrade() {
-		try {
-			const msg = await beginProCheckout();
-			if (msg) setToast(msg);
-		} catch (e) {
-			setToast(friendlyError(e, 'Checkout failed'));
-		}
-	}
-
 	return (
 		<div className="canvas-subtoolbar">
-			{(chrome.showShare || chrome.showUpgrade) && (
+			{chrome.showShare && (
 				<div className="canvas-app-actions">
 					{chrome.showShare && chrome.projectId ? (
 						<button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleShare()}>
 							Share canvas
-						</button>
-					) : null}
-					{chrome.showUpgrade ? (
-						<button type="button" className="btn btn-primary btn-sm" onClick={() => void handleUpgrade()}>
-							Upgrade · £20/mo
 						</button>
 					) : null}
 					{toast ? <span className="canvas-app-toast">{toast}</span> : null}

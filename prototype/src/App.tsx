@@ -11,7 +11,6 @@ import { MigratingToReactPage } from './pages/components/MigratingToReactPage';
 import { McpPage } from './pages/components/McpPage';
 import { TokensPage } from './pages/components/TokensPage';
 import { LandingPage } from './pages/site/Landing';
-import { PricingPage } from './pages/site/Pricing';
 import { ExamplesPage } from './pages/site/ExamplesPage';
 import { SignInPage } from './pages/site/SignIn';
 import { SignUpPage } from './pages/site/SignUp';
@@ -20,15 +19,9 @@ import { ThemeProvider } from './theme/ThemeContext';
 import { LegacyDesignerRedirect } from './LegacyDesignerRedirect';
 import { AccountSettingsPage } from './pages/app/AccountSettingsPage';
 import { AppHomePage } from './pages/app/AppHomePage';
-import { AppProjectPage } from './pages/app/AppProjectPage';
-import { WebsiteCaptureSetupPage } from './pages/app/WebsiteCaptureSetupPage';
-import { ExtensionSetupPage } from './pages/app/ExtensionSetupPage';
+import { AppProjectPage, ProjectRedirect } from './pages/app/AppProjectPage';
 import { ShareCanvasPage } from './pages/app/ShareCanvasPage';
-import { DemoJourneyReviewPage, DemoShareCanvasPage } from './pages/app/DemoJourneyReviewPage';
-import { NewProductPage } from './pages/designer/NewProductPage';
-import { PackageGeneratingPage } from './pages/designer/PackageGeneratingPage';
-import { PackageReviewPage } from './pages/designer/PackageReviewPage';
-import { FlowMapDemoPage } from './pages/designer/FlowMapDemoPage';
+import { DemoFindAWalkPage, DemoJourneyReviewPage, DemoShareCanvasPage } from './pages/app/DemoJourneyReviewPage';
 import { DemoSaasOnboardingPage } from './pages/designer/DemoSaasOnboardingPage';
 import { DemoCommerceBookingPage } from './pages/designer/DemoCommerceBookingPage';
 import { DemoB2bWorkspacePage } from './pages/designer/DemoB2bWorkspacePage';
@@ -50,7 +43,7 @@ export default function App() {
 				<Routes>
 					<Route element={<AppShell />}>
 						<Route index element={<LandingPage />} />
-						<Route path="pricing" element={<PricingPage />} />
+						<Route path="pricing" element={<Navigate to="/" replace />} />
 						<Route path="examples" element={<ExamplesPage />} />
 						<Route path="sign-up" element={<SignUpPage />} />
 						<Route path="sign-in" element={<SignInPage />} />
@@ -74,16 +67,14 @@ export default function App() {
 						<Route path="app/settings" element={<AccountSettingsPage />} />
 						<Route path="app" element={<AppHomePage />} />
 						<Route path="app/project/:projectId" element={<AppProjectPage />} />
-						<Route path="app/project/:projectId/website-setup" element={<WebsiteCaptureSetupPage />} />
-						<Route path="app/project/:projectId/extension" element={<ExtensionSetupPage />} />
-						<Route path="app/product/new" element={<NewProductPage appMode />} />
-						<Route path="app/product/generating/:jobId" element={<PackageGeneratingPage appMode />} />
-						<Route path="app/product/:packageId" element={<PackageReviewPage appMode />} />
+						<Route path="app/project/:projectId/*" element={<ProjectRedirect />} />
+						<Route path="app/product/*" element={<Navigate to="/app" replace />} />
 
 						<Route path="share/:token" element={<ShareCanvasPage />} />
+						<Route path="demo/find-a-walk" element={<DemoFindAWalkPage />} />
 						<Route path="demo/journey-review" element={<DemoJourneyReviewPage />} />
 						<Route path="demo/share-canvas" element={<DemoShareCanvasPage />} />
-						<Route path="demo/flow-map" element={<FlowMapDemoPage />} />
+						<Route path="demo/flow-map" element={<Navigate to="/demo/journey-review" replace />} />
 						<Route path="demo/saas-onboarding" element={<DemoSaasOnboardingPage />} />
 						<Route path="demo/commerce-booking" element={<DemoCommerceBookingPage />} />
 						<Route path="demo/b2b-workspace" element={<DemoB2bWorkspacePage />} />

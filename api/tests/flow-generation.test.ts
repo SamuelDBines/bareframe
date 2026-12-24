@@ -1,3 +1,4 @@
+import { LIMITS } from '../src/plans/limits.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { serve } from '@hono/node-server';
 import type { Server } from 'node:http';
@@ -34,7 +35,6 @@ describe('describe → flow generation', () => {
 	const generate = (projectId: string, body: Record<string, unknown>) =>
 		api(`/projects/${projectId}/flow/generate`, { method: 'POST', body: JSON.stringify(body) });
 
-	const setTier = (tier: 'free' | 'pro') => pool.query(`UPDATE users SET plan_tier = $1`, [tier]);
 
 	beforeAll(async () => {
 		process.env.NODE_ENV = 'test';
@@ -59,7 +59,6 @@ describe('describe → flow generation', () => {
 
 	beforeEach(async () => {
 		await pool.query('DELETE FROM ai_generation_usage');
-		await setTier('free');
 		setFlowLlmForTests(null);
 	});
 
@@ -107,18 +106,18 @@ describe('describe → flow generation', () => {
 		expect(document.project.frames.every((f) => f.devicePresetId === 'mobile')).toBe(true);
 	});
 
-	it('limits the free plan to one flow generation a month', async () => {
+	it('stops at the monthly flow generation cap', async () => {
 		const project = await newProject();
 		const first = await generate(project.id, { baseVersion: project.version, description: DESCRIPTION });
 		expect(first.status).toBe(200);
 		const { version } = (await first.json()) as { version: number };
+		await pool.query(`UPDATE ai_generation_usage SET count = $1 WHERE kind = 'flow'`, [LIMITS.maxFlowGenerationsPerMonth]);
 		const second = await generate(project.id, { baseVersion: version, instruction: 'add a reminders screen' });
 		expect(second.status).toBe(429);
 		expect(await second.json()).toMatchObject({ error: 'flow_generation_limit' });
 	});
 
-	it('refines the current flow on Pro, keeping existing screens', async () => {
-		await setTier('pro');
+	it('refines the current flow, keeping existing screens', async () => {
 		const project = await newProject();
 		const first = (await (await generate(project.id, { baseVersion: project.version, description: DESCRIPTION })).json()) as {
 			version: number;
@@ -193,7 +192,7 @@ describe('describe → flow generation', () => {
 		expect(rows[0]?.count ?? 0).toBe(0);
 	});
 
-	it('keeps free-plan flows within the screen limit', async () => {
+	it('keeps every screen of a larger flow', async () => {
 		setFlowLlmForTests({
 			generateFlow: async () => ({
 				screens: Array.from({ length: 14 }, (_, i) => ({ id: `s${i}`, name: `Screen ${i}` })),
@@ -203,10 +202,9 @@ describe('describe → flow generation', () => {
 		const project = await newProject();
 		const res = await generate(project.id, { baseVersion: project.version, description: DESCRIPTION });
 		expect(res.status).toBe(200);
-		const body = (await res.json()) as { screens: number; connections: number; repairs: string[] };
-		expect(body.screens).toBe(10);
-		expect(body.connections).toBe(1);
-		expect(body.repairs.at(-1)).toMatch(/plan limit/);
+		const body = (await res.json()) as { screens: number; connections: number };
+		expect(body.screens).toBe(14);
+		expect(body.connections).toBe(2);
 	});
 
 	it('rejects bad requests and stale versions without using the allowance', async () => {

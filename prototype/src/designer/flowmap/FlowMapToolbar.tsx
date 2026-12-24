@@ -1,93 +1,43 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import { useEffect, useState } from 'react';
+import type { DesignDevice } from '@bareframe/designer-core';
 import { friendlyError } from '../../app/apiError';
-import { beginProCheckout } from '../../app/billingUi';
-import { createProjectShare } from '../../app/reviewApi';
+import { useAuth } from '../../auth/AuthContext';
 import { useAppCanvasChrome } from '../AppCanvasChrome';
+import { DeviceViewportSwitcher } from '../components/DeviceViewportSwitcher';
 import { useDesigner } from '../store';
-import { FigmaImportDialog } from './FigmaImportDialog';
-import {
-	IconAddScreen,
-	IconConnect,
-	IconFigma,
-	IconHelp,
-	IconNotes,
-	IconMore,
-	IconPlay,
-	IconShare,
-	IconSparkle,
-	IconTrash,
-	IconUpgrade,
-} from './FlowMapIcons';
+import { IconPlay, IconRedo, IconShare, IconUndo } from './FlowMapIcons';
+import { copyShareLink } from './shareLink';
 
-export type FlowWorkspaceMode = 'map' | 'edit' | 'prototype';
+export type WorkspaceView = 'design' | 'journey';
 
 type Props = {
-	mode: FlowWorkspaceMode;
-	onModeChange: (mode: FlowWorkspaceMode) => void;
-	connectMode: boolean;
-	onConnectModeChange: (on: boolean) => void;
+	view: WorkspaceView;
+	onViewChange: (view: WorkspaceView) => void;
+	device: DesignDevice;
+	onDeviceChange: (device: DesignDevice) => void;
+	onPlay: () => void;
 	readOnly?: boolean;
-	onStartTour?: () => void;
-	/** Opens the refine/regenerate dialog for an AI-mapped flow. */
-	onRefineFlow?: () => void;
-	onOpenTemplates?: () => void;
-	notesOpen?: boolean;
-	onNotesOpenChange?: (open: boolean) => void;
-	showNotes?: boolean;
+	/** Opens the AI check; absent when AI isn't connected. */
+	onCheck?: () => void;
+	checkOpen?: boolean;
 };
 
-export async function copyShareLink(projectId: string): Promise<string> {
-	const { publicUrl } = await createProjectShare(projectId);
-	try {
-		await navigator.clipboard.writeText(publicUrl);
-		return 'Share link copied';
-	} catch {
-		return `Share link: ${publicUrl}`;
-	}
-}
+const SAVE_TEXT = {
+	saved: 'Saved',
+	saving: 'Saving…',
+	failed: 'Not saved. We’ll try again with your next change.',
+	conflict: 'Changed in another tab. Reload to carry on.',
+	'load-failed': '',
+} as const;
 
-function ToolbarIconButton({
-	label,
-	className = 'btn-secondary',
-	children,
-	pressed,
-	...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; pressed?: boolean; className?: string }) {
-	return (
-		<button
-			type="button"
-			className={`btn btn-sm btn-icon ${className}`}
-			aria-label={label}
-			title={label}
-			aria-pressed={pressed}
-			{...rest}
-		>
-			{children}
-		</button>
-	);
-}
-
-export function FlowMapToolbar({
-	mode,
-	onModeChange,
-	connectMode,
-	onConnectModeChange,
-	readOnly,
-	onStartTour,
-	onRefineFlow,
-	onOpenTemplates,
-	notesOpen,
-	onNotesOpenChange,
-	showNotes,
-}: Props) {
+export function FlowMapToolbar({ view, onViewChange, device, onDeviceChange, onPlay, readOnly, onCheck, checkOpen }: Props) {
 	const { state, dispatch } = useDesigner();
 	const chrome = useAppCanvasChrome();
-	const [figmaOpen, setFigmaOpen] = useState(false);
-	const [moreOpen, setMoreOpen] = useState(false);
+	const { status } = useAuth();
+	const canShare = !readOnly && status === 'authenticated' && chrome.showShare && Boolean(chrome.projectId);
 	const [toast, setToast] = useState<string | null>(null);
-	const moreRef = useRef<HTMLDivElement>(null);
-	const moreMenuId = useId();
-	const screenCount = state.project.frames.filter((f) => !f.ghost).length;
+	const placed = state.project.frames.filter((f) => !f.ghost).length;
+	const save = state.ui.save;
 
 	useEffect(() => {
 		if (!toast) return;
@@ -95,24 +45,7 @@ export function FlowMapToolbar({
 		return () => window.clearTimeout(t);
 	}, [toast]);
 
-	useEffect(() => {
-		if (!moreOpen) return;
-		const close = (e: MouseEvent) => {
-			if (moreRef.current?.contains(e.target as Node)) return;
-			setMoreOpen(false);
-		};
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') setMoreOpen(false);
-		};
-		document.addEventListener('mousedown', close);
-		document.addEventListener('keydown', onKey);
-		return () => {
-			document.removeEventListener('mousedown', close);
-			document.removeEventListener('keydown', onKey);
-		};
-	}, [moreOpen]);
-
-	async function handleShare() {
+	async function share() {
 		if (!chrome.projectId) return;
 		try {
 			setToast(await copyShareLink(chrome.projectId));
@@ -121,184 +54,96 @@ export function FlowMapToolbar({
 		}
 	}
 
-	const showImport = !readOnly && Boolean(chrome.projectId);
-	const showUpgrade = !readOnly && chrome.showUpgrade;
-	const showDelete = mode === 'edit' && !readOnly && Boolean(state.ui.selectedFrameId);
-
 	return (
-		<>
-			<div className="flow-map-toolbar">
-				<div className="flow-map-toolbar__left">
-					<div className="flow-map-toolbar__title">
-						<strong>{state.project.name}</strong>
-						<span>
-							{screenCount} screen{screenCount === 1 ? '' : 's'}
+		<div className="flow-map-toolbar">
+			<div className="flow-map-toolbar__left">
+				<div className="flow-map-toolbar__title">
+					<strong>{state.project.name}</strong>
+					{!readOnly && save && SAVE_TEXT[save] ? (
+						<span role="status" data-testid="save-state" className={save === 'failed' || save === 'conflict' ? 'is-warning' : undefined}>
+							{SAVE_TEXT[save]}
 						</span>
-					</div>
-					{readOnly ? null : (
-						<div className="flow-seg" role="tablist" aria-label="Canvas mode">
-							{(['map', 'edit'] as const).map((m) => (
-								<button
-									key={m}
-									type="button"
-									role="tab"
-									aria-selected={mode === m}
-									data-testid={`flow-mode-${m}`}
-									onClick={() => onModeChange(m)}
-								>
-									{m === 'map' ? 'Map' : 'Edit'}
-								</button>
-							))}
-						</div>
-					)}
-					{mode === 'edit' && !readOnly ? (
-						<div className="flow-map-toolbar__tools">
-							<ToolbarIconButton
-								label="Add screen"
-								data-testid="flow-add-screen"
-								onClick={() => dispatch({ type: 'addFrame', presetId: 'iphone-15' })}
-							>
-								<IconAddScreen />
-							</ToolbarIconButton>
-							<ToolbarIconButton
-								label={connectMode ? 'Done connecting' : 'Connect screens'}
-								data-testid="flow-connect-screens"
-								pressed={connectMode}
-								className={connectMode ? 'btn-dark' : 'btn-secondary'}
-								onClick={() => onConnectModeChange(!connectMode)}
-							>
-								<IconConnect />
-							</ToolbarIconButton>
-						</div>
+					) : readOnly ? (
+						<span>
+							{placed} page{placed === 1 ? '' : 's'}
+						</span>
 					) : null}
 				</div>
-				<div className="flow-map-toolbar__actions">
-					{toast ? (
-						<span className="canvas-app-toast" role="status">
-							{toast}
-						</span>
-					) : null}
-					{onOpenTemplates ? (
-						<button type="button" className="btn btn-secondary btn-sm" data-testid="open-templates-gallery" onClick={onOpenTemplates}>
-							Templates
-						</button>
-					) : null}
-					{onRefineFlow ? (
+				{readOnly ? null : (
+					<div className="flow-seg" role="group" aria-label="View">
+						{(['design', 'journey'] as const).map((v) => (
+							<button
+								key={v}
+								type="button"
+								aria-pressed={view === v}
+								data-testid={`view-${v}`}
+								onClick={() => onViewChange(v)}
+							>
+								{v === 'design' ? 'Design' : 'Journey'}
+							</button>
+						))}
+					</div>
+				)}
+			</div>
+			<DeviceViewportSwitcher value={device} onChange={onDeviceChange} className="device-viewport-switch--canvas" />
+			<div className="flow-map-toolbar__actions">
+				{toast ? (
+					<span className="canvas-app-toast" role="status">
+						{toast}
+					</span>
+				) : null}
+				{readOnly ? null : (
+					<>
 						<button
 							type="button"
-							className="btn btn-secondary btn-sm flow-toolbar-refine"
-							data-testid="flow-refine-open"
-							onClick={(e) => {
-								// Safari doesn't focus buttons on click; the dialog returns focus to whatever had it.
-								e.currentTarget.focus();
-								onRefineFlow();
-							}}
+							className="btn btn-ghost btn-sm btn-icon"
+							aria-label="Undo"
+							title="Undo"
+							disabled={state.historyIndex <= 0}
+							onClick={() => dispatch({ type: 'undo' })}
 						>
-							<IconSparkle size={16} />
-							<span>Refine flow</span>
+							<IconUndo />
 						</button>
-					) : null}
-					{showNotes && onNotesOpenChange ? (
-						<ToolbarIconButton
-							label={notesOpen ? 'Close notes' : 'Open notes'}
-							data-testid="flow-notes-toggle"
-							pressed={notesOpen}
-							className={notesOpen ? 'btn-dark' : 'btn-secondary'}
-							onClick={() => onNotesOpenChange(!notesOpen)}
+						<button
+							type="button"
+							className="btn btn-ghost btn-sm btn-icon"
+							aria-label="Redo"
+							title="Redo"
+							disabled={state.historyIndex >= state.history.length - 1}
+							onClick={() => dispatch({ type: 'redo' })}
 						>
-							<IconNotes />
-						</ToolbarIconButton>
-					) : null}
-					{onStartTour ? (
-						<ToolbarIconButton label="Take a tour" data-testid="flow-tour-help" onClick={onStartTour}>
-							<IconHelp />
-						</ToolbarIconButton>
-					) : null}
-					<div className="flow-toolbar-menu" ref={moreRef}>
-						<ToolbarIconButton
-							label="More actions"
-							data-testid="flow-more-menu"
-							aria-expanded={moreOpen}
-							aria-haspopup="menu"
-							aria-controls={moreMenuId}
-							onClick={() => setMoreOpen((o) => !o)}
-						>
-							<IconMore />
-						</ToolbarIconButton>
-						{moreOpen ? (
-							<div className="flow-toolbar-menu__panel" role="menu" id={moreMenuId}>
-								{showDelete ? (
-									<button
-										type="button"
-										role="menuitem"
-										className="flow-toolbar-menu__item flow-toolbar-menu__item--danger"
-										onClick={() => {
-											const id = state.ui.selectedFrameId;
-											if (id) dispatch({ type: 'deleteFrame', frameId: id });
-											setMoreOpen(false);
-										}}
-									>
-										<IconTrash size={16} /> Delete selected screen
-									</button>
-								) : null}
-								{showUpgrade ? (
-									<button
-										type="button"
-										role="menuitem"
-										className="flow-toolbar-menu__item"
-										onClick={() => {
-											setMoreOpen(false);
-											void beginProCheckout()
-												.then((msg) => {
-													if (msg) setToast(msg);
-												})
-												.catch((e) => setToast(friendlyError(e, 'Checkout isn’t available right now.')));
-										}}
-									>
-										<IconUpgrade size={16} /> Upgrade
-									</button>
-								) : null}
-								{showImport ? (
-									<button
-										type="button"
-										role="menuitem"
-										className="flow-toolbar-menu__item"
-										data-testid="figma-import-open"
-										onClick={() => {
-											setFigmaOpen(true);
-											setMoreOpen(false);
-										}}
-									>
-										<IconFigma size={16} /> Import Figma
-									</button>
-								) : null}
-								{!showDelete && !showUpgrade && !showImport ? (
-									<p className="flow-toolbar-menu__empty">No extra actions</p>
-								) : null}
-							</div>
-						) : null}
-					</div>
-					{!readOnly && chrome.showShare && chrome.projectId ? (
-						<ToolbarIconButton label="Share project" onClick={() => void handleShare()}>
-							<IconShare />
-						</ToolbarIconButton>
-					) : null}
+							<IconRedo />
+						</button>
+					</>
+				)}
+				{onCheck ? (
+					<button type="button" className="btn btn-secondary btn-sm" aria-pressed={checkOpen} data-testid="open-check" onClick={onCheck}>
+						AI check
+					</button>
+				) : null}
+				{canShare ? (
 					<button
 						type="button"
-						className="btn btn-primary btn-sm flow-toolbar-prototype"
-						data-testid="flow-mode-prototype"
-						title="Open prototype"
-						onClick={() => onModeChange('prototype')}
-						disabled={screenCount === 0}
+						className="btn btn-secondary btn-sm btn-icon"
+						aria-label="Share project"
+						title="Copy a share link"
+						onClick={() => void share()}
 					>
-						<IconPlay size={16} />
-						<span>Prototype</span>
+						<IconShare />
 					</button>
-				</div>
+				) : null}
+				<button
+					type="button"
+					className="btn btn-primary btn-sm flow-toolbar-prototype"
+					data-testid="flow-mode-prototype"
+					title={placed ? 'Click through the journey' : 'Add a page to the journey first'}
+					onClick={onPlay}
+					disabled={placed === 0}
+				>
+					<IconPlay size={16} />
+					<span>Prototype</span>
+				</button>
 			</div>
-			{figmaOpen && chrome.projectId ? (
-				<FigmaImportDialog projectId={chrome.projectId} onClose={() => setFigmaOpen(false)} />
-			) : null}
-		</>
+		</div>
 	);
 }

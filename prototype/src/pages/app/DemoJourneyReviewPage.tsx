@@ -1,15 +1,36 @@
 import { DesignerWorkspace } from '../../designer/DesignerWorkspace';
 import { demoReviewProjectId } from '../../designer/demoReviewProject';
+import { TRAILHEAD } from '../../designer/demoProjects/trailhead';
 import { ExampleShell } from '../designer/DemoFlowMapExamplePage';
 import { AppReviewPanel } from './AppReviewPanel';
+
+/** The homepage's journey, opened up: look around, click through it, read the check. */
+export function DemoFindAWalkPage() {
+  return (
+    <ExampleShell
+      kicker="Example journey"
+      title="Find a walk"
+      lead="Six pages from search to booking. The notes beside them show where people would give up. Press Prototype to click through."
+    >
+      <DesignerWorkspace
+        readOnly
+        compactChrome
+        embedded
+        initialDocument={TRAILHEAD.document}
+        review={{ demo: true, demoIssues: TRAILHEAD.findings }}
+        aside={<AppReviewPanel />}
+      />
+    </ExampleShell>
+  );
+}
 
 /** Example project with sample review findings, linked from the homepage and Examples. */
 export function DemoJourneyReviewPage() {
   return (
     <ExampleShell
-      kicker="Example flow map + AI review"
+      kicker="Example journey + AI check"
       title="Social queue sign-in"
-      lead="Three screens from landing to queue, with AI findings pinned to the map. Try “Apply fix”, then open the prototype."
+      lead="Three pages from landing to queue, with the AI check’s notes beside them. Open the prototype to click through."
     >
       <DesignerWorkspace
         projectId={demoReviewProjectId}
@@ -27,7 +48,7 @@ export function DemoShareCanvasPage() {
     <ExampleShell
       kicker="Example share link"
       title="Shared prototype link"
-      lead="What a stakeholder sees when you send a share link: the read-only map and the click-through prototype."
+      lead="What a stakeholder sees when you send a share link: the read-only journey and the click-through prototype."
     >
       <div className="app-share-layout">
         <DesignerWorkspace demoReview readOnly embedded review={{ demo: true }} />

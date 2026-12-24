@@ -13,6 +13,7 @@
     "render-worker": "tsx src/render/worker.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@bareframe/design-handoff": "file:../packages/design-handoff",
     "@bareframe/designer-core": "file:../packages/designer-core",
     "@bareframe/flow-map-engine": "file:../packages/flow-map-engine",

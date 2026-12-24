@@ -1,20 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { friendlyError } from '../../app/apiError';
-import type { ThemeId } from '../../theme/themes';
 import { useAppCanvasChrome } from '../AppCanvasChrome';
 import { DeviceViewportSwitcher } from '../components/DeviceViewportSwitcher';
-import { FramePreview } from '../components/FramePreview';
+import { PageView } from '../pages/PageView';
 import {
 	PROTOTYPE_DEVICE_CHROME,
 	type PrototypeViewportKind,
-	prototypeDeviceMetrics,
+	PROTOTYPE_VIEWPORT_PRESETS,
 	prototypeStageScale,
 	prototypeViewportKindForFrame,
 } from '../prototypeDeviceViewport';
 import { useDesigner } from '../store';
 import type { Connector, Frame } from '../types';
-import { copyShareLink } from './FlowMapToolbar';
+import { copyShareLink } from './shareLink';
 import type { DesignSpec } from '@bareframe/designer-core';
 import { resolveMapPreviewPage } from './resolveMapPreviewPage';
 import { viewportToDesignDevice } from './designViewport';
@@ -66,7 +65,7 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 
 	const frame = frames.find((f) => f.id === currentId) ?? start;
 	const page = frame ? project.pages.find((p) => p.id === frame.pageId) : null;
-	const themeId = (frame?.themeId ?? project.defaultThemeId) as ThemeId;
+	const themeId = frame?.themeId ?? project.defaultThemeId;
 	const outgoing = frame ? project.connectors.filter((c) => c.fromFrameId === frame.id && frames.some((f) => f.id === c.toFrameId)) : [];
 	const nameOf = (id: string) => frames.find((f) => f.id === id)?.name ?? 'Next';
 	const nodeLinkTargets = useMemo(() => {
@@ -76,10 +75,15 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 		}
 		return m;
 	}, [outgoing]);
-	const protoHotspotNodeIds = useMemo(() => [...nodeLinkTargets.keys()], [nodeLinkTargets]);
 
-	const metrics = frame && page ? prototypeDeviceMetrics(viewportKind, frame, page) : null;
 	const chromeStyle = PROTOTYPE_DEVICE_CHROME[viewportKind];
+	const screen = PROTOTYPE_VIEWPORT_PRESETS[viewportKind];
+	const outerW = screen.width + chromeStyle.padding * 2;
+	const outerH = screen.height + chromeStyle.padding * 2;
+	const screenRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		screenRef.current?.scrollTo({ top: 0 });
+	}, [currentId, viewportKind]);
 
 	useEffect(() => {
 		if (controlledViewport != null || !frame) return;
@@ -127,7 +131,6 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 	}, []);
 
 	useEffect(() => {
-		if (!metrics) return;
 		const stage = stageRef.current;
 		if (!stage) return;
 		const fit = () => {
@@ -141,8 +144,8 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 			// left an oversized layout box that stole clicks below the mock).
 			const stageHForDevice = Math.max(120, stageRect.height - flowH - flowGap);
 			const nextScale = prototypeStageScale(
-				metrics.outerW,
-				metrics.outerH,
+				outerW,
+				outerH,
 				stageRect.width,
 				stageHForDevice,
 				marginX,
@@ -160,10 +163,13 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 			ro.disconnect();
 			window.removeEventListener('resize', fit);
 		};
-	}, [metrics?.outerW, metrics?.outerH, outgoing.length]);
+	}, [outerW, outerH, outgoing.length]);
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
+			// Typing in the page itself is just typing.
+			const inField = (e.target as HTMLElement | null)?.closest('input, textarea, [role="combobox"], [role="listbox"], [role="slider"], [role="tablist"], [role="radiogroup"], [role="spinbutton"]');
+			if (inField && e.key !== 'Escape') return;
 			if (e.key === 'Escape') onExit();
 			else if (e.key === 'Backspace' || e.key === 'ArrowLeft') back();
 			else if (/^[1-9]$/.test(e.key)) {
@@ -183,8 +189,8 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 	}, [toast]);
 
 	const step = history.length + 1;
-	const scaledDeviceW = metrics ? metrics.outerW * stageScale : 0;
-	const scaledDeviceH = metrics ? metrics.outerH * stageScale : 0;
+	const scaledDeviceW = outerW * stageScale;
+	const scaledDeviceH = outerH * stageScale;
 
 	return createPortal(
 		<div className="proto" role="dialog" aria-modal="true" aria-label="Prototype preview" data-testid="prototype-player">
@@ -233,7 +239,7 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 			</header>
 
 			<div className="proto__stage" ref={stageRef}>
-				{frame && page && metrics ? (
+				{frame && page ? (
 					<div
 						className="proto__stage-slot"
 						style={{
@@ -255,8 +261,8 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 						<div
 							className={`proto__device proto__device--${viewportKind}`}
 							style={{
-								width: metrics.outerW,
-								height: metrics.outerH,
+								width: outerW,
+								height: outerH,
 								padding: chromeStyle.padding,
 								borderRadius: chromeStyle.radius,
 								transform: `scale(${stageScale})`,
@@ -265,47 +271,27 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 						>
 							<div
 								className="proto__screen"
-								style={{
-									width: metrics.shellW,
-									height: metrics.shellH,
-									borderRadius: chromeStyle.screenRadius,
-								}}
+								ref={screenRef}
+								tabIndex={0}
+								role="region"
+								aria-label={frame.name}
+								data-testid="proto-screen"
+								style={{ width: screen.width, height: screen.height, borderRadius: chromeStyle.screenRadius }}
 							>
-								<div
-									className="proto__screen-fit"
-									style={{
-										width: metrics.drawnW,
-										height: metrics.drawnH,
+								<PageView
+									key={frame.id}
+									page={previewPage ?? page}
+									width={screen.width}
+									minHeight={screen.height}
+									themeId={themeId}
+									customTokens={project.customTokenOverrides}
+									projectId={chrome.projectId}
+									links={nodeLinkTargets}
+									onFollow={(nodeId) => {
+										const to = nodeLinkTargets.get(nodeId);
+										if (to) go(to);
 									}}
-									data-testid="proto-screen-fit"
-									data-content-w={metrics.contentW}
-									data-content-h={metrics.contentH}
-									data-drawn-w={Math.round(metrics.drawnW * 100) / 100}
-									data-drawn-h={Math.round(metrics.drawnH * 100) / 100}
-								>
-									<div
-										className="proto__screen-scale"
-										style={{
-											width: metrics.contentW,
-											height: metrics.contentH,
-											transform: `scale(${metrics.contentScale})`,
-										}}
-									>
-										<FramePreview
-											frame={frame}
-											page={previewPage ?? page}
-											themeId={themeId}
-											customTokens={project.customTokenOverrides}
-											selectedNodeId={null}
-											protoHotspotNodeIds={protoHotspotNodeIds}
-											onSelectNode={(nodeId) => {
-												const to = nodeLinkTargets.get(nodeId);
-												if (to) go(to);
-											}}
-											lockDocumentHeight
-										/>
-									</div>
-								</div>
+								/>
 							</div>
 						</div>
 						</div>
@@ -336,7 +322,7 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 					</div>
 					</div>
 				) : (
-					<p className="proto__empty">Add screens to the map to preview the flow.</p>
+					<p className="proto__empty">Add pages to the journey to click through it.</p>
 				)}
 			</div>
 			<p className="proto__hint" aria-hidden>

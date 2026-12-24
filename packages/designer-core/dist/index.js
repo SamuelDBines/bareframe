@@ -64,472 +64,47 @@ function layoutFramesInFlowRow(frames, startX = CANVAS_ORIGIN, startY = CANVAS_O
 }
 
 // src/commands.ts
-import { z } from "zod";
-var layoutPatchSchema = z.object({
-  mode: z.enum(["free", "stack", "row", "column", "grid"]).optional(),
-  gap: z.number().optional(),
-  padding: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
-  align: z.enum(["start", "center", "end", "stretch"]).optional(),
-  justify: z.enum(["start", "center", "end", "space-between"]).optional(),
-  widthMode: z.enum(["fixed", "fill", "hug", "percent"]).optional(),
-  heightMode: z.enum(["fixed", "fill", "hug", "percent"]).optional(),
-  width: z.number().optional(),
-  height: z.number().optional(),
-  minWidth: z.number().optional(),
-  maxWidth: z.number().optional()
-}).strict();
-var projectCommandSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("add_frame"),
-    pageId: z.string().optional(),
-    presetId: z.string().optional(),
-    name: z.string().optional(),
-    x: z.number().optional(),
-    y: z.number().optional(),
-    themeId: z.string().nullable().optional()
-  }),
-  z.object({
-    type: z.literal("add_screen"),
-    pageId: z.string().optional(),
-    name: z.string(),
-    routePath: z.string().optional(),
-    presetId: z.string().optional()
-  }),
-  z.object({
-    type: z.literal("create_canvas"),
-    name: z.string(),
-    routePath: z.string().optional(),
-    presetId: z.string().optional()
-  }),
-  z.object({
-    type: z.literal("add_component"),
-    pageId: z.string(),
-    parentNodeId: z.string(),
-    slug: z.string(),
-    variantKey: z.string().optional(),
-    props: z.record(z.unknown()).optional(),
-    index: z.number().int().nonnegative().optional()
-  }),
-  z.object({
-    type: z.literal("add_image_node"),
-    pageId: z.string(),
-    parentNodeId: z.string(),
-    assetId: z.string(),
-    name: z.string().optional(),
-    alt: z.string().optional()
-  }),
-  z.object({
-    type: z.literal("add_connector"),
-    fromFrameId: z.string(),
-    toFrameId: z.string(),
-    label: z.string().optional(),
-    trigger: z.string().optional(),
-    fromNodeId: z.string().optional()
-  }),
-  z.object({
-    type: z.literal("update_connector"),
-    connectorId: z.string(),
-    label: z.string().optional(),
-    trigger: z.string().optional(),
-    fromNodeId: z.string().nullable().optional()
-  }),
-  z.object({
-    type: z.literal("add_annotation"),
-    frameId: z.string(),
-    kind: z.enum(["callout", "arrow", "box", "note"]),
-    target: z.union([
-      z.object({ kind: z.literal("node"), nodeId: z.string() }),
-      z.object({ kind: z.literal("rect"), x: z.number(), y: z.number(), w: z.number(), h: z.number() })
-    ]),
-    text: z.string(),
-    index: z.number().int().optional()
-  }),
-  z.object({
-    type: z.literal("update_node"),
-    pageId: z.string(),
-    nodeId: z.string(),
-    layout: layoutPatchSchema.optional(),
-    content: z.object({ text: z.string().optional() }).optional(),
-    variantKey: z.string().optional(),
-    props: z.record(z.unknown()).optional(),
-    name: z.string().optional()
-  }),
-  z.object({
-    type: z.literal("delete_node"),
-    pageId: z.string(),
-    nodeId: z.string()
-  })
-]);
-var CommandError = class extends Error {
-  constructor(message, code) {
-    super(message);
-    this.code = code;
-    this.name = "CommandError";
+import { z as z3 } from "zod";
+
+// src/journey.ts
+import { z as z2 } from "zod";
+
+// src/connectorLinks.ts
+function normalizeLabel(value) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+function buttonLabel(node) {
+  if (node.type !== "instance" || node.instance?.definitionId !== "button") return null;
+  const label = String(node.instance.props?.children ?? "").trim();
+  return label || null;
+}
+function listPageButtons(page) {
+  const out = [];
+  for (const node of Object.values(page.nodes)) {
+    const label = buttonLabel(node);
+    if (label) out.push({ nodeId: node.id, label });
   }
-};
-function parseProjectCommand(input) {
-  return projectCommandSchema.parse(input);
+  return out;
 }
-function createEmptyProjectDocument(id, name, themeId = "light", ctx) {
-  const pageId = ctx.newId("page");
-  const rootId = ctx.newId("node");
-  const baseLayout2 = {
-    mode: "stack",
-    gap: 16,
-    padding: [0, 0, 0, 0],
-    align: "stretch",
-    justify: "start",
-    widthMode: "fill",
-    heightMode: "hug"
-  };
-  return {
-    schemaVersion: 1,
-    project: {
-      id,
-      name,
-      defaultThemeId: themeId,
-      pages: [
-        {
-          id: pageId,
-          name: "Home",
-          routePath: "/",
-          rootNodeId: rootId,
-          nodes: {
-            [rootId]: {
-              id: rootId,
-              name: "Page root",
-              type: "stack",
-              parentId: null,
-              children: [],
-              layout: baseLayout2
-            }
-          }
-        }
-      ],
-      frames: [],
-      trials: [],
-      customTokenOverrides: {},
-      canvas: { x: 0, y: 0, zoom: 1 },
-      connectors: [],
-      annotations: []
-    }
-  };
-}
-function cloneDocument(doc) {
-  return JSON.parse(JSON.stringify(doc));
-}
-function findPage(project, pageId) {
-  const page = project.pages.find((p) => p.id === pageId);
-  if (!page) throw new CommandError(`Unknown page: ${pageId}`, "page_not_found");
-  return page;
-}
-function removeNodeTree(page, nodeId) {
-  const node = page.nodes[nodeId];
-  if (!node) return;
-  for (const childId of [...node.children]) {
-    removeNodeTree(page, childId);
-  }
-  if (node.parentId) {
-    const parent = page.nodes[node.parentId];
-    if (parent) parent.children = parent.children.filter((id) => id !== nodeId);
-  }
-  delete page.nodes[nodeId];
-}
-function applyProjectCommand(document, command, ctx) {
-  const parsed = projectCommandSchema.parse(command);
-  const doc = cloneDocument(document);
-  const project = doc.project;
-  const effects = {};
-  switch (parsed.type) {
-    case "create_canvas": {
-      const pageId = ctx.newId("page");
-      const rootId = ctx.newId("node");
-      const page = {
-        id: pageId,
-        name: parsed.name,
-        routePath: parsed.routePath ?? `/${pageId.slice(-6)}`,
-        rootNodeId: rootId,
-        nodes: {
-          [rootId]: {
-            id: rootId,
-            name: "Page root",
-            type: "stack",
-            parentId: null,
-            children: [],
-            layout: {
-              mode: "stack",
-              gap: 16,
-              padding: [0, 0, 0, 0],
-              align: "stretch",
-              justify: "start",
-              widthMode: "fill",
-              heightMode: "hug"
-            }
-          }
-        }
-      };
-      project.pages.push(page);
-      effects.pageId = pageId;
-      effects.rootNodeId = rootId;
-      const frameResult = applyProjectCommand(
-        doc,
-        {
-          type: "add_frame",
-          pageId,
-          presetId: parsed.presetId ?? "iphone-15",
-          name: parsed.name
-        },
-        ctx
-      );
-      return { document: frameResult.document, effects: { ...effects, ...frameResult.effects } };
-    }
-    case "add_screen": {
-      const pageId = parsed.pageId ?? project.pages[0]?.id;
-      if (!pageId) throw new CommandError("Project has no pages", "no_pages");
-      const page = findPage(project, pageId);
-      page.name = parsed.name;
-      if (parsed.routePath) page.routePath = parsed.routePath;
-      return applyProjectCommand(
-        doc,
-        {
-          type: "add_frame",
-          pageId,
-          presetId: parsed.presetId ?? "iphone-15",
-          name: parsed.name
-        },
-        ctx
-      );
-    }
-    case "add_frame": {
-      const pageId = parsed.pageId ?? project.pages[0]?.id;
-      if (!pageId) throw new CommandError("Project has no pages", "no_pages");
-      findPage(project, pageId);
-      const preset = getDevicePreset(parsed.presetId ?? "iphone-15");
-      if (!preset) throw new CommandError(`Unknown device preset: ${parsed.presetId}`, "invalid_preset");
-      const dim = deviceDimensions(preset);
-      const place = parsed.x != null && parsed.y != null ? { x: parsed.x, y: parsed.y } : autoPlaceFrame(project.frames, dim.width, dim.height);
-      const frameId = ctx.newId("frame");
-      project.frames.push({
-        id: frameId,
-        name: parsed.name ?? "New frame",
-        pageId,
-        x: place.x,
-        y: place.y,
-        width: dim.width,
-        height: dim.height,
-        devicePresetId: preset.id,
-        heightMode: "fixed",
-        themeId: parsed.themeId ?? void 0
-      });
-      effects.frameId = frameId;
-      return { document: doc, effects };
-    }
-    case "add_component": {
-      const page = findPage(project, parsed.pageId);
-      if (!ctx.isValidComponentSlug(parsed.slug)) {
-        throw new CommandError(`Unknown component slug: ${parsed.slug}`, "invalid_component");
-      }
-      const parent = page.nodes[parsed.parentNodeId];
-      if (!parent) throw new CommandError(`Unknown parent node: ${parsed.parentNodeId}`, "node_not_found");
-      const id = ctx.newId("node");
-      const node = {
-        id,
-        name: parsed.slug,
-        type: "instance",
-        parentId: parsed.parentNodeId,
-        children: [],
-        instance: {
-          definitionId: parsed.slug,
-          variantKey: parsed.variantKey ?? "primary",
-          props: parsed.props ?? { children: "Label" }
-        },
-        layout: {
-          mode: "stack",
-          gap: 0,
-          padding: [0, 0, 0, 0],
-          align: "start",
-          justify: "start",
-          widthMode: "hug",
-          heightMode: "hug"
-        }
-      };
-      page.nodes[id] = node;
-      const index = parsed.index ?? parent.children.length;
-      parent.children.splice(index, 0, id);
-      effects.nodeId = id;
-      return { document: doc, effects };
-    }
-    case "add_image_node": {
-      const page = findPage(project, parsed.pageId);
-      const parent = page.nodes[parsed.parentNodeId];
-      if (!parent) throw new CommandError(`Unknown parent node: ${parsed.parentNodeId}`, "node_not_found");
-      const id = ctx.newId("node");
-      page.nodes[id] = {
-        id,
-        name: parsed.name ?? "Image",
-        type: "image",
-        parentId: parsed.parentNodeId,
-        children: [],
-        image: { assetId: parsed.assetId, alt: parsed.alt },
-        layout: {
-          mode: "stack",
-          gap: 0,
-          padding: [0, 0, 0, 0],
-          align: "start",
-          justify: "start",
-          widthMode: "fill",
-          heightMode: "hug"
-        }
-      };
-      parent.children.push(id);
-      effects.nodeId = id;
-      return { document: doc, effects };
-    }
-    case "add_connector": {
-      if (parsed.fromFrameId === parsed.toFrameId) {
-        throw new CommandError("Connector endpoints must differ", "invalid_connector");
-      }
-      const from = project.frames.find((f) => f.id === parsed.fromFrameId);
-      const to = project.frames.find((f) => f.id === parsed.toFrameId);
-      if (!from || !to) throw new CommandError("Unknown frame endpoint", "frame_not_found");
-      const id = ctx.newId("conn");
-      project.connectors.push({
-        id,
-        fromFrameId: parsed.fromFrameId,
-        toFrameId: parsed.toFrameId,
-        label: parsed.label,
-        trigger: parsed.trigger,
-        fromNodeId: parsed.fromNodeId
-      });
-      effects.connectorId = id;
-      return { document: doc, effects };
-    }
-    case "update_connector": {
-      const conn = project.connectors.find((c) => c.id === parsed.connectorId);
-      if (!conn) throw new CommandError("Unknown connector", "connector_not_found");
-      if (parsed.label !== void 0) conn.label = parsed.label;
-      if (parsed.trigger !== void 0) conn.trigger = parsed.trigger;
-      if (parsed.fromNodeId !== void 0) {
-        conn.fromNodeId = parsed.fromNodeId ?? void 0;
-      }
-      return { document: doc, effects };
-    }
-    case "add_annotation": {
-      const frame = project.frames.find((f) => f.id === parsed.frameId);
-      if (!frame) throw new CommandError(`Unknown frame: ${parsed.frameId}`, "frame_not_found");
-      const id = ctx.newId("anno");
-      project.annotations.push({
-        id,
-        frameId: parsed.frameId,
-        kind: parsed.kind,
-        target: parsed.target,
-        text: parsed.text,
-        index: parsed.index
-      });
-      effects.annotationId = id;
-      return { document: doc, effects };
-    }
-    case "update_node": {
-      const page = findPage(project, parsed.pageId);
-      const node = page.nodes[parsed.nodeId];
-      if (!node) throw new CommandError(`Unknown node: ${parsed.nodeId}`, "node_not_found");
-      if (parsed.name) node.name = parsed.name;
-      if (parsed.layout) node.layout = { ...node.layout, ...parsed.layout };
-      if (parsed.content?.text != null) {
-        node.content = { ...node.content, text: parsed.content.text };
-      }
-      if (parsed.variantKey && node.instance) node.instance.variantKey = parsed.variantKey;
-      if (parsed.props && node.instance) {
-        node.instance.props = { ...node.instance.props, ...parsed.props };
-      }
-      effects.nodeId = node.id;
-      return { document: doc, effects };
-    }
-    case "delete_node": {
-      const page = findPage(project, parsed.pageId);
-      if (page.rootNodeId === parsed.nodeId) {
-        throw new CommandError("Cannot delete page root node", "root_protected");
-      }
-      if (!page.nodes[parsed.nodeId]) {
-        throw new CommandError(`Unknown node: ${parsed.nodeId}`, "node_not_found");
-      }
-      removeNodeTree(page, parsed.nodeId);
-      effects.nodeId = parsed.nodeId;
-      return { document: doc, effects };
-    }
-    default:
-      throw new CommandError("Unsupported command", "unsupported");
-  }
-}
-function applyImportScreenshots(document, shots, links, ctx, opts) {
-  let doc = document;
-  const frameByRoute = /* @__PURE__ */ new Map();
-  for (const shot of shots) {
-    const pageId = opts?.pageId ?? doc.project.pages[0]?.id;
-    if (!pageId) throw new CommandError("Project has no pages", "no_pages");
-    const page = findPage(doc.project, pageId);
-    const frameRes = applyProjectCommand(
-      doc,
-      {
-        type: "add_frame",
-        pageId,
-        name: shot.title ?? shot.url ?? "Screen",
-        presetId: "mobile"
-      },
-      ctx
-    );
-    doc = frameRes.document;
-    const frameId = frameRes.effects.frameId;
-    frameByRoute.set(shot.routePath, frameId);
-    if (shot.assetId) {
-      const imageRes = applyProjectCommand(
-        doc,
-        {
-          type: "add_image_node",
-          pageId,
-          parentNodeId: page.rootNodeId,
-          assetId: shot.assetId,
-          name: shot.title ?? "Screenshot"
-        },
-        ctx
-      );
-      doc = imageRes.document;
-    }
-    if (shot.error) {
-      const ann = applyProjectCommand(
-        doc,
-        {
-          type: "add_annotation",
-          frameId,
-          kind: "note",
-          target: { kind: "rect", x: 16, y: 48, w: 300, h: 72 },
-          text: shot.error
-        },
-        ctx
-      );
-      doc = ann.document;
+function attachConnectorButtonNodes(document, pageId, frameId) {
+  const notes = [];
+  const page = document.project.pages.find((p) => p.id === pageId);
+  if (!page) return notes;
+  const buttons = listPageButtons(page);
+  if (!buttons.length) return notes;
+  const connectors = document.project.connectors.filter(
+    (c) => c.fromFrameId === frameId && c.fromFrameId !== c.toFrameId
+  );
+  for (const conn of connectors) {
+    const target = normalizeLabel(conn.label ?? conn.trigger ?? "next");
+    if (!target) continue;
+    const match = buttons.find((b) => normalizeLabel(b.label) === target) ?? buttons.find((b) => target.includes(normalizeLabel(b.label)) || normalizeLabel(b.label).includes(target));
+    if (match) {
+      conn.fromNodeId = match.nodeId;
+      notes.push(`Linked button "${match.label}" to ${conn.label ?? "next screen"}`);
     }
   }
-  const newFrames = shots.map((s) => frameByRoute.get(s.routePath)).filter(Boolean).map((id) => doc.project.frames.find((f) => f.id === id));
-  layoutFramesInFlowRow(newFrames);
-  for (const link of links) {
-    const from = frameByRoute.get(link.fromRoutePath);
-    const to = frameByRoute.get(link.toRoutePath);
-    if (!from || !to) continue;
-    const res = applyProjectCommand(
-      doc,
-      {
-        type: "add_connector",
-        fromFrameId: from,
-        toFrameId: to,
-        label: link.label,
-        trigger: link.trigger
-      },
-      ctx
-    );
-    doc = res.document;
-  }
-  return { document: doc, effects: { frameIds: [...frameByRoute.values()] } };
+  return notes;
 }
 
 // src/flowLayout.ts
@@ -619,6 +194,759 @@ function layeredFlowLayout(frameIds, edges, startX = FLOW_ORIGIN_X, startY = FLO
   return positions;
 }
 
+// src/pageBlocks.ts
+import { z } from "zod";
+var PAGE_COMPONENTS = {
+  button: { name: "Button", hugs: true, props: "children (label), variant: primary | secondary | ghost | destructive" },
+  field: { name: "Field", props: "label, hint, error, type: text | email | password (a labelled text box)" },
+  input: { name: "Input", props: "placeholder, type: text | email | password | search" },
+  textarea: { name: "Textarea", props: "placeholder, rows" },
+  select: { name: "Select", props: "options: string[]" },
+  combobox: { name: "Combobox", props: "label, placeholder, options: string[]" },
+  multiselect: { name: "MultiSelect", props: "label, placeholder, options: string[]" },
+  "radio-group": { name: "RadioGroup", props: "options: string[]" },
+  checkbox: { name: "Checkbox", hugs: true, props: "label, checked" },
+  switch: { name: "Switch", hugs: true, props: "label, checked" },
+  slider: { name: "Slider", props: "label, value: 0-100" },
+  datepicker: { name: "DatePicker", props: "label" },
+  calendar: { name: "Calendar", hugs: true, props: "(none)" },
+  card: { name: "Card", props: "title, children (text), footer (text), variant: outlined | elevated" },
+  alert: { name: "Alert", props: "title, children (text), variant: info | success | warning | error" },
+  badge: { name: "Badge", hugs: true, props: "children (text), variant: default | success | warning | error | outline" },
+  avatar: { name: "Avatar", hugs: true, props: "name, size: sm | md | lg" },
+  "stat-card": { name: "StatCard", props: "label, value, delta, trend: up | down" },
+  "empty-state": { name: "EmptyState", props: "title, description" },
+  progress: { name: "Progress", props: "label, value: 0-100" },
+  tabs: { name: "Tabs", props: "items: { label, content }[]" },
+  accordion: { name: "Accordion", props: "items: { title, content }[]" },
+  breadcrumbs: { name: "Breadcrumbs", props: "section, current" },
+  pagination: { name: "Pagination", hugs: true, props: "page, total" },
+  table: { name: "Table", props: "caption, striped (shows sample rows)" },
+  "dropdown-menu": { name: "DropdownMenu", hugs: true, props: "label" },
+  spinner: { name: "Spinner", hugs: true, props: "(none)" },
+  skeleton: { name: "Skeleton", props: "(none)" }
+};
+var layoutSchema = z.object({
+  mode: z.enum(["stack", "row", "column"]),
+  gap: z.number().min(0).max(200),
+  padding: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  align: z.enum(["start", "center", "end", "stretch"]),
+  justify: z.enum(["start", "center", "end", "space-between"]),
+  widthMode: z.enum(["fill", "hug"]),
+  maxWidth: z.number().positive()
+}).partial().strict();
+var blockSchema = z.lazy(
+  () => z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("text"), tag: z.enum(["h1", "h2", "h3", "p"]), text: z.string().max(2e3) }).strict(),
+    z.object({
+      kind: z.literal("component"),
+      slug: z.string().refine((s) => Object.hasOwn(PAGE_COMPONENTS, s), (s) => ({
+        message: `Unknown component "${s}". Use one of: ${Object.keys(PAGE_COMPONENTS).join(", ")}`
+      })),
+      props: z.record(z.unknown()).optional(),
+      layout: layoutSchema.optional()
+    }).strict(),
+    z.object({ kind: z.literal("image"), assetId: z.string(), alt: z.string().optional() }).strict(),
+    ...["row", "stack", "section"].map(
+      (kind) => z.object({
+        kind: z.literal(kind),
+        name: z.string().max(80).optional(),
+        children: z.array(blockSchema).max(60),
+        layout: layoutSchema.optional(),
+        stackOnPhone: z.boolean().optional()
+      }).strict()
+    )
+  ])
+);
+var BASE_LAYOUT = {
+  mode: "stack",
+  gap: 0,
+  padding: [0, 0, 0, 0],
+  align: "stretch",
+  justify: "start",
+  widthMode: "fill",
+  heightMode: "hug"
+};
+var PAGE_PADDING = [24, 24, 48, 24];
+function defaultLayout(kind, slug) {
+  if (kind === "component") return { ...BASE_LAYOUT, widthMode: PAGE_COMPONENTS[slug]?.hugs ? "hug" : "fill" };
+  if (kind === "text" || kind === "image") return { ...BASE_LAYOUT };
+  const row2 = kind === "row";
+  return {
+    ...BASE_LAYOUT,
+    mode: row2 ? "row" : "stack",
+    gap: 16,
+    align: row2 ? "center" : "stretch",
+    padding: kind === "section" ? [16, 16, 16, 16] : [0, 0, 0, 0]
+  };
+}
+function toOptions(labels) {
+  const seen = /* @__PURE__ */ new Set();
+  return labels.map((label, i) => {
+    let value = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `item-${i + 1}`;
+    if (seen.has(value)) value = `${value}-${i + 1}`;
+    seen.add(value);
+    return { value, label };
+  });
+}
+function normaliseProps(props) {
+  const out = { ...props };
+  if (Array.isArray(out.options) && out.options.every((o) => typeof o === "string")) out.options = toOptions(out.options);
+  if (Array.isArray(out.items)) {
+    out.items = out.items.map(
+      (item, i) => item && typeof item === "object" && !("id" in item) ? { id: String(i + 1), ...item } : item
+    );
+  }
+  return out;
+}
+function buildFragment(tree, newId, starterProps = () => ({})) {
+  const nodes = {};
+  const build = (t, parentId) => {
+    const id = newId();
+    const base = { id, parentId, children: [] };
+    if (t.kind === "text") {
+      nodes[id] = {
+        ...base,
+        name: t.tag === "p" ? "Text" : "Heading",
+        type: "text",
+        content: { text: t.text, textTag: t.tag },
+        layout: defaultLayout("text")
+      };
+    } else if (t.kind === "image") {
+      nodes[id] = { ...base, name: "Image", type: "image", image: { assetId: t.assetId, alt: t.alt }, layout: defaultLayout("image") };
+    } else if (t.kind === "component") {
+      const props = normaliseProps(t.props ?? starterProps(t.slug));
+      nodes[id] = {
+        ...base,
+        name: PAGE_COMPONENTS[t.slug]?.name ?? t.slug,
+        type: "instance",
+        instance: { definitionId: t.slug, variantKey: String(props.variant ?? "default"), props },
+        layout: { ...defaultLayout("component", t.slug), ...t.layout }
+      };
+    } else {
+      const node = { ...base, name: t.name ?? "Group", type: t.kind, layout: { ...defaultLayout(t.kind), ...t.layout } };
+      if (t.stackOnPhone !== void 0) node.overrides = { base: { layout: { mode: t.stackOnPhone ? "column" : "row" } } };
+      nodes[id] = node;
+      node.children = t.children.map((child) => build(child, id));
+    }
+    return id;
+  };
+  return { rootId: build(tree, null), nodes };
+}
+var LAYOUT_KEYS = ["mode", "gap", "padding", "align", "justify", "widthMode", "maxWidth"];
+function layoutPatch(layout, usual) {
+  const changed = LAYOUT_KEYS.filter((k) => layout[k] !== void 0 && JSON.stringify(layout[k]) !== JSON.stringify(usual[k]));
+  return changed.length ? { layout: Object.fromEntries(changed.map((k) => [k, layout[k]])) } : {};
+}
+function pageToBlocks(page) {
+  const seen = /* @__PURE__ */ new Set();
+  const read = (id) => {
+    const node = page.nodes[id];
+    if (!node || seen.has(id)) return [];
+    seen.add(id);
+    if (node.type === "text") return [{ kind: "text", tag: node.content?.textTag ?? "p", text: node.content?.text ?? "" }];
+    if (node.type === "image") return node.image ? [{ kind: "image", assetId: node.image.assetId, alt: node.image.alt }] : [];
+    if (node.type === "instance") {
+      if (!node.instance) return [];
+      const { definitionId: slug, props, variantKey } = node.instance;
+      const all = { ...props };
+      if (all.variant === void 0 && variantKey && variantKey !== "default") all.variant = variantKey;
+      return [{ kind: "component", slug, props: all, ...layoutPatch(node.layout, defaultLayout("component", slug)) }];
+    }
+    const kind = node.type === "row" || node.type === "section" ? node.type : "stack";
+    const phone = node.overrides?.base?.layout?.mode;
+    return [
+      {
+        kind,
+        ...node.name && node.name !== "Group" ? { name: node.name } : {},
+        children: node.children.flatMap(read),
+        ...layoutPatch(node.layout, defaultLayout(kind)),
+        ...phone ? { stackOnPhone: phone !== "row" } : {}
+      }
+    ];
+  };
+  seen.add(page.rootNodeId);
+  return (page.nodes[page.rootNodeId]?.children ?? []).flatMap(read);
+}
+
+// src/journey.ts
+var linkEnds = { from: z2.string(), to: z2.string() };
+var journeySchema = z2.object({
+  pages: z2.array(z2.object({ id: z2.string().optional(), name: z2.string().trim().min(1).max(80), blocks: z2.array(blockSchema).max(60) }).strict()).max(40).default([]),
+  links: z2.array(z2.object({ ...linkEnds, button: z2.string().optional(), label: z2.string().max(80).optional() }).strict()).max(200).default([]),
+  removeLinks: z2.array(z2.object(linkEnds).strict()).max(200).default([]),
+  start: z2.string().optional()
+}).strict();
+var JourneyError = class extends Error {
+};
+var same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+function findPage(pages, ref) {
+  return pages.find((p) => p.id === ref) ?? pages.find((p) => same(p.name, ref));
+}
+var isBlank = (page) => (page.nodes[page.rootNodeId]?.children.length ?? 0) === 0;
+function applyJourney(document, input, newId) {
+  const spec = journeySchema.parse(input);
+  const doc = structuredClone(document);
+  const { project } = doc;
+  const notes = [];
+  const placeholder = project.pages.length === 1 && project.frames.length === 0 && isBlank(project.pages[0]) ? project.pages[0].id : null;
+  const touched = /* @__PURE__ */ new Set();
+  for (const p of spec.pages) {
+    if (p.id && !project.pages.some((x) => x.id === p.id)) throw new JourneyError(`There is no page with id "${p.id}". Leave id out to add a new page.`);
+    const existing = findPage(project.pages, p.id ?? p.name);
+    if (existing && touched.has(existing.id)) throw new JourneyError(`Two pages are called "${p.name}". Give each page its own name.`);
+    const { rootId, nodes } = buildFragment({ kind: "stack", name: "Page root", children: p.blocks, layout: { gap: 24, padding: PAGE_PADDING } }, () => newId("node"));
+    const id = existing?.id ?? newId("page");
+    const page = { ...existing, id, name: p.name, routePath: existing?.routePath ?? `/${id.slice(-6)}`, rootNodeId: rootId, nodes, handEdited: true };
+    if (existing) project.pages[project.pages.indexOf(existing)] = page;
+    else project.pages.push(page);
+    for (const f of project.frames) if (f.pageId === id) f.name = p.name;
+    touched.add(id);
+  }
+  if (placeholder && touched.size && !touched.has(placeholder)) project.pages = project.pages.filter((p) => p.id !== placeholder);
+  const need = (ref) => {
+    const page = findPage(project.pages, ref);
+    if (!page) throw new JourneyError(`There is no page called "${ref}". Pages: ${project.pages.map((p) => p.name).join(", ")}`);
+    return page;
+  };
+  const firstLayout = !project.frames.some((f) => !f.ghost);
+  const dim = deviceDimensions(getDevicePreset("mobile"));
+  const added = [];
+  const frameOf = (page) => {
+    const found = project.frames.find((f) => f.pageId === page.id && !f.ghost);
+    if (found) return found;
+    const frame = { id: newId("frame"), name: page.name, pageId: page.id, x: 0, y: 0, ...dim, devicePresetId: "mobile", heightMode: "fixed" };
+    project.frames.push(frame);
+    added.push(frame.id);
+    return frame;
+  };
+  const bottom = Math.max(...project.frames.map((f) => f.y));
+  for (const id of touched) frameOf(project.pages.find((p) => p.id === id));
+  for (const l of spec.removeLinks) {
+    const from = frameOf(need(l.from)).id;
+    const to = frameOf(need(l.to)).id;
+    project.connectors = project.connectors.filter((c) => c.fromFrameId !== from || c.toFrameId !== to);
+  }
+  for (const l of spec.links) {
+    const from = need(l.from);
+    const to = need(l.to);
+    if (from.id === to.id) throw new JourneyError(`"${from.name}" can't link to itself.`);
+    const ends = { fromFrameId: frameOf(from).id, toFrameId: frameOf(to).id };
+    const label = l.label ?? l.button;
+    const button = l.button ? listPageButtons(from).find((b) => same(b.label, l.button)) : void 0;
+    if (l.button && !button) notes.push(`"${from.name}" has no button called "${l.button}", so the link to "${to.name}" isn't tied to one.`);
+    const existing = project.connectors.find((c) => c.fromFrameId === ends.fromFrameId && c.toFrameId === ends.toFrameId && (c.label ?? "") === (label ?? ""));
+    if (existing) existing.fromNodeId = button?.nodeId;
+    else project.connectors.push({ id: newId("conn"), ...ends, label, trigger: "click", fromNodeId: button?.nodeId });
+  }
+  const frameById = new Map(project.frames.map((f) => [f.id, f]));
+  for (const c of project.connectors) {
+    const page = project.pages.find((p) => p.id === frameById.get(c.fromFrameId)?.pageId);
+    if (!page || !touched.has(page.id) || c.fromNodeId && page.nodes[c.fromNodeId]) continue;
+    c.fromNodeId = c.label ? listPageButtons(page).find((b) => same(b.label, c.label))?.nodeId : void 0;
+  }
+  const startY = firstLayout ? void 0 : bottom + dim.height + FLOW_CARD_GAP_Y;
+  for (const [id, at] of layeredFlowLayout(added, project.connectors, void 0, startY)) Object.assign(frameById.get(id), at);
+  if (spec.start) project.prototypeEntryFrameId = frameOf(need(spec.start)).id;
+  return { document: doc, notes };
+}
+function readJourney({ project }) {
+  const pageOf = new Map(project.frames.filter((f) => !f.ghost).map((f) => [f.id, project.pages.find((p) => p.id === f.pageId)]));
+  const onJourney = new Set([...pageOf.values()].map((p) => p?.id));
+  const ref = (page) => project.pages.filter((p) => same(p.name, page.name)).length > 1 ? page.id : page.name;
+  const start = project.prototypeEntryFrameId ? pageOf.get(project.prototypeEntryFrameId) : void 0;
+  return {
+    pages: project.pages.map((p) => ({ id: p.id, name: p.name, blocks: pageToBlocks(p), onJourney: onJourney.has(p.id) })),
+    links: project.connectors.flatMap((c) => {
+      const from = pageOf.get(c.fromFrameId);
+      const to = pageOf.get(c.toFrameId);
+      if (!from || !to) return [];
+      const button = c.fromNodeId ? from.nodes[c.fromNodeId]?.instance?.props?.children : void 0;
+      return [{ from: ref(from), to: ref(to), ...button ? { button: String(button) } : {}, ...c.label ? { label: c.label } : {} }];
+    }),
+    ...start ? { start: ref(start) } : {}
+  };
+}
+
+// src/commands.ts
+var layoutPatchSchema = z3.object({
+  mode: z3.enum(["free", "stack", "row", "column", "grid"]).optional(),
+  gap: z3.number().optional(),
+  padding: z3.tuple([z3.number(), z3.number(), z3.number(), z3.number()]).optional(),
+  align: z3.enum(["start", "center", "end", "stretch"]).optional(),
+  justify: z3.enum(["start", "center", "end", "space-between"]).optional(),
+  widthMode: z3.enum(["fixed", "fill", "hug", "percent"]).optional(),
+  heightMode: z3.enum(["fixed", "fill", "hug", "percent"]).optional(),
+  width: z3.number().optional(),
+  height: z3.number().optional(),
+  minWidth: z3.number().optional(),
+  maxWidth: z3.number().optional()
+}).strict();
+var projectCommandSchema = z3.discriminatedUnion("type", [
+  z3.object({
+    type: z3.literal("add_frame"),
+    pageId: z3.string().optional(),
+    presetId: z3.string().optional(),
+    name: z3.string().optional(),
+    x: z3.number().optional(),
+    y: z3.number().optional(),
+    themeId: z3.string().nullable().optional()
+  }),
+  z3.object({
+    type: z3.literal("add_screen"),
+    pageId: z3.string().optional(),
+    name: z3.string(),
+    routePath: z3.string().optional(),
+    presetId: z3.string().optional()
+  }),
+  z3.object({
+    type: z3.literal("create_canvas"),
+    name: z3.string(),
+    routePath: z3.string().optional(),
+    presetId: z3.string().optional()
+  }),
+  z3.object({
+    type: z3.literal("add_component"),
+    pageId: z3.string(),
+    parentNodeId: z3.string(),
+    slug: z3.string(),
+    variantKey: z3.string().optional(),
+    props: z3.record(z3.unknown()).optional(),
+    index: z3.number().int().nonnegative().optional()
+  }),
+  z3.object({
+    type: z3.literal("add_image_node"),
+    pageId: z3.string(),
+    parentNodeId: z3.string(),
+    assetId: z3.string(),
+    name: z3.string().optional(),
+    alt: z3.string().optional()
+  }),
+  z3.object({
+    type: z3.literal("add_connector"),
+    fromFrameId: z3.string(),
+    toFrameId: z3.string(),
+    label: z3.string().optional(),
+    trigger: z3.string().optional(),
+    fromNodeId: z3.string().optional()
+  }),
+  z3.object({
+    type: z3.literal("update_connector"),
+    connectorId: z3.string(),
+    label: z3.string().optional(),
+    trigger: z3.string().optional(),
+    fromNodeId: z3.string().nullable().optional()
+  }),
+  z3.object({
+    type: z3.literal("add_annotation"),
+    frameId: z3.string(),
+    kind: z3.enum(["callout", "arrow", "box", "note"]),
+    target: z3.union([
+      z3.object({ kind: z3.literal("node"), nodeId: z3.string() }),
+      z3.object({ kind: z3.literal("rect"), x: z3.number(), y: z3.number(), w: z3.number(), h: z3.number() })
+    ]),
+    text: z3.string(),
+    index: z3.number().int().optional()
+  }),
+  z3.object({
+    type: z3.literal("update_node"),
+    pageId: z3.string(),
+    nodeId: z3.string(),
+    layout: layoutPatchSchema.optional(),
+    content: z3.object({ text: z3.string().optional() }).optional(),
+    variantKey: z3.string().optional(),
+    props: z3.record(z3.unknown()).optional(),
+    name: z3.string().optional()
+  }),
+  z3.object({
+    type: z3.literal("delete_node"),
+    pageId: z3.string(),
+    nodeId: z3.string()
+  }),
+  z3.object({ type: z3.literal("design_pages"), journey: journeySchema })
+]);
+var CommandError = class extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code;
+    this.name = "CommandError";
+  }
+  code;
+};
+function parseProjectCommand(input) {
+  return projectCommandSchema.parse(input);
+}
+function createEmptyProjectDocument(id, name, themeId = "light", ctx) {
+  const pageId = ctx.newId("page");
+  const rootId = ctx.newId("node");
+  const baseLayout2 = {
+    mode: "stack",
+    gap: 16,
+    padding: [0, 0, 0, 0],
+    align: "stretch",
+    justify: "start",
+    widthMode: "fill",
+    heightMode: "hug"
+  };
+  return {
+    schemaVersion: 1,
+    project: {
+      id,
+      name,
+      defaultThemeId: themeId,
+      pages: [
+        {
+          id: pageId,
+          name: "Home",
+          routePath: "/",
+          rootNodeId: rootId,
+          nodes: {
+            [rootId]: {
+              id: rootId,
+              name: "Page root",
+              type: "stack",
+              parentId: null,
+              children: [],
+              layout: baseLayout2
+            }
+          }
+        }
+      ],
+      frames: [],
+      trials: [],
+      customTokenOverrides: {},
+      canvas: { x: 0, y: 0, zoom: 1 },
+      connectors: [],
+      annotations: []
+    }
+  };
+}
+function cloneDocument(doc) {
+  return JSON.parse(JSON.stringify(doc));
+}
+function findPage2(project, pageId) {
+  const page = project.pages.find((p) => p.id === pageId);
+  if (!page) throw new CommandError(`Unknown page: ${pageId}`, "page_not_found");
+  return page;
+}
+function removeNodeTree(page, nodeId) {
+  const node = page.nodes[nodeId];
+  if (!node) return;
+  for (const childId of [...node.children]) {
+    removeNodeTree(page, childId);
+  }
+  if (node.parentId) {
+    const parent = page.nodes[node.parentId];
+    if (parent) parent.children = parent.children.filter((id) => id !== nodeId);
+  }
+  delete page.nodes[nodeId];
+}
+function applyProjectCommand(document, command, ctx) {
+  const parsed = projectCommandSchema.parse(command);
+  const doc = cloneDocument(document);
+  const project = doc.project;
+  const effects = {};
+  switch (parsed.type) {
+    case "create_canvas": {
+      const pageId = ctx.newId("page");
+      const rootId = ctx.newId("node");
+      const page = {
+        id: pageId,
+        name: parsed.name,
+        routePath: parsed.routePath ?? `/${pageId.slice(-6)}`,
+        rootNodeId: rootId,
+        nodes: {
+          [rootId]: {
+            id: rootId,
+            name: "Page root",
+            type: "stack",
+            parentId: null,
+            children: [],
+            layout: {
+              mode: "stack",
+              gap: 16,
+              padding: [0, 0, 0, 0],
+              align: "stretch",
+              justify: "start",
+              widthMode: "fill",
+              heightMode: "hug"
+            }
+          }
+        }
+      };
+      project.pages.push(page);
+      effects.pageId = pageId;
+      effects.rootNodeId = rootId;
+      const frameResult = applyProjectCommand(
+        doc,
+        {
+          type: "add_frame",
+          pageId,
+          presetId: parsed.presetId ?? "iphone-15",
+          name: parsed.name
+        },
+        ctx
+      );
+      return { document: frameResult.document, effects: { ...effects, ...frameResult.effects } };
+    }
+    case "add_screen": {
+      const pageId = parsed.pageId ?? project.pages[0]?.id;
+      if (!pageId) throw new CommandError("Project has no pages", "no_pages");
+      const page = findPage2(project, pageId);
+      page.name = parsed.name;
+      if (parsed.routePath) page.routePath = parsed.routePath;
+      return applyProjectCommand(
+        doc,
+        {
+          type: "add_frame",
+          pageId,
+          presetId: parsed.presetId ?? "iphone-15",
+          name: parsed.name
+        },
+        ctx
+      );
+    }
+    case "add_frame": {
+      const pageId = parsed.pageId ?? project.pages[0]?.id;
+      if (!pageId) throw new CommandError("Project has no pages", "no_pages");
+      findPage2(project, pageId);
+      const preset = getDevicePreset(parsed.presetId ?? "iphone-15");
+      if (!preset) throw new CommandError(`Unknown device preset: ${parsed.presetId}`, "invalid_preset");
+      const dim = deviceDimensions(preset);
+      const place = parsed.x != null && parsed.y != null ? { x: parsed.x, y: parsed.y } : autoPlaceFrame(project.frames, dim.width, dim.height);
+      const frameId = ctx.newId("frame");
+      project.frames.push({
+        id: frameId,
+        name: parsed.name ?? "New frame",
+        pageId,
+        x: place.x,
+        y: place.y,
+        width: dim.width,
+        height: dim.height,
+        devicePresetId: preset.id,
+        heightMode: "fixed",
+        themeId: parsed.themeId ?? void 0
+      });
+      effects.frameId = frameId;
+      return { document: doc, effects };
+    }
+    case "add_component": {
+      const page = findPage2(project, parsed.pageId);
+      if (!ctx.isValidComponentSlug(parsed.slug)) {
+        throw new CommandError(`Unknown component slug: ${parsed.slug}`, "invalid_component");
+      }
+      const parent = page.nodes[parsed.parentNodeId];
+      if (!parent) throw new CommandError(`Unknown parent node: ${parsed.parentNodeId}`, "node_not_found");
+      const id = ctx.newId("node");
+      const node = {
+        id,
+        name: parsed.slug,
+        type: "instance",
+        parentId: parsed.parentNodeId,
+        children: [],
+        instance: {
+          definitionId: parsed.slug,
+          variantKey: parsed.variantKey ?? "primary",
+          props: parsed.props ?? { children: "Label" }
+        },
+        layout: {
+          mode: "stack",
+          gap: 0,
+          padding: [0, 0, 0, 0],
+          align: "start",
+          justify: "start",
+          widthMode: "hug",
+          heightMode: "hug"
+        }
+      };
+      page.nodes[id] = node;
+      const index = parsed.index ?? parent.children.length;
+      parent.children.splice(index, 0, id);
+      effects.nodeId = id;
+      return { document: doc, effects };
+    }
+    case "add_image_node": {
+      const page = findPage2(project, parsed.pageId);
+      const parent = page.nodes[parsed.parentNodeId];
+      if (!parent) throw new CommandError(`Unknown parent node: ${parsed.parentNodeId}`, "node_not_found");
+      const id = ctx.newId("node");
+      page.nodes[id] = {
+        id,
+        name: parsed.name ?? "Image",
+        type: "image",
+        parentId: parsed.parentNodeId,
+        children: [],
+        image: { assetId: parsed.assetId, alt: parsed.alt },
+        layout: {
+          mode: "stack",
+          gap: 0,
+          padding: [0, 0, 0, 0],
+          align: "start",
+          justify: "start",
+          widthMode: "fill",
+          heightMode: "hug"
+        }
+      };
+      parent.children.push(id);
+      effects.nodeId = id;
+      return { document: doc, effects };
+    }
+    case "add_connector": {
+      if (parsed.fromFrameId === parsed.toFrameId) {
+        throw new CommandError("Connector endpoints must differ", "invalid_connector");
+      }
+      const from = project.frames.find((f) => f.id === parsed.fromFrameId);
+      const to = project.frames.find((f) => f.id === parsed.toFrameId);
+      if (!from || !to) throw new CommandError("Unknown frame endpoint", "frame_not_found");
+      const id = ctx.newId("conn");
+      project.connectors.push({
+        id,
+        fromFrameId: parsed.fromFrameId,
+        toFrameId: parsed.toFrameId,
+        label: parsed.label,
+        trigger: parsed.trigger,
+        fromNodeId: parsed.fromNodeId
+      });
+      effects.connectorId = id;
+      return { document: doc, effects };
+    }
+    case "update_connector": {
+      const conn = project.connectors.find((c) => c.id === parsed.connectorId);
+      if (!conn) throw new CommandError("Unknown connector", "connector_not_found");
+      if (parsed.label !== void 0) conn.label = parsed.label;
+      if (parsed.trigger !== void 0) conn.trigger = parsed.trigger;
+      if (parsed.fromNodeId !== void 0) {
+        conn.fromNodeId = parsed.fromNodeId ?? void 0;
+      }
+      return { document: doc, effects };
+    }
+    case "add_annotation": {
+      const frame = project.frames.find((f) => f.id === parsed.frameId);
+      if (!frame) throw new CommandError(`Unknown frame: ${parsed.frameId}`, "frame_not_found");
+      const id = ctx.newId("anno");
+      project.annotations.push({
+        id,
+        frameId: parsed.frameId,
+        kind: parsed.kind,
+        target: parsed.target,
+        text: parsed.text,
+        index: parsed.index
+      });
+      effects.annotationId = id;
+      return { document: doc, effects };
+    }
+    case "update_node": {
+      const page = findPage2(project, parsed.pageId);
+      const node = page.nodes[parsed.nodeId];
+      if (!node) throw new CommandError(`Unknown node: ${parsed.nodeId}`, "node_not_found");
+      if (parsed.name) node.name = parsed.name;
+      if (parsed.layout) node.layout = { ...node.layout, ...parsed.layout };
+      if (parsed.content?.text != null) {
+        node.content = { ...node.content, text: parsed.content.text };
+      }
+      if (parsed.variantKey && node.instance) node.instance.variantKey = parsed.variantKey;
+      if (parsed.props && node.instance) {
+        node.instance.props = { ...node.instance.props, ...parsed.props };
+      }
+      effects.nodeId = node.id;
+      return { document: doc, effects };
+    }
+    case "delete_node": {
+      const page = findPage2(project, parsed.pageId);
+      if (page.rootNodeId === parsed.nodeId) {
+        throw new CommandError("Cannot delete page root node", "root_protected");
+      }
+      if (!page.nodes[parsed.nodeId]) {
+        throw new CommandError(`Unknown node: ${parsed.nodeId}`, "node_not_found");
+      }
+      removeNodeTree(page, parsed.nodeId);
+      effects.nodeId = parsed.nodeId;
+      return { document: doc, effects };
+    }
+    case "design_pages": {
+      try {
+        const { document: next, notes } = applyJourney(document, parsed.journey, ctx.newId);
+        return { document: next, effects: { notes } };
+      } catch (err) {
+        if (err instanceof JourneyError) throw new CommandError(err.message, "invalid_journey");
+        throw err;
+      }
+    }
+    default:
+      throw new CommandError("Unsupported command", "unsupported");
+  }
+}
+function applyImportScreenshots(document, shots, links, ctx, opts) {
+  let doc = document;
+  const frameByRoute = /* @__PURE__ */ new Map();
+  for (const shot of shots) {
+    const pageId = opts?.pageId ?? doc.project.pages[0]?.id;
+    if (!pageId) throw new CommandError("Project has no pages", "no_pages");
+    const page = findPage2(doc.project, pageId);
+    const frameRes = applyProjectCommand(
+      doc,
+      {
+        type: "add_frame",
+        pageId,
+        name: shot.title ?? shot.url ?? "Screen",
+        presetId: "mobile"
+      },
+      ctx
+    );
+    doc = frameRes.document;
+    const frameId = frameRes.effects.frameId;
+    frameByRoute.set(shot.routePath, frameId);
+    if (shot.assetId) {
+      const imageRes = applyProjectCommand(
+        doc,
+        {
+          type: "add_image_node",
+          pageId,
+          parentNodeId: page.rootNodeId,
+          assetId: shot.assetId,
+          name: shot.title ?? "Screenshot"
+        },
+        ctx
+      );
+      doc = imageRes.document;
+    }
+    if (shot.error) {
+      const ann = applyProjectCommand(
+        doc,
+        {
+          type: "add_annotation",
+          frameId,
+          kind: "note",
+          target: { kind: "rect", x: 16, y: 48, w: 300, h: 72 },
+          text: shot.error
+        },
+        ctx
+      );
+      doc = ann.document;
+    }
+  }
+  const newFrames = shots.map((s) => frameByRoute.get(s.routePath)).filter(Boolean).map((id) => doc.project.frames.find((f) => f.id === id));
+  layoutFramesInFlowRow(newFrames);
+  for (const link of links) {
+    const from = frameByRoute.get(link.fromRoutePath);
+    const to = frameByRoute.get(link.toRoutePath);
+    if (!from || !to) continue;
+    const res = applyProjectCommand(
+      doc,
+      {
+        type: "add_connector",
+        fromFrameId: from,
+        toFrameId: to,
+        label: link.label,
+        trigger: link.trigger
+      },
+      ctx
+    );
+    doc = res.document;
+  }
+  return { document: doc, effects: { frameIds: [...frameByRoute.values()] } };
+}
+
 // src/flowSpec.ts
 var FLOW_PLATFORMS = ["mobile", "tablet", "desktop", "all"];
 var FLOW_PLATFORM_PRESET = {
@@ -665,6 +993,7 @@ var FlowSpecError = class extends Error {
     this.issues = issues;
     this.name = "FlowSpecError";
   }
+  issues;
 };
 var STATE_ALIASES = {
   default: "default",
@@ -959,6 +1288,7 @@ var DesignSpecError = class extends Error {
     this.issues = issues;
     this.name = "DesignSpecError";
   }
+  issues;
 };
 function isRecord2(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -1126,44 +1456,6 @@ function designToNodes(page, tree, newId) {
 }
 function countDesignNodes(tree) {
   return "children" in tree ? 1 + tree.children.reduce((n, c) => n + countDesignNodes(c), 0) : 1;
-}
-
-// src/connectorLinks.ts
-function normalizeLabel(value) {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-function buttonLabel(node) {
-  if (node.type !== "instance" || node.instance?.definitionId !== "button") return null;
-  const label = String(node.instance.props?.children ?? "").trim();
-  return label || null;
-}
-function listPageButtons(page) {
-  const out = [];
-  for (const node of Object.values(page.nodes)) {
-    const label = buttonLabel(node);
-    if (label) out.push({ nodeId: node.id, label });
-  }
-  return out;
-}
-function attachConnectorButtonNodes(document, pageId, frameId) {
-  const notes = [];
-  const page = document.project.pages.find((p) => p.id === pageId);
-  if (!page) return notes;
-  const buttons = listPageButtons(page);
-  if (!buttons.length) return notes;
-  const connectors = document.project.connectors.filter(
-    (c) => c.fromFrameId === frameId && c.fromFrameId !== c.toFrameId
-  );
-  for (const conn of connectors) {
-    const target = normalizeLabel(conn.label ?? conn.trigger ?? "next");
-    if (!target) continue;
-    const match = buttons.find((b) => normalizeLabel(b.label) === target) ?? buttons.find((b) => target.includes(normalizeLabel(b.label)) || normalizeLabel(b.label).includes(target));
-    if (match) {
-      conn.fromNodeId = match.nodeId;
-      notes.push(`Linked button "${match.label}" to ${conn.label ?? "next screen"}`);
-    }
-  }
-  return notes;
 }
 
 // src/templateLibrary/types.ts
@@ -3946,16 +4238,20 @@ var register_default = defineScreen({
       "Single step",
       "Full registration on one screen",
       ["Create account", "Sign in"],
-      (device) => stack([
-        h1("Create your account"),
-        copy("Start with a free workspace. Upgrade any time."),
-        field("Full name", "Your name"),
-        field("Work email", "you@company.com"),
-        field("Password", "At least 8 characters"),
-        btn("Create account", "primary"),
-        btn("Sign in", "ghost"),
-        ...device !== "phone" ? [alert("By continuing you agree to our terms and privacy policy.", "info")] : []
-      ], 18, 28)
+      () => stack(
+        [
+          h1("Create your account"),
+          copy("Start with a free workspace. Upgrade any time."),
+          field("Full name", "Your name"),
+          field("Work email", "you@company.com"),
+          field("Password", "At least 8 characters"),
+          btn("Create account", "primary"),
+          btn("Sign in", "ghost"),
+          alert("By continuing you agree to our terms and privacy policy.", "info")
+        ],
+        18,
+        28
+      )
     ),
     variant(
       "multi-step",
@@ -3978,9 +4274,10 @@ var register_default = defineScreen({
       "Social plus email",
       "SSO options with email signup below",
       ["Continue with Google", "Create account", "Sign in"],
-      (device) => {
-        const body = [
+      (_device) => stack(
+        [
           h1("Get started free"),
+          copy("Unlimited viewers on every plan."),
           btn("Continue with Google", "primary"),
           btn("Continue with Apple", "secondary"),
           copy("Or register with email"),
@@ -3988,12 +4285,10 @@ var register_default = defineScreen({
           field("Password", "Create a password"),
           btn("Create account", "primary"),
           btn("Sign in", "ghost")
-        ];
-        if (device === "tablet" || device === "desktop") {
-          body.splice(1, 0, card("Teams", "Unlimited viewers on every plan.", "outlined"));
-        }
-        return stack(body, 16, 28);
-      }
+        ],
+        16,
+        28
+      )
     ),
     variant(
       "invite",
@@ -6895,6 +7190,9 @@ export {
   FLOW_TEMPLATE_IDS,
   FLOW_THUMB_HEIGHT,
   FlowSpecError,
+  JourneyError,
+  PAGE_COMPONENTS,
+  PAGE_PADDING,
   SCREEN_STATES,
   SCREEN_TEMPLATE_IDS,
   TEMPLATE_CATEGORIES,
@@ -6902,12 +7200,15 @@ export {
   alert,
   applyFlowSpec,
   applyImportScreenshots,
+  applyJourney,
   applyProjectCommand,
   applyScreenTemplateToPage,
   attachConnectorButtonNodes,
   autoPlaceFrame,
   badge,
+  blockSchema,
   btn,
+  buildFragment,
   buildScreenVariantTree,
   card,
   checkDesignTreeA11y,
@@ -6921,6 +7222,7 @@ export {
   deviceDimensions,
   devicesForPlatform,
   field,
+  findPage,
   flowSpecFromDocument,
   getDevicePreset,
   getFlowTemplate,
@@ -6930,17 +7232,20 @@ export {
   inferScreenTemplateId,
   insertFlowTemplate,
   isEmptyFlow,
+  journeySchema,
   layeredFlowLayout,
   layoutFramesInFlowRow,
   listFlowTemplates,
   listPageButtons,
   listScreenTemplates,
   listTemplateScreensForApi,
+  pageToBlocks,
   parseProjectCommand,
   pickVariantId,
   platformForDevices,
   primaryActions,
   projectCommandSchema,
+  readJourney,
   repairDesignSpec,
   repairFlowSpec,
   resolvePageTemplateId,
@@ -6951,5 +7256,6 @@ export {
   stack,
   swapScreenVariant,
   templateDesignStatesForBrief,
+  toOptions,
   variantsForPage
 };

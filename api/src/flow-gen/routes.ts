@@ -17,7 +17,7 @@ import {
 } from '@bareframe/designer-core';
 import type { Config } from '../config.js';
 import { assertProjectAccess, replaceProjectDocument, tokenHasScope } from '../db/projects.js';
-import { PLAN_LIMITS, getUserPlanTier, refundGeneration, reserveGeneration } from '../plans/limits.js';
+import { refundGeneration, reserveGeneration } from '../plans/limits.js';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
 import { publishProjectUpdate } from '../projects/events.js';
 import { flowLlmForConfig, flowUsesLlm, type FlowGenerationInput, type FlowLlm } from './llm.js';
@@ -121,14 +121,6 @@ export function createFlowGenerationRouter(pool: pg.Pool, config: Config) {
 			}
 
 			const { spec, repairs } = result;
-			const tier = await getUserPlanTier(pool, actor.userId);
-			const maxScreens = PLAN_LIMITS[tier].maxScreensPerProject;
-			if (spec.screens.length > maxScreens) {
-				const kept = new Set(spec.screens.slice(0, maxScreens).map((s) => s.id));
-				repairs.push(`Kept the first ${maxScreens} screens (plan limit); ${spec.screens.length - maxScreens} left out`);
-				spec.screens = spec.screens.filter((s) => kept.has(s.id));
-				spec.connections = spec.connections.filter((l) => kept.has(l.from) && kept.has(l.to));
-			}
 
 			const next = applyFlowSpec(document, spec, { platform, platforms, description, newId: defaultNewId });
 			const version = await replaceProjectDocument(pool, projectId, actor.userId, next.document, body.baseVersion);

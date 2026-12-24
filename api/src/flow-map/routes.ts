@@ -15,7 +15,7 @@ import {
 	listRecordings,
 	type RecordingStepInput,
 } from '../db/recordings.js';
-import { assertFeature, PlanLimitError } from '../plans/limits.js';
+import { assertCanCrawl, PlanLimitError } from '../plans/limits.js';
 import { assertProjectAccess, getProjectById } from '../db/projects.js';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
 import { publishProjectUpdate } from '../projects/events.js';
@@ -50,7 +50,7 @@ export function createFlowMapRouter(pool: pg.Pool, config: Config) {
 			const userId = actor.kind === 'user' ? actor.userId : actor.userId;
 			if (actor.kind === 'user') {
 				try {
-					await assertFeature(pool, userId, 'urlImport');
+					await assertCanCrawl(pool, userId);
 				} catch (err) {
 					if (err instanceof PlanLimitError) {
 						return c.json({ error: err.code, message: err.message }, 429);

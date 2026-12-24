@@ -11,7 +11,7 @@ import {
 } from '@bareframe/designer-core';
 import { mapCaptureShotsToImport } from '../capture/import-shots.js';
 import { hashToken } from '../auth/crypto.js';
-import { assertScreenCountForUser } from '../plans/limits.js';
+import { assertScreenCount } from '../plans/limits.js';
 import { mapProjectRow, normalizeUserId } from './normalize.js';
 
 export type ProjectRow = {
@@ -225,8 +225,7 @@ export async function applyProjectCommandTx(pool: pg.Pool, input: ApplyCommandIn
 		const nextVersion = row.version + 1;
 		result.document.project.id = row.id;
 		result.document.project.name = row.name;
-		const ownerId = input.actor.userId;
-		await assertScreenCountForUser(pool, ownerId, result.document);
+		assertScreenCount(result.document);
 		await client.query(
 			`UPDATE projects SET document = $2, version = $3, updated_at = NOW() WHERE id = $1`,
 			[row.id, result.document, nextVersion],
@@ -282,8 +281,7 @@ export async function applyImportScreenshotsTx(
 			input.links,
 		);
 		const result = applyImportScreenshots(document, mapped.shots, mapped.links, ctx);
-		const ownerId = input.actor.kind === 'user' ? input.actor.userId : input.actor.userId;
-		await assertScreenCountForUser(pool, ownerId, result.document);
+		assertScreenCount(result.document);
 		const nextVersion = row.version + 1;
 		await client.query(
 			`UPDATE projects SET document = $2, version = $3, updated_at = NOW() WHERE id = $1`,
@@ -330,7 +328,7 @@ export async function replaceProjectDocument(
 		}
 		document.project.id = row.id;
 		document.project.name = row.name;
-		await assertScreenCountForUser(pool, userId, document);
+		assertScreenCount(document);
 		const nextVersion = row.version + 1;
 		await client.query(
 			`UPDATE projects SET document = $2, version = $3, updated_at = NOW() WHERE id = $1`,

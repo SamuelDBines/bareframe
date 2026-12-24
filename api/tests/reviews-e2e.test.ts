@@ -61,7 +61,7 @@ describe('journey AI review e2e', () => {
       body: JSON.stringify({ name: 'Review me' }),
     });
     expect(created.status).toBe(201);
-    const project = (await created.json()) as { id: string };
+    const project = (await created.json()) as { id: string; version: number };
 
     const review = await fetch(`${baseUrl}/api/projects/${project.id}/reviews`, {
       method: 'POST',
@@ -69,6 +69,10 @@ describe('journey AI review e2e', () => {
     });
     expect(review.status).toBe(202);
     const { runId } = (await review.json()) as { runId: string };
+
+    // A check reads the project; it must not change it under someone who is editing.
+    const after = await fetch(`${baseUrl}/api/projects/${project.id}`, { headers: { Cookie: sessionCookie } });
+    expect(((await after.json()) as { version: number }).version).toBe(project.version);
 
     const runRes = await fetch(`${baseUrl}/api/projects/${project.id}/reviews/${runId}`, {
       headers: { Cookie: sessionCookie },

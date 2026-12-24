@@ -31,27 +31,22 @@ export function isAiUnavailable(e: unknown): boolean {
 	return e instanceof ApiError && (e.code === 'llm_not_configured' || (e.status === 503 && !e.code));
 }
 
-const PLAN_CODES = new Set([
-	'project_limit',
-	'review_limit',
-	'upgrade_required',
-	'flow_generation_limit',
-	'screen_design_limit',
-]);
+/** Fair-use caps: the server's message already says what to do, in plain words. */
+const LIMIT_CODES = new Set(['project_limit', 'review_limit', 'flow_generation_limit', 'screen_design_limit']);
 
 /**
  * Copy people see when something fails. Raw server text, stack traces and config
- * hints never reach the UI; plan-limit messages are already written for people.
+ * hints never reach the UI; limit messages are already written for people.
  */
 export function friendlyError(e: unknown, fallback = 'Something went wrong. Please try again.'): string {
 	if (e instanceof ApiError) {
 		if (isAiUnavailable(e)) {
-			return 'The AI writer is offline. We still built screens from templates where we could. Try again later for AI wording.';
+			return 'The AI check isn’t available right now. Try again later.';
 		}
 		if (e.status === 401) return 'Please sign in to continue.';
-		if (e.status === 403 && e.code && PLAN_CODES.has(e.code) && e.serverMessage) return e.serverMessage;
-		if (e.status === 429 || (e.code && PLAN_CODES.has(e.code))) {
-			return e.serverMessage ?? 'You’ve reached your plan’s limit. Upgrade to keep going.';
+		if (e.status === 403 && e.code && LIMIT_CODES.has(e.code) && e.serverMessage) return e.serverMessage;
+		if (e.status === 429 || (e.code && LIMIT_CODES.has(e.code))) {
+			return e.serverMessage ?? 'That’s the limit for now. Please try again later.';
 		}
 		if (e.status === 404) return 'We couldn’t find that. It may have been moved or deleted.';
 		if (e.status >= 500) return 'We can’t reach Bareframe right now. Please try again in a moment.';

@@ -63,6 +63,20 @@ export function displayFrames<T extends { x: number; y: number }>(frames: T[], s
 	return frames.map((f) => ({ ...f, ...toDisplayPosition(f, size) }));
 }
 
+/** The nearest clear spot at or to the right of `p`, so a dropped card never covers another. */
+export function clearSpot(
+	p: { x: number; y: number },
+	others: { x: number; y: number }[],
+	size: FlowCardSize,
+): { x: number; y: number } {
+	let x = p.x;
+	for (const o of [...others].sort((a, b) => a.x - b.x)) {
+		const overlaps = x < o.x + size.w && o.x < x + size.w && p.y < o.y + size.h && o.y < p.y + size.h;
+		if (overlaps) x = o.x + size.w + FLOW_CARD_GAP_X;
+	}
+	return { x, y: p.y };
+}
+
 /** Port spacing when several connectors leave or enter the same side of a card. */
 const PORT_SPACING = 34;
 /** Vertical distance between parallel long-edge channels. */

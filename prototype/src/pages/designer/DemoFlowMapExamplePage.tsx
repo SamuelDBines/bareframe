@@ -11,12 +11,10 @@ type ShellProps = {
 	title: string;
 	lead: string;
 	children: ReactNode;
-	/** For content that sizes itself (the interactive homepage demo) instead of filling the stage. */
-	autoHeight?: boolean;
 };
 
 /** Shared layout for every example: heading, a way back to all examples, and the map in a stage. */
-export function ExampleShell({ kicker = 'Example flow map', title, lead, children, autoHeight }: ShellProps) {
+export function ExampleShell({ kicker = 'Example journey', title, lead, children }: ShellProps) {
 	return (
 		<div className="bx-page demo-flow-example">
 			<header className="bx-page-head demo-head">
@@ -30,12 +28,12 @@ export function ExampleShell({ kicker = 'Example flow map', title, lead, childre
 						All examples
 					</Link>
 					<Link to="/app" className="btn btn-primary">
-						Map your own flow
+						Design your own
 					</Link>
 				</div>
 			</header>
 			<div
-				className={`demo-flow-example__stage${autoHeight ? ' demo-flow-example__stage--auto' : ''}`}
+				className="demo-flow-example__stage"
 				data-testid="example-stage"
 			>
 				{children}

@@ -12,7 +12,7 @@ test.describe('public journey examples', () => {
 		await expect(page.getByRole('heading', { name: /See Bareframe on a real flow/i })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Complex journeys' })).toHaveCount(0);
 		const cards = page.locator('.example-card');
-		expect(await cards.count()).toBe(8);
+		expect(await cards.count()).toBe(7);
 		await expect(page.getByRole('link', { name: /LatticeDesk workspace/i })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Arbor Market/i })).toBeVisible();
 		await expect(page.getByRole('link', { name: /MedSchedule appointments/i })).toBeVisible();
@@ -30,9 +30,6 @@ test.describe('public journey examples', () => {
 	}
 
 	test('b2b prototype exposes branch hotspots', async ({ page }) => {
-		await page.addInitScript(() => {
-			localStorage.setItem('bareframe.flowMapTour.v1', JSON.stringify({ dismissed: true }));
-		});
 		await page.goto('/#/demo/b2b-workspace');
 		await expect(page.getByTestId('flow-map-workspace')).toBeVisible({ timeout: 30_000 });
 		await page.getByTestId('flow-mode-prototype').click();
@@ -48,7 +45,7 @@ test.describe('public journey examples', () => {
 		const hrefs = await page.locator('.example-card').evaluateAll((cards) =>
 			cards.map((c) => (c.closest('a') ?? c.querySelector('a'))?.getAttribute('href') ?? ''),
 		);
-		expect(hrefs).toHaveLength(8);
+		expect(hrefs).toHaveLength(7);
 		for (const href of hrefs) {
 			await page.goto(`/${href.replace(/^\//, '')}`);
 			await expect(page.getByTestId('example-stage'), href).toBeVisible({ timeout: 30_000 });
@@ -83,15 +80,23 @@ test.describe('public journey examples', () => {
 });
 
 test.describe('homepage', () => {
-	test('says what Bareframe does and animates every how-it-works step', async ({ page }) => {
+	test('shows one page at three sizes and offers no paid plan', async ({ page }) => {
 		await page.goto('/#/');
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Map your user flows/);
-		for (const step of ['import', 'review', 'share']) {
-			const names = await page
-				.locator(`.step-art--${step}`)
-				.evaluate((el) => [...el.querySelectorAll('*')].flatMap((n) => n.getAnimations().map((a) => (a as CSSAnimation).animationName)));
-			expect(names.length, step).toBeGreaterThan(0);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(/pages and the journey between them/);
+		const demo = page.getByTestId('page-demo');
+		const width = () => demo.getByTestId('page-view').evaluate((el) => (el as HTMLElement).style.width);
+		const widths = [];
+		for (const name of [/Mobile/, /Tablet/, /Desktop/]) {
+			await demo.getByRole('button', { name }).click();
+			widths.push(parseInt(await width(), 10));
 		}
+		expect(widths[0]).toBeLessThan(widths[1]!);
+		expect(widths[1]).toBeLessThan(widths[2]!);
+		await expect(page.getByText(/pricing|upgrade|£\d|per month/i)).toHaveCount(0);
+	});
+
+	test('old pricing links land on the homepage', async ({ page }) => {
+		await page.goto('/#/pricing');
+		await expect(page.getByTestId('page-demo')).toBeVisible();
 	});
 });
-

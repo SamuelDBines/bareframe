@@ -21,6 +21,10 @@ import {
 import {
 	buildScreenVariantTree,
 	designToNodes,
+	FLOW_CARD_GAP_X,
+	FLOW_CARD_WIDTH,
+	FLOW_ORIGIN_X,
+	FLOW_ORIGIN_Y,
 	getScreenTemplate,
 	type DesignDevice,
 	type ScreenTemplateId,
@@ -36,6 +40,8 @@ import type {
 	DesignNode,
 	Frame,
 	LayoutModel,
+	Page,
+	SaveState,
 	StyleTrial,
 } from './types';
 
@@ -43,12 +49,90 @@ function cloneProject(p: DesignerProject): DesignerProject {
 	return JSON.parse(JSON.stringify(p)) as DesignerProject;
 }
 
-function pushHistory(state: DesignerState, project: DesignerProject): DesignerState {
+/** Edits with the same key inside this window (typing, dragging) undo as one step. */
+const MERGE_WINDOW_MS = 1000;
+
+function pushHistory(state: DesignerState, project: DesignerProject, mergeKey?: string): DesignerState {
 	const next = cloneProject(project);
+	const now = Date.now();
 	const trimmed = state.history.slice(0, state.historyIndex + 1);
+	const merges =
+		mergeKey != null && trimmed.length > 1 && state.merge?.key === mergeKey && now - state.merge.at < MERGE_WINDOW_MS;
+	if (merges) trimmed.pop();
 	trimmed.push(next);
 	if (trimmed.length > 50) trimmed.shift();
-	return { ...state, project: next, history: trimmed, historyIndex: trimmed.length - 1 };
+	return {
+		...state,
+		project: next,
+		history: trimmed,
+		historyIndex: trimmed.length - 1,
+		merge: mergeKey != null ? { key: mergeKey, at: now } : undefined,
+	};
+}
+
+/** A page's place on the journey, added after the last screen if it isn't there yet. */
+function ensurePlaced(project: DesignerProject, pageId: string): Frame | null {
+	const existing = project.frames.find((f) => f.pageId === pageId && !f.ghost);
+	if (existing) return existing;
+	const page = project.pages.find((p) => p.id === pageId);
+	if (!page) return null;
+	const placed = project.frames.filter((f) => !f.ghost && project.pages.some((p) => p.id === f.pageId));
+	const last = placed.reduce<Frame | null>((a, f) => (!a || f.x > a.x ? f : a), null);
+	const frame = frameForPage(page, {
+		x: last ? last.x + FLOW_CARD_WIDTH + FLOW_CARD_GAP_X : FLOW_ORIGIN_X,
+		y: last ? last.y : FLOW_ORIGIN_Y,
+	});
+	project.frames.push(frame);
+	return frame;
+}
+
+function frameForPage(page: Page, at: { x: number; y: number }): Frame {
+	const preset = getDevicePreset('iphone-15')!;
+	const dim = deviceDimensions(preset);
+	return {
+		id: newId('frame'),
+		name: page.name,
+		pageId: page.id,
+		x: at.x,
+		y: at.y,
+		width: dim.width,
+		height: dim.height,
+		devicePresetId: preset.id,
+		heightMode: 'fixed',
+	};
+}
+
+function routeFor(name: string) {
+	return `/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+}
+
+function blankPage(id: string, name: string): Page {
+	const rootId = newId('node');
+	return {
+		id,
+		name,
+		routePath: routeFor(name),
+		rootNodeId: rootId,
+		handEdited: true,
+		nodes: {
+			[rootId]: {
+				id: rootId,
+				name: 'Page',
+				type: 'stack',
+				parentId: null,
+				children: [],
+				layout: {
+					mode: 'stack',
+					gap: 24,
+					padding: [24, 24, 48, 24],
+					align: 'stretch',
+					justify: 'start',
+					widthMode: 'fill',
+					heightMode: 'hug',
+				},
+			},
+		},
+	};
 }
 
 function newId(prefix: string) {
@@ -60,6 +144,18 @@ type Action =
 	| { type: 'redo' }
 	| { type: 'selectFrame'; frameId: string | null }
 	| { type: 'selectNode'; nodeId: string | null }
+	| { type: 'selectPage'; pageId: string }
+	| { type: 'setSaveState'; save: SaveState }
+	| { type: 'addPage'; pageId: string; name: string; template?: { id: ScreenTemplateId; device: DesignDevice } }
+	/** Replace a page after an edit in the page designer. */
+	| { type: 'setPage'; page: Page; selectedNodeId?: string | null; mergeKey?: string }
+	| { type: 'renamePage'; pageId: string; name: string }
+	| { type: 'duplicatePage'; pageId: string }
+	| { type: 'deletePage'; pageId: string }
+	/** Send people from a block on one page to another page; null removes the link. */
+	| { type: 'linkBlockToPage'; pageId: string; nodeId: string; label: string; toPageId: string | null }
+	/** Follow one screen on the journey with a page that already exists. */
+	| { type: 'connectToPage'; fromFrameId: string; toPageId: string; x: number; y: number }
 	| { type: 'setEditScope'; scope: 'base' | 'breakpoint' }
 	| { type: 'setCamera'; patch: Partial<DesignerProject['canvas']> }
 	| { type: 'setMobilePanel'; panel: DesignerState['ui']['mobilePanel'] }
@@ -135,6 +231,11 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 			return { ...state, ui: { ...state.ui, selectedFrameId: action.frameId, selectedNodeId: null } };
 		case 'selectNode':
 			return { ...state, ui: { ...state.ui, selectedNodeId: action.nodeId } };
+		case 'selectPage':
+			if (action.pageId === state.ui.activePageId) return state;
+			return { ...state, ui: { ...state.ui, activePageId: action.pageId, selectedNodeId: null } };
+		case 'setSaveState':
+			return state.ui.save === action.save ? state : { ...state, ui: { ...state.ui, save: action.save } };
 		case 'setEditScope':
 			return { ...state, ui: { ...state.ui, editScope: action.scope } };
 		case 'setCamera': {
@@ -170,7 +271,9 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 				remote: action.remoteVersion != null ? { version: action.remoteVersion, project } : state.remote,
 				ui: {
 					...state.ui,
-					activePageId: project.pages[0]?.id ?? state.ui.activePageId,
+					activePageId: project.pages.some((p) => p.id === state.ui.activePageId)
+						? state.ui.activePageId
+						: (project.pages[0]?.id ?? state.ui.activePageId),
 					selectedFrameId: keepFrame,
 					selectedNodeId: null,
 					mobilePanel: 'none',
@@ -185,17 +288,104 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 	const project = cloneProject(state.project);
 	const ui = state.ui;
 
-	const commit = (p: DesignerProject, u = ui) =>
-		pushHistory({ ...state, ui: u }, p);
+	const commit = (p: DesignerProject, u = ui, mergeKey?: string) =>
+		pushHistory({ ...state, ui: u }, p, mergeKey);
 
 	switch (action.type) {
+		case 'addPage': {
+			let page = blankPage(action.pageId, action.name);
+			if (action.template) {
+				const tpl = getScreenTemplate(action.template.id);
+				const tree = buildScreenVariantTree(tpl.id, tpl.variants[0]!.id, action.template.device);
+				page = designToNodes(page, tree, newId);
+			}
+			project.pages.push(page);
+			return commit(project, { ...ui, activePageId: page.id, selectedNodeId: null });
+		}
+		case 'setPage': {
+			const i = project.pages.findIndex((p) => p.id === action.page.id);
+			if (i < 0) return state;
+			project.pages[i] = action.page;
+			const selectedNodeId = action.selectedNodeId === undefined ? ui.selectedNodeId : action.selectedNodeId;
+			return commit(project, { ...ui, selectedNodeId }, action.mergeKey);
+		}
+		case 'renamePage': {
+			const page = project.pages.find((p) => p.id === action.pageId);
+			if (!page) return state;
+			page.name = action.name;
+			for (const f of project.frames) if (f.pageId === page.id) f.name = action.name;
+			return commit(project);
+		}
+		case 'duplicatePage': {
+			const source = project.pages.find((p) => p.id === action.pageId);
+			if (!source) return state;
+			const copy: Page = { ...duplicatePageTree(source, `${source.name} copy`), handEdited: source.handEdited, brief: source.brief };
+			project.pages.splice(project.pages.indexOf(source) + 1, 0, copy);
+			return commit(project, { ...ui, activePageId: copy.id, selectedNodeId: null });
+		}
+		case 'deletePage': {
+			if (!project.pages.some((p) => p.id === action.pageId)) return state;
+			const gone = new Set(project.frames.filter((f) => f.pageId === action.pageId).map((f) => f.id));
+			project.pages = project.pages.filter((p) => p.id !== action.pageId);
+			project.frames = project.frames.filter((f) => !gone.has(f.id));
+			project.connectors = project.connectors.filter((c) => !gone.has(c.fromFrameId) && !gone.has(c.toFrameId));
+			project.annotations = project.annotations.filter((a) => !gone.has(a.frameId));
+			if (project.prototypeEntryFrameId && gone.has(project.prototypeEntryFrameId)) project.prototypeEntryFrameId = null;
+			return commit(project, {
+				...ui,
+				activePageId: ui.activePageId === action.pageId ? (project.pages[0]?.id ?? '') : ui.activePageId,
+				selectedNodeId: null,
+				selectedFrameId: ui.selectedFrameId && gone.has(ui.selectedFrameId) ? null : ui.selectedFrameId,
+			});
+		}
+		case 'linkBlockToPage': {
+			const frameIds = new Set(project.frames.filter((f) => f.pageId === action.pageId).map((f) => f.id));
+			project.connectors = project.connectors.filter(
+				(c) => !(frameIds.has(c.fromFrameId) && c.fromNodeId === action.nodeId),
+			);
+			if (action.toPageId && action.toPageId !== action.pageId) {
+				const from = ensurePlaced(project, action.pageId);
+				const to = ensurePlaced(project, action.toPageId);
+				if (!from || !to) return state;
+				project.connectors.push({
+					id: newId('conn'),
+					fromFrameId: from.id,
+					toFrameId: to.id,
+					label: action.label,
+					trigger: 'tap',
+					fromNodeId: action.nodeId,
+				});
+			}
+			return commit(project);
+		}
+		case 'connectToPage': {
+			let to = project.frames.find((f) => f.pageId === action.toPageId && !f.ghost);
+			if (!to) {
+				const page = project.pages.find((p) => p.id === action.toPageId);
+				if (!page) return state;
+				to = frameForPage(page, action);
+				project.frames.push(to);
+			}
+			if (to.id === action.fromFrameId) return state;
+			const target = to.id;
+			if (!project.connectors.some((c) => c.fromFrameId === action.fromFrameId && c.toFrameId === target)) {
+				project.connectors.push({
+					id: newId('conn'),
+					fromFrameId: action.fromFrameId,
+					toFrameId: target,
+					label: 'Continue',
+					trigger: 'tap',
+				});
+			}
+			return commit(project, { ...ui, selectedFrameId: target });
+		}
 		case 'moveFrame': {
 			const f = project.frames.find((x) => x.id === action.frameId);
 			if (f && !f.readOnly) {
 				f.x = action.x;
 				f.y = action.y;
 			}
-			return commit(project);
+			return commit(project, ui, `move:${action.frameId}`);
 		}
 		case 'setFrameDevice': {
 			const f = project.frames.find((x) => x.id === action.frameId);
@@ -239,7 +429,7 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 					: autoPlaceFrame(project.frames, dim.width, dim.height);
 			const frame: Frame = {
 				id: newId('frame'),
-				name: 'New frame',
+				name: (action.pageId && project.pages.find((p) => p.id === action.pageId)?.name) || 'New frame',
 				pageId,
 				x: place.x,
 				y: place.y,
@@ -301,6 +491,12 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 			const f = project.frames.find((x) => x.id === action.frameId);
 			if (!f || f.readOnly) return state;
 			f.name = action.name;
+			// One page, one name: the pages list and the map stay in step.
+			const page = project.pages.find((p) => p.id === f.pageId);
+			if (page) {
+				page.name = action.name;
+				for (const other of project.frames) if (other.pageId === page.id) other.name = action.name;
+			}
 			return commit(project);
 		}
 		case 'addScreen': {
@@ -382,7 +578,7 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 			const c = project.connectors.find((x) => x.id === action.connectorId);
 			if (!c) return state;
 			c.label = action.label;
-			return commit(project);
+			return commit(project, ui, `label:${action.connectorId}`);
 		}
 		case 'deleteFrame': {
 			project.frames = project.frames.filter((f) => f.id !== action.frameId);

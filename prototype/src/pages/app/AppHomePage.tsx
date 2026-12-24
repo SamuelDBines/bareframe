@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { friendlyError } from '../../app/apiError';
-import { fetchPlan, openBillingPortal, startProCheckout } from '../../app/reviewApi';
 import { githubSignInUrl, useAuth } from '../../auth/AuthContext';
 import { deleteProject, listProjects, type ApiProjectSummary } from '../../designer/projectApi';
 import { ProjectCardMenu } from './ProjectCardMenu';
 import { githubAuthReturnTo } from '../../sites/urls';
-import { NewProjectDialog, type StartKind } from './NewProjectDialog';
+import { NewProjectDialog } from './NewProjectDialog';
 
 function EmptyMapArt() {
 	return (
@@ -33,9 +32,7 @@ export function AppHomePage() {
 	const { status } = useAuth();
 	const [projects, setProjects] = useState<ApiProjectSummary[] | null>(null);
 	const [loadError, setLoadError] = useState<string | null>(null);
-	const [planTier, setPlanTier] = useState<'free' | 'pro' | null>(null);
-	const [dialog, setDialog] = useState<StartKind | null>(null);
-	const [notice, setNotice] = useState<string | null>(null);
+	const [dialog, setDialog] = useState(false);
 
 	useEffect(() => {
 		if (status !== 'authenticated') return;
@@ -45,30 +42,7 @@ export function AppHomePage() {
 				setProjects([]);
 				setLoadError(friendlyError(e, 'We couldn’t load your projects.'));
 			});
-		fetchPlan()
-			.then((p) => setPlanTier(p.tier === 'pro' ? 'pro' : 'free'))
-			.catch(() => setPlanTier(null));
 	}, [status]);
-
-	async function upgrade() {
-		try {
-			const r = await startProCheckout();
-			if (r.checkoutUrl) window.location.href = r.checkoutUrl;
-			else setNotice(r.message ?? 'Checkout isn’t available right now.');
-		} catch (e) {
-			setNotice(friendlyError(e, 'Checkout isn’t available right now.'));
-		}
-	}
-
-	async function manageBilling() {
-		try {
-			const r = await openBillingPortal();
-			if (r.portalUrl) window.location.href = r.portalUrl;
-			else setNotice(r.message ?? 'Billing portal isn’t available right now.');
-		} catch (e) {
-			setNotice(friendlyError(e, 'Billing portal isn’t available right now.'));
-		}
-	}
 
 	if (status === 'loading') {
 		return (
@@ -83,10 +57,9 @@ export function AppHomePage() {
 			<div className="bx-page app-home">
 				<section className="app-empty" data-testid="app-signed-out">
 					<EmptyMapArt />
-					<h1>Map your first user flow</h1>
+					<h1>Sign in to start designing</h1>
 					<p>
-						Sign in to save projects, import from Figma and run AI reviews. Or look around the example project
-						first, no account needed.
+						It’s free. Your projects are saved to your account, or you can look around the example first.
 					</p>
 					<div className="app-empty__actions">
 						{status === 'unavailable' ? (
@@ -119,60 +92,14 @@ export function AppHomePage() {
 			<header className="app-home__head">
 				<div>
 					<h1>Projects</h1>
-					<p>One canvas per project. Map the flow, review it, share it.</p>
+					<p>Design pages, link them into a journey, share the prototype.</p>
 				</div>
 				<div className="app-home__actions">
-					{planTier === 'free' ? (
-						<button
-							type="button"
-							className="btn btn-secondary"
-							data-testid="app-upgrade-pro"
-							onClick={() => void upgrade()}
-						>
-							Upgrade to Pro · £20/mo
-						</button>
-					) : planTier === 'pro' ? (
-						<button
-							type="button"
-							className="btn btn-secondary"
-							onClick={() => void manageBilling()}
-							data-testid="manage-billing"
-						>
-							Manage billing
-						</button>
-					) : null}
-					<button type="button" className="btn btn-primary" onClick={() => setDialog('figma')} data-testid="new-project">
+					<button type="button" className="btn btn-primary" onClick={() => setDialog(true)} data-testid="new-project">
 						New project
 					</button>
 				</div>
 			</header>
-
-			{planTier === 'free' ? (
-				<div
-					className="bx-notice bx-notice--accent"
-					role="status"
-					data-testid="free-plan-capabilities"
-					style={{ marginBottom: '1.25rem' }}
-				>
-					<span className="bx-notice__icon" aria-hidden>
-						↗
-					</span>
-					<p>
-						<strong>Live website import on Free:</strong> choose <strong>New project → Live website</strong>, then{' '}
-						<strong>installed capture</strong> (add our script to your site).{' '}
-						<strong>Public server crawl</strong> and <strong>sitemap import</strong> stay on Pro.
-					</p>
-				</div>
-			) : null}
-
-			{notice ? (
-				<div className="bx-notice" role="status" data-testid="upgrade-unavailable-notice" style={{ marginBottom: '1.5rem' }}>
-					<span className="bx-notice__icon" aria-hidden>
-						i
-					</span>
-					<p>{notice}</p>
-				</div>
-			) : null}
 
 			{loadError ? (
 				<div className="bx-notice bx-notice--warn" role="alert" style={{ marginBottom: '1.5rem' }}>
@@ -192,32 +119,11 @@ export function AppHomePage() {
 			) : list.length === 0 ? (
 				<section className="app-empty app-empty--inline">
 					<EmptyMapArt />
-					<h2>Create your first flow map</h2>
-					<p>Start from a Figma file, a short brief, a live website or a sitemap.</p>
-					<div className="start-quick">
-						<button type="button" className="start-quick__btn" onClick={() => setDialog('figma')}>
-							<span className="start-option__icon start-option__icon--figma" aria-hidden>
-								F
-							</span>
-							Import from Figma
-						</button>
-						<button type="button" className="start-quick__btn" onClick={() => setDialog('brief')}>
-							<span className="start-option__icon start-option__icon--brief" aria-hidden>
-								✎
-							</span>
-							Start from a brief
-						</button>
-						<button type="button" className="start-quick__btn" onClick={() => setDialog('url')}>
-							<span className="start-option__icon start-option__icon--url" aria-hidden>
-								↗
-							</span>
-							Import a website
-						</button>
-						<button type="button" className="start-quick__btn" onClick={() => setDialog('sitemap')} data-testid="import-sitemap">
-							<span className="start-option__icon start-option__icon--sitemap" aria-hidden>
-								☰
-							</span>
-							Import sitemap
+					<h2>Create your first project</h2>
+					<p>Design a few pages, then link them into a journey.</p>
+					<div className="app-empty__actions">
+						<button type="button" className="btn btn-primary btn-lg" onClick={() => setDialog(true)}>
+							New project
 						</button>
 					</div>
 				</section>
@@ -247,7 +153,7 @@ export function AppHomePage() {
 						</li>
 					))}
 					<li>
-						<button type="button" className="project-card project-card--new" onClick={() => setDialog('figma')}>
+						<button type="button" className="project-card project-card--new" onClick={() => setDialog(true)}>
 							<span aria-hidden>+</span>
 							New project
 						</button>
@@ -255,7 +161,7 @@ export function AppHomePage() {
 				</ul>
 			)}
 
-			{dialog ? <NewProjectDialog initial={dialog} planTier={planTier} onClose={() => setDialog(null)} /> : null}
+			{dialog ? <NewProjectDialog onClose={() => setDialog(false)} /> : null}
 		</div>
 	);
 }

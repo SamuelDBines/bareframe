@@ -6,7 +6,7 @@ import {
 	replaceProjectDocument,
 	type AuthActor,
 } from '../db/projects.js';
-import { assertScreenCountForUser } from '../plans/limits.js';
+import { assertScreenCount } from '../plans/limits.js';
 import { assertResolvedPublicHost, isAllowedPublicUrl } from '../render/ssrf.js';
 import { capturePageWithPlaywright } from '../render/playwright-capture.js';
 import { runWebsiteScreenshotImport } from '../website-import/run.js';
@@ -54,7 +54,7 @@ export async function importSitemapIntoProject(
 		capturePageWithPlaywright,
 	);
 
-	await assertScreenCountForUser(pool, userId, built.document);
+	assertScreenCount(built.document);
 	const version = await replaceProjectDocument(pool, projectId, userId, built.document, baseVersion);
 
 	const connectorCount = built.document.project.connectors.length;

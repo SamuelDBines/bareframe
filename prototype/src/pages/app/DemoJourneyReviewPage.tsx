@@ -7,9 +7,9 @@ import { AppReviewPanel } from './AppReviewPanel';
 export function DemoJourneyReviewPage() {
   return (
     <ExampleShell
-      kicker="Example flow map + AI review"
+      kicker="Example journey + AI check"
       title="Social queue sign-in"
-      lead="Three screens from landing to queue, with AI findings pinned to the map. Try “Apply fix”, then open the prototype."
+      lead="Three pages from landing to queue, with the AI check’s notes beside them. Open the prototype to click through."
     >
       <DesignerWorkspace
         projectId={demoReviewProjectId}
@@ -27,7 +27,7 @@ export function DemoShareCanvasPage() {
     <ExampleShell
       kicker="Example share link"
       title="Shared prototype link"
-      lead="What a stakeholder sees when you send a share link: the read-only map and the click-through prototype."
+      lead="What a stakeholder sees when you send a share link: the read-only journey and the click-through prototype."
     >
       <div className="app-share-layout">
         <DesignerWorkspace demoReview readOnly embedded review={{ demo: true }} />

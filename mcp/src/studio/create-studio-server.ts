@@ -744,7 +744,7 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 		'review_project',
 		{
 			description:
-				'Run an AI UX review pass on a project canvas. Adds callouts and returns structured issues (requires Pro MCP access).',
+				'Run an AI UX review pass on a project canvas. Returns structured issues.',
 			inputSchema: {
 				projectId: z.string(),
 				waitSeconds: z.number().int().min(1).max(120).optional().default(45),

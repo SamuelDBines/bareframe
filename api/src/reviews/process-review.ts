@@ -1,12 +1,7 @@
 import type pg from 'pg';
-import {
-  applyProjectCommand,
-  createDefaultCommandContext,
-  type ProjectDocument,
-} from '@bareframe/designer-core';
-import { isValidComponentSlug } from '../catalog/components.js';
+import type { ProjectDocument } from '@bareframe/designer-core';
 import { getProjectById } from '../db/projects.js';
-import { incrementReviewUsage } from '../plans/limits.js';
+import { refundReview } from '../plans/limits.js';
 
 export type ReviewIssueCategory =
   | 'ux_problem'
@@ -23,6 +18,7 @@ export type ReviewIssue = {
   title: string;
   explanation: string;
   fix: string;
+  pageId?: string;
   frameId?: string;
   stepRef?: string;
   annotationId?: string;
@@ -168,43 +164,10 @@ export async function processReviewRun(
       pageCount: doc.project.pages.length,
     });
 
-    const ctx = createDefaultCommandContext(isValidComponentSlug);
-    let document = doc;
-    const issues: ReviewIssue[] = [];
-
-    for (const template of out.issues) {
-      const issue: ReviewIssue = {
-        ...template,
-        id: template.id || newIssueId(),
-        status: template.status ?? 'open',
-      };
-      const frameId = issue.frameId ?? document.project.frames[0]?.id;
-      if (frameId) {
-        const ann = applyProjectCommand(
-          document,
-          {
-            type: 'add_annotation',
-            frameId,
-            kind: 'callout',
-            target: { kind: 'rect', x: 20, y: 64 + issues.length * 52, w: 300, h: 48 },
-            text: `${issue.title}\n${issue.explanation}`,
-          },
-          ctx,
-        );
-        document = ann.document;
-        const annotations = document.project.annotations;
-        issue.annotationId = annotations[annotations.length - 1]?.id;
-        issue.frameId = frameId;
-      }
-      issues.push(issue);
-    }
-
-    const newVersion = project.version + 1;
-    await pool.query(`UPDATE projects SET document = $2, version = $3, updated_at = NOW() WHERE id = $1`, [
-      project.id,
-      JSON.stringify(document),
-      newVersion,
-    ]);
+    // Findings live on the run, not in the document: writing there would clash with unsaved edits.
+    const issues = out.issues.map(
+      (issue): ReviewIssue => ({ ...issue, id: issue.id || newIssueId(), status: issue.status ?? 'open' }),
+    );
 
     const diff = computeReviewDiff(previousIssues, issues);
 
@@ -220,9 +183,10 @@ export async function processReviewRun(
       `UPDATE review_runs SET status = 'completed', issues = $2, summary = $3, completed_at = NOW() WHERE id = $1`,
       [runId, JSON.stringify(issues), JSON.stringify(summary)],
     );
-    await incrementReviewUsage(pool, userId);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Review failed';
+    // The cause goes to the server log; people see a plain message.
+    const message = 'The check could not finish.';
+    await refundReview(pool, userId);
     await pool.query(`UPDATE review_runs SET status = 'failed', error_message = $2 WHERE id = $1`, [
       runId,
       message,

@@ -3946,16 +3946,20 @@ var register_default = defineScreen({
       "Single step",
       "Full registration on one screen",
       ["Create account", "Sign in"],
-      (device) => stack([
-        h1("Create your account"),
-        copy("Start with a free workspace. Upgrade any time."),
-        field("Full name", "Your name"),
-        field("Work email", "you@company.com"),
-        field("Password", "At least 8 characters"),
-        btn("Create account", "primary"),
-        btn("Sign in", "ghost"),
-        ...device !== "phone" ? [alert("By continuing you agree to our terms and privacy policy.", "info")] : []
-      ], 18, 28)
+      () => stack(
+        [
+          h1("Create your account"),
+          copy("Start with a free workspace. Upgrade any time."),
+          field("Full name", "Your name"),
+          field("Work email", "you@company.com"),
+          field("Password", "At least 8 characters"),
+          btn("Create account", "primary"),
+          btn("Sign in", "ghost"),
+          alert("By continuing you agree to our terms and privacy policy.", "info")
+        ],
+        18,
+        28
+      )
     ),
     variant(
       "multi-step",
@@ -3978,9 +3982,10 @@ var register_default = defineScreen({
       "Social plus email",
       "SSO options with email signup below",
       ["Continue with Google", "Create account", "Sign in"],
-      (device) => {
-        const body = [
+      (_device) => stack(
+        [
           h1("Get started free"),
+          copy("Unlimited viewers on every plan."),
           btn("Continue with Google", "primary"),
           btn("Continue with Apple", "secondary"),
           copy("Or register with email"),
@@ -3988,12 +3993,10 @@ var register_default = defineScreen({
           field("Password", "Create a password"),
           btn("Create account", "primary"),
           btn("Sign in", "ghost")
-        ];
-        if (device === "tablet" || device === "desktop") {
-          body.splice(1, 0, card("Teams", "Unlimited viewers on every plan.", "outlined"));
-        }
-        return stack(body, 16, 28);
-      }
+        ],
+        16,
+        28
+      )
     ),
     variant(
       "invite",

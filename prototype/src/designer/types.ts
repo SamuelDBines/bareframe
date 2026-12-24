@@ -79,6 +79,8 @@ export type Page = {
 	nodes: Record<string, DesignNode>;
 	/** What this screen is for, from "Describe your product". */
 	brief?: ScreenBrief;
+	/** Laid out in the page designer: show its own content, never a generated or template preview. */
+	handEdited?: boolean;
 };
 
 export type Frame = {
@@ -162,6 +164,7 @@ export type DesignerProject = {
 export type EditScope = 'base' | 'breakpoint';
 
 export type DesignerUiState = {
+	save?: SaveState;
 	activePageId: string;
 	selectedFrameId: string | null;
 	selectedNodeId: string | null;
@@ -174,6 +177,9 @@ export type DesignerUiState = {
 	mobilePanel: 'none' | 'left' | 'right';
 };
 
+/** Where the open project's latest edit has got to. */
+export type SaveState = 'saved' | 'saving' | 'failed' | 'conflict' | 'load-failed';
+
 export type DesignerState = {
 	project: DesignerProject;
 	ui: DesignerUiState;
@@ -181,4 +187,6 @@ export type DesignerState = {
 	historyIndex: number;
 	/** Last project written by the server (e.g. an AI-generated flow) and its version, for cloud sync. */
 	remote?: { version: number; project: DesignerProject };
+	/** The last mergeable edit, so a burst of typing or a drag undoes as one step. */
+	merge?: { key: string; at: number };
 };

@@ -4,10 +4,10 @@ import '../../marketing/marketing.css';
 const EXAMPLES = [
   {
     title: 'Social queue sign-in',
-    body: 'Three screens from landing to queue, with AI findings pinned to the map. Try “Apply fix” and the prototype.',
+    body: 'Three pages from landing to queue, with the AI check’s notes beside them. Try the prototype.',
     to: '/demo/journey-review',
     cta: 'Open example',
-    tag: 'Flow map + AI review',
+    tag: 'Journey + AI check',
   },
   {
     title: 'LatticeDesk workspace & approvals',
@@ -48,15 +48,8 @@ const EXAMPLES = [
     tag: 'Booking flow',
   },
   {
-    title: 'Interactive sign-up flow',
-    body: 'A six-screen sign-up and upgrade journey. Click a flag to see the finding, then add the missing screen.',
-    to: '/demo/flow-map',
-    cta: 'Open example',
-    tag: 'Live demo',
-  },
-  {
     title: 'Shared prototype link',
-    body: 'What a stakeholder sees when you send a share link: the read-only map and click-through prototype.',
+    body: 'What a stakeholder sees when you send a share link: the read-only journey and click-through prototype.',
     to: '/demo/share-canvas',
     cta: 'Open example',
     tag: 'Share link',
@@ -70,7 +63,7 @@ export function ExamplesPage() {
         <span className="bx-kicker">Examples</span>
         <h1>See Bareframe on a real flow</h1>
         <p className="bx-lead">
-          Sample projects you can open without an account, from quick reviews to multi-branch journeys with
+          Sample projects you can open without an account, from three pages to multi-branch journeys with
           click-through prototypes. Fictional data only.
         </p>
       </header>

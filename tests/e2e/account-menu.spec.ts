@@ -12,10 +12,6 @@ async function mockSignedIn(page: Page) {
 				user: { id: 1, login: 'SamuelDBines', name: 'Sam', avatarUrl: null, email: 'sam@example.com' },
 			});
 		}
-		if (p.endsWith('/api/plan')) return json({ tier: 'free' });
-		if (p.endsWith('/api/billing/config')) {
-			return json({ stripeEnabled: false, priceLabel: '£20/month', planName: 'Bareframe Pro' });
-		}
 		if (p.endsWith('/api/projects')) return json({ projects: [] });
 		return json({ error: 'not_found' }, 404);
 	});
@@ -39,10 +35,6 @@ test.describe('account header menu', () => {
 						email: 'sam@example.com',
 					},
 				});
-			}
-			if (p.endsWith('/api/plan')) return json({ tier: 'free' });
-			if (p.endsWith('/api/billing/config')) {
-				return json({ stripeEnabled: false, priceLabel: '£20/month', planName: 'Bareframe Pro' });
 			}
 			if (p.endsWith('/api/projects')) return json({ projects: [] });
 			return json({ error: 'not_found' }, 404);
@@ -68,10 +60,6 @@ test.describe('account header menu', () => {
 						email: 'sam@example.com',
 					},
 				});
-			}
-			if (p.endsWith('/api/plan')) return json({ tier: 'free' });
-			if (p.endsWith('/api/billing/config')) {
-				return json({ stripeEnabled: false, priceLabel: '£20/month', planName: 'Bareframe Pro' });
 			}
 			if (p.endsWith('/api/projects')) return json({ projects: [] });
 			return json({ error: 'not_found' }, 404);
@@ -113,6 +101,6 @@ test.describe('account header menu', () => {
 		await page.getByTestId('account-menu-settings').click();
 		await expect(page).toHaveURL(/#\/app\/settings$/);
 		await expect(page.getByTestId('account-settings-page')).toBeVisible();
-		await expect(page.getByTestId('account-plan-tier')).toHaveText('Free');
+		await expect(page.getByText(/upgrade|£|Pro plan/i)).toHaveCount(0);
 	});
 });

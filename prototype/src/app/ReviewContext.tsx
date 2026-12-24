@@ -1,23 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDesigner } from '../designer/store';
 import { DEMO_REVIEW_ISSUES, demoReviewProjectId } from '../designer/demoReviewProject';
-import { FLOW_CARD_HEIGHT, FLOW_CARD_GAP_Y } from '../designer/flowmap/flowMapLayout';
 import { friendlyError, isAiUnavailable } from './apiError';
 import { getReviewRun, listReviewRuns, patchReviewIssue, startReview, type ReviewIssue } from './reviewApi';
 
 export type Severity = 'critical' | 'major' | 'minor' | 'info';
 
 export const SEVERITY_ORDER: Severity[] = ['critical', 'major', 'minor', 'info'];
-
-export const CATEGORY_LABEL: Record<string, string> = {
-	ux_problem: 'UX friction',
-	missing_state: 'Missing screen',
-	missing_screen: 'Missing screen',
-	drop_off_estimate: 'Drop-off risk',
-	accessibility: 'Accessibility',
-	design_consistency: 'Consistency',
-	alternative_solution: 'Idea',
-};
 
 export function severityOf(issue: { severity: string }): Severity {
 	return (SEVERITY_ORDER as string[]).includes(issue.severity) ? (issue.severity as Severity) : 'info';
@@ -32,9 +21,9 @@ export type ReviewState = {
 	demo: boolean;
 	setActiveIssue: (id: string | null) => void;
 	runReview: () => Promise<void>;
-	applyFix: (issue: ReviewIssue) => void;
-	dismiss: (issue: ReviewIssue) => void;
-	canApply: (issue: ReviewIssue) => boolean;
+	/** A check has finished, even if it found nothing. */
+	checked: boolean;
+	resolve: (issue: ReviewIssue) => void;
 };
 
 const ReviewContext = createContext<ReviewState | null>(null);
@@ -56,7 +45,7 @@ export function ReviewProvider({
 	demo?: boolean;
 	children: ReactNode;
 }) {
-	const { state, dispatch } = useDesigner();
+	const { state } = useDesigner();
 	const frames = state.project.frames;
 	const [issues, setIssues] = useState<ReviewIssue[]>([]);
 	const [runId, setRunId] = useState<string | null>(null);
@@ -122,19 +111,19 @@ export function ReviewProvider({
 						if (pollRef.current) window.clearInterval(pollRef.current);
 						setIssues(run.issues ?? []);
 						setStatus(run.status === 'completed' ? 'ready' : 'failed');
-						if (run.status === 'failed') setNotice('That review didn’t finish. Please run it again.');
+						if (run.status === 'failed') setNotice('That check didn’t finish. Please run it again.');
 					})
 					.catch(() => undefined);
 			}, 900);
 		} catch (e) {
 			if (isAiUnavailable(e)) setAiUnavailable(true);
-			else setNotice(friendlyError(e, 'We couldn’t start the review. Please try again.'));
+			else setNotice(friendlyError(e, 'We couldn’t start the check. Please try again.'));
 			setStatus(issues.length ? 'ready' : 'idle');
 		}
 	}, [demo, projectId, issues.length]);
 
 	const setIssueStatus = useCallback(
-		(issue: ReviewIssue, next: 'resolved' | 'dismissed') => {
+		(issue: ReviewIssue, next: 'resolved') => {
 			setIssues((prev) => prev.map((i) => (i.id === issue.id ? { ...i, status: next } : i)));
 			if (!demo && projectId && runId) {
 				void patchReviewIssue(projectId, runId, issue.id, next).catch(() =>
@@ -145,45 +134,7 @@ export function ReviewProvider({
 		[demo, projectId, runId],
 	);
 
-	const canApply = useCallback((issue: ReviewIssue) => Boolean(issue.frameId && frames.some((f) => f.id === issue.frameId)), [frames]);
-
-	const applyFix = useCallback(
-		(issue: ReviewIssue) => {
-			const frame = frames.find((f) => f.id === issue.frameId);
-			if (!frame) return;
-			if (issue.category === 'missing_state' || issue.category === 'missing_screen') {
-				const name = issue.title.length > 40 ? `${issue.title.slice(0, 38)}…` : issue.title;
-				const newId = `frame-fix-${issue.id}`;
-				// Drop the new screen under the lowest card in the same column so nothing overlaps.
-				const column = frames.filter((f) => !f.ghost && Math.abs(f.x - frame.x) < 40);
-				const below = Math.max(...column.map((f) => f.y)) + FLOW_CARD_HEIGHT + FLOW_CARD_GAP_Y;
-				dispatch({
-					type: 'addScreen',
-					frameId: newId,
-					name: `New: ${name}`,
-					heading: name,
-					body: issue.fix,
-					x: frame.x,
-					y: below,
-					connectFrom: { frameId: frame.id, label: 'Edge case' },
-				});
-			} else {
-				dispatch({
-					type: 'addAnnotation',
-					annotation: {
-						frameId: frame.id,
-						kind: 'note',
-						target: { kind: 'rect', x: 16, y: 16, w: 280, h: 48 },
-						text: `Fix: ${issue.fix}`,
-					},
-				});
-			}
-			setIssueStatus(issue, 'resolved');
-		},
-		[dispatch, frames, setIssueStatus],
-	);
-
-	const dismiss = useCallback((issue: ReviewIssue) => setIssueStatus(issue, 'dismissed'), [setIssueStatus]);
+	const resolve = useCallback((issue: ReviewIssue) => setIssueStatus(issue, 'resolved'), [setIssueStatus]);
 
 	const value = useMemo<ReviewState>(
 		() => ({
@@ -195,11 +146,10 @@ export function ReviewProvider({
 			demo,
 			setActiveIssue,
 			runReview,
-			applyFix,
-			dismiss,
-			canApply,
+			checked: status === 'ready',
+			resolve,
 		}),
-		[issues, status, aiUnavailable, notice, activeIssueId, demo, runReview, applyFix, dismiss, canApply],
+		[issues, status, aiUnavailable, notice, activeIssueId, demo, runReview, resolve],
 	);
 
 	return <ReviewContext.Provider value={value}>{children}</ReviewContext.Provider>;

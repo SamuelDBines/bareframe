@@ -8,14 +8,13 @@ import { DesignerEditor } from './pages/designer/Editor';
 import { DesignerLayout } from './pages/designer/DesignerLayout';
 import { ExportPage } from './pages/designer/Export';
 import { RecordingsPage } from './pages/designer/Recordings';
-import { ExtensionSetupPage } from './pages/app/ExtensionSetupPage';
 import { ProjectSettingsPage } from './pages/designer/ProjectSettings';
 import { ThemesWorkspace } from './pages/designer/ThemesWorkspace';
+import { ExtensionSetupPage } from './pages/app/ExtensionSetupPage';
 import { NewProductPage } from './pages/designer/NewProductPage';
 import { PackageGeneratingPage } from './pages/designer/PackageGeneratingPage';
 import { PackageReviewPage } from './pages/designer/PackageReviewPage';
 import { SharePackagePage } from './pages/designer/SharePackagePage';
-import { FlowMapDemoPage } from './pages/designer/FlowMapDemoPage';
 
 export default function DesignerApp() {
 	return (
@@ -32,7 +31,6 @@ export default function DesignerApp() {
 								<Route path="product/generating/:jobId" element={<PackageGeneratingPage />} />
 								<Route path="product/:packageId" element={<PackageReviewPage />} />
 								<Route path="demo/package-review" element={<PackageReviewPage demo />} />
-								<Route path="demo/flow-map" element={<FlowMapDemoPage />} />
 								<Route path="share/:token" element={<SharePackagePage />} />
 								<Route path="themes" element={<ThemesWorkspace />} />
 								<Route path="theme" element={<ThemesWorkspace />} />

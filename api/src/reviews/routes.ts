@@ -3,12 +3,9 @@ import type pg from 'pg';
 import type { Config } from '../config.js';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
 import { assertProjectAccess, ProjectAccessError } from '../db/projects.js';
-import {
-  assertCanRunReview,
-  assertFeature,
-  getPlanSummary,
-  PlanLimitError,
-} from '../plans/limits.js';
+import { getPlanSummary, PlanLimitError, reserveReview } from '../plans/limits.js';
+import Anthropic from '@anthropic-ai/sdk';
+import { createClaudeReviewLlm } from './claude.js';
 import { createOpenAiCompatibleReviewLlm } from './llm.js';
 import {
   createFixtureReviewLlm,
@@ -20,7 +17,12 @@ import {
 } from './process-review.js';
 import { createDeterministicReviewLlm } from './deterministic.js';
 
-function reviewLlmForProject(config: Config, projectDoc: import('@bareframe/designer-core').ProjectDocument) {
+function reviewLlmForProject(
+  config: Config,
+  claude: Anthropic | null,
+  projectDoc: import('@bareframe/designer-core').ProjectDocument,
+) {
+  if (claude) return createClaudeReviewLlm(claude, projectDoc);
   if (config.llmAdapter === 'openai_compatible' && config.llmApiKey && config.llmBaseUrl && config.llmModel) {
     return createOpenAiCompatibleReviewLlm(config, projectDoc);
   }
@@ -32,6 +34,7 @@ function reviewLlmForProject(config: Config, projectDoc: import('@bareframe/desi
 
 export function createReviewsRouter(pool: pg.Pool, config: Config) {
   const auth = createProjectAuthMiddleware(pool, config);
+  const claude = config.anthropicApiKey ? new Anthropic({ apiKey: config.anthropicApiKey, timeout: 60_000 }) : null;
   const router = new Hono();
   router.use('*', auth);
 
@@ -64,17 +67,15 @@ export function createReviewsRouter(pool: pg.Pool, config: Config) {
         actor,
         actor.kind === 'token' ? 'reviews:write' : undefined,
       );
-      if (actor.kind === 'token') {
-        await assertFeature(pool, actor.userId, 'mcpStudioTools');
-      }
-      await assertCanRunReview(pool, actor.userId);
+      await reserveReview(pool, actor.userId);
       const runId = await createReviewRun(pool, projectId, actor.userId);
-      const llm = reviewLlmForProject(config, project.document);
+      const llm = reviewLlmForProject(config, claude, project.document);
       if (process.env.REVIEW_INLINE === '1' || config.nodeEnv === 'test') {
         await processReviewRun(pool, runId, actor.userId, llm);
       } else {
         setImmediate(() => {
-          void processReviewRun(pool, runId, actor.userId, llm);
+          // Already recorded on the run; without this catch a failed check would stop the server.
+          processReviewRun(pool, runId, actor.userId, llm).catch((err) => console.error('AI check failed', err));
         });
       }
       const run = await getReviewRun(pool, runId, actor.userId);

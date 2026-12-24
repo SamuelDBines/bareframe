@@ -12,10 +12,11 @@ export type Config = {
 	llmBaseUrl: string | null;
 	llmApiKey: string | null;
 	llmModel: string | null;
+	/** Turns on the AI check. */
+	anthropicApiKey: string | null;
 	packageMonthlyLimit: number;
 	packageRateLimitPerHour: number;
 	stripeSecretKey: string | null;
-	stripePriceId: string | null;
 	stripeWebhookSecret: string | null;
 	figmaAccessToken: string | null;
 	githubInstallAppSlug: string | null;
@@ -57,10 +58,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 		llmBaseUrl: llmBase,
 		llmApiKey: llmKey,
 		llmModel: llmModel,
+		anthropicApiKey: env.ANTHROPIC_API_KEY?.trim() || null,
 		packageMonthlyLimit: Number(env.PACKAGE_MONTHLY_LIMIT ?? 10),
 		packageRateLimitPerHour: Number(env.PACKAGE_RATE_LIMIT_PER_HOUR ?? 5),
 		stripeSecretKey: env.STRIPE_SECRET_KEY ?? null,
-		stripePriceId: env.STRIPE_PRICE_ID ?? null,
 		stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET ?? null,
 		figmaAccessToken: env.FIGMA_ACCESS_TOKEN ?? null,
 		githubInstallAppSlug: env.GITHUB_INSTALL_APP_SLUG?.trim() ?? null,

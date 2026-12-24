@@ -246,3 +246,12 @@
 .page-node[data-drop='inside'] {
 	background: var(--bx-accent-softer, #f7f5ff);
 }
+
+/* An empty state's button appears once it has a label. */
+.page-view .bf-empty .bf-btn:empty {
+	display: none;
+}
+
+.page-view .bf-stat-card {
+	max-width: none;
+}

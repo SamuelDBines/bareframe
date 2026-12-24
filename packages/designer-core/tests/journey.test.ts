@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import {
+	applyJourney,
+	applyProjectCommand,
+	createDefaultCommandContext,
+	createEmptyProjectDocument,
+	defaultNewId,
+
+	readJourney,
+	type JourneyInput,
+} from '../src/index.js';
+
+const empty = () => createEmptyProjectDocument('p', 'Walks', 'light', { newId: defaultNewId });
+const button = (children: string) => ({ kind: 'component' as const, slug: 'button', props: { children } });
+
+const WALKS: JourneyInput = {
+	pages: [
+		{ name: 'Find a walk', blocks: [{ kind: 'text', tag: 'h1', text: 'Find a walk' }, { kind: 'row', stackOnPhone: true, layout: { justify: 'space-between' }, children: [button('Show walks')] }] },
+		{ name: 'Results', blocks: [{ kind: 'component', slug: 'select', props: { options: ['Near', 'Far'] } }] },
+	],
+	links: [{ from: 'Find a walk', to: 'Results', button: 'show walks' }],
+	start: 'Find a walk',
+};
+
+describe('journeys', () => {
+	it('writes pages, puts them on the journey and ties links to buttons', () => {
+		const { document, notes } = applyJourney(empty(), WALKS, defaultNewId);
+		const { pages, frames, connectors, prototypeEntryFrameId } = document.project;
+		expect(notes).toEqual([]);
+		// The empty page a new project starts with is gone.
+		expect(pages.map((p) => p.name)).toEqual(['Find a walk', 'Results']);
+		expect(frames).toHaveLength(2);
+		expect(frames[1]!.x).toBeGreaterThan(frames[0]!.x);
+		expect(prototypeEntryFrameId).toBe(frames[0]!.id);
+		expect(pages[0]!.nodes[connectors[0]!.fromNodeId!]!.instance!.props!.children).toBe('Show walks');
+	});
+
+	it('reads back what was written, and writing that again changes nothing', () => {
+		const first = readJourney(applyJourney(empty(), WALKS, defaultNewId).document);
+		expect(first.pages[0]!.blocks).toEqual(WALKS.pages![0]!.blocks);
+		const { onJourney: _, ...results } = first.pages[1]!;
+		const doc = applyJourney(empty(), WALKS, defaultNewId).document;
+		const again = applyJourney(doc, { pages: [{ name: results.name, blocks: results.blocks }] }, defaultNewId).document;
+		expect(readJourney(again).links).toEqual(readJourney(doc).links);
+		expect(readJourney(again).pages.map((p) => p.blocks)).toEqual(readJourney(doc).pages.map((p) => p.blocks));
+	});
+
+	it('leaves other pages, positions and links alone when one page changes', () => {
+		const doc = applyJourney(empty(), WALKS, defaultNewId).document;
+		doc.project.frames[0]!.x = 999;
+		const next = applyJourney(
+			doc,
+			{
+				pages: [
+					{ name: 'find a walk', blocks: [button('Show walks')] },
+					{ name: 'No walks', blocks: [] },
+				],
+				links: [{ from: 'Find a walk', to: 'No walks', label: 'Nothing nearby' }],
+			},
+			defaultNewId,
+		).document.project;
+		expect(next.pages).toHaveLength(3);
+		expect(next.pages[1]).toEqual(doc.project.pages[1]);
+		expect(next.frames[0]!.x).toBe(999);
+		// The kept link follows its button into the new version of the page.
+		expect(next.pages[0]!.nodes[next.connectors[0]!.fromNodeId!]).toBeDefined();
+		expect(next.frames[2]!.y).toBeGreaterThan(next.frames[1]!.y);
+	});
+
+	it('removes links on request', () => {
+		const doc = applyJourney(empty(), WALKS, defaultNewId).document;
+		const next = applyJourney(doc, { removeLinks: [{ from: 'Find a walk', to: 'Results' }] }, defaultNewId).document;
+		expect(next.project.connectors).toEqual([]);
+	});
+
+	it('explains mistakes in words an AI can act on', () => {
+		const ctx = createDefaultCommandContext(() => true);
+		const run = (journey: unknown) => () => applyProjectCommand(empty(), { type: 'design_pages', journey } as never, ctx);
+		expect(run({ pages: [{ name: 'A', blocks: [] }], links: [{ from: 'A', to: 'B' }] })).toThrow(/no page called "B"\. Pages: A/);
+		expect(run({ pages: [{ name: 'A', blocks: [{ kind: 'component', slug: 'carousel' }] }] })).toThrow(/Unknown component .*carousel/);
+		const { notes } = applyJourney(empty(), { pages: [{ name: 'A', blocks: [] }, { name: 'B', blocks: [] }], links: [{ from: 'A', to: 'B', button: 'Go' }] }, defaultNewId);
+		expect(notes[0]).toMatch(/no button called "Go"/);
+	});
+
+});

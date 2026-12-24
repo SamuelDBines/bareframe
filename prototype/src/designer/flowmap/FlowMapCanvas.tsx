@@ -360,12 +360,7 @@ export function FlowMapCanvas({
 	useEffect(() => {
 		const el = containerRef.current;
 		if (!el) return;
-		// WebKit rounds the height differently as the page scrolls; a 1px change must not refit the map.
-		const ro = new ResizeObserver(() =>
-			setViewport((v) =>
-				Math.abs(v.w - el.clientWidth) < 2 && Math.abs(v.h - el.clientHeight) < 2 ? v : { w: el.clientWidth, h: el.clientHeight },
-			),
-		);
+		const ro = new ResizeObserver(() => setViewport({ w: el.clientWidth, h: el.clientHeight }));
 		ro.observe(el);
 		setViewport({ w: el.clientWidth, h: el.clientHeight });
 		return () => ro.disconnect();

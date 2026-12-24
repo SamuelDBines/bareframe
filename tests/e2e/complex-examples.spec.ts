@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '@playwright/test';
 
 const JOURNEY_MAP_ROUTES = [
@@ -12,7 +13,7 @@ test.describe('public journey examples', () => {
 		await expect(page.getByRole('heading', { name: /See Bareframe on a real flow/i })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Complex journeys' })).toHaveCount(0);
 		const cards = page.locator('.example-card');
-		expect(await cards.count()).toBe(7);
+		expect(await cards.count()).toBe(8);
 		await expect(page.getByRole('link', { name: /LatticeDesk workspace/i })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Arbor Market/i })).toBeVisible();
 		await expect(page.getByRole('link', { name: /MedSchedule appointments/i })).toBeVisible();
@@ -45,7 +46,7 @@ test.describe('public journey examples', () => {
 		const hrefs = await page.locator('.example-card').evaluateAll((cards) =>
 			cards.map((c) => (c.closest('a') ?? c.querySelector('a'))?.getAttribute('href') ?? ''),
 		);
-		expect(hrefs).toHaveLength(7);
+		expect(hrefs).toHaveLength(8);
 		for (const href of hrefs) {
 			await page.goto(`/${href.replace(/^\//, '')}`);
 			await expect(page.getByTestId('example-stage'), href).toBeVisible({ timeout: 30_000 });
@@ -60,7 +61,12 @@ test.describe('public journey examples', () => {
 		await page.goto('/#/demo/b2b-workspace');
 		const viewport = page.getByTestId('flow-map-viewport');
 		await expect(page.locator('.flow-map-card').first()).toBeVisible({ timeout: 30_000 });
-		// Wait for the initial fit to settle, then note the map's camera.
+		// Wait for the initial fit to settle, then note the map's camera. The map refits when the web
+		// font changes the toolbar's height, and slow browsers draw that late, so wait for real frames.
+		await page.evaluate(async () => {
+			await document.fonts.ready;
+			for (let i = 0; i < 5; i++) await new Promise((r) => requestAnimationFrame(r));
+		});
 		await page.waitForTimeout(700);
 		const camera = () => page.locator('.flow-map-world').evaluate((el) => (el as HTMLElement).style.transform);
 		const before = await camera();
@@ -80,19 +86,71 @@ test.describe('public journey examples', () => {
 });
 
 test.describe('homepage', () => {
-	test('shows one page at three sizes and offers no paid plan', async ({ page }) => {
+	/** Scroll to the middle of one of the story's steps. */
+	const scrollToStep = (page: Page, step: number) =>
+		page.evaluate((i) => {
+			const story = document.querySelector<HTMLElement>('.story')!;
+			const stage = story.firstElementChild as HTMLElement;
+			const top = parseFloat(getComputedStyle(stage).top);
+			const distance = story.offsetHeight - stage.offsetHeight;
+			window.scrollTo({ top: story.getBoundingClientRect().top + window.scrollY - top + (distance * (i + 0.5)) / 5, behavior: 'instant' });
+		}, step);
+
+	test('scrolling tells the story: three sizes, the journey, where people leave', async ({ page }) => {
 		await page.goto('/#/');
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText(/pages and the journey between them/);
+		await expect(page.locator('.hero__title')).toHaveText(/pages and the journey between them/);
 		const demo = page.getByTestId('page-demo');
-		const width = () => demo.getByTestId('page-view').evaluate((el) => (el as HTMLElement).style.width);
-		const widths = [];
-		for (const name of [/Mobile/, /Tablet/, /Desktop/]) {
-			await demo.getByRole('button', { name }).click();
-			widths.push(parseInt(await width(), 10));
+		const width = () => demo.getByTestId('page-view').first().evaluate((el) => parseInt((el as HTMLElement).style.width, 10));
+		const notes = demo.getByRole('complementary', { name: 'Where people leave' });
+
+		for (const [step, w] of [[0, 1120], [1, 768], [2, 390]] as const) {
+			await scrollToStep(page, step);
+			// WebKit without a GPU can take several seconds over its first paint.
+			await expect.poll(width, { timeout: 15_000 }).toBe(w);
 		}
-		expect(widths[0]).toBeLessThan(widths[1]!);
-		expect(widths[1]).toBeLessThan(widths[2]!);
+		await expect(notes).toBeHidden();
+
+		await scrollToStep(page, 3);
+		await expect(demo.getByText('You are here')).toBeVisible();
+		// The whole journey fits on the stage.
+		await expect
+			.poll(() =>
+				demo.evaluate((el) => {
+					const stage = el.querySelector('.story__view')!.getBoundingClientRect();
+					return [...el.querySelectorAll('[data-testid="story-page"]')].filter((p) => {
+						const r = p.getBoundingClientRect();
+						return r.left >= stage.left && r.right <= stage.right && r.top >= stage.top && r.bottom <= stage.bottom;
+					}).length;
+				}),
+			)
+			.toBe(6);
+
+		await scrollToStep(page, 4);
+		await expect(notes.getByText('An account comes before the price')).toBeVisible();
+		await expect(demo.getByText('People leave here')).toHaveCount(2);
+
+		await scrollToStep(page, 0);
+		await expect.poll(width).toBe(1120);
 		await expect(page.getByText(/pricing|upgrade|£\d|per month/i)).toHaveCount(0);
+	});
+
+	test('picking a size moves the story to it', async ({ page }) => {
+		await page.goto('/#/');
+		const demo = page.getByTestId('page-demo');
+		for (const name of ['Mobile', 'Desktop', 'Tablet']) {
+			await demo.getByRole('button', { name: new RegExp(name) }).click();
+			await expect(demo.getByRole('button', { name: new RegExp(name) })).toHaveAttribute('aria-pressed', 'true');
+		}
+	});
+
+	test('hovering a size keeps its name readable', async ({ page, isMobile }) => {
+		test.skip(isMobile, 'Touch screens have no hover');
+		await page.goto('/#/');
+		const button = page.getByTestId('page-demo').getByRole('button', { name: /Mobile/ });
+		await button.hover();
+		await page.waitForTimeout(300);
+		// It used to turn white on white.
+		expect(await button.evaluate((el) => getComputedStyle(el).color)).not.toBe('rgb(255, 255, 255)');
 	});
 
 	test('old pricing links land on the homepage', async ({ page }) => {

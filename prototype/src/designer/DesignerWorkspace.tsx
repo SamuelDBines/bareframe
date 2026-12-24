@@ -10,6 +10,7 @@ import { useDesignerEditorChrome } from './useDesignerEditorChrome';
 import { AppCanvasChromeProvider, useAppCanvasChrome, type AppCanvasChromeValue } from './AppCanvasChrome';
 import { DemoReviewCameraFit } from './DemoReviewCameraFit';
 import { ReviewProvider } from '../app/ReviewContext';
+import type { ReviewIssue } from '../app/reviewApi';
 import type { ReactNode } from 'react';
 
 function WorkspaceInner({
@@ -76,7 +77,7 @@ type DesignerWorkspaceProps = {
 	appChrome?: AppCanvasChromeValue;
 	initialDocument?: import('@bareframe/designer-core').ProjectDocument | null;
 	/** Enables AI review flags on the map (shared with `aside`). */
-	review?: { projectId?: string; demo?: boolean };
+	review?: { projectId?: string; demo?: boolean; demoIssues?: ReviewIssue[] };
 	/** Side panel rendered inside the designer providers, beside the canvas. */
 	aside?: ReactNode;
 	openPrototypeOnMount?: boolean;
@@ -129,7 +130,7 @@ export function DesignerWorkspace({
 				/>
 				{demoReview ? <DemoReviewCameraFit useFlowMap={compactChrome ?? Boolean(demoReview)} /> : null}
 				{review ? (
-					<ReviewProvider projectId={review.projectId} demo={review.demo}>
+					<ReviewProvider projectId={review.projectId} demo={review.demo} demoIssues={review.demoIssues}>
 						{withAside(inner, aside)}
 					</ReviewProvider>
 				) : (

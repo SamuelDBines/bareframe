@@ -1,12 +1,16 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import * as z from 'zod';
 import { getComponent, listComponents, loadCatalog } from '../catalog.js';
+import { PAGE_COMPONENTS } from '@bareframe/designer-core';
 import { createStudioApiClient, type StudioApiClient } from './api-client.js';
 
 export const STUDIO_TOOL_NAMES = [
 	'list_projects',
 	'get_project',
 	'create_project',
+	'read_journey',
+	'design_pages',
+	'save_check',
 	'create_share_link',
 	'generate_flow',
 	'generate_screen_design',
@@ -35,6 +39,32 @@ export const STUDIO_TOOL_NAMES = [
 	'insert_template',
 ] as const;
 
+const PAGE_COMPONENT_GUIDE = Object.entries(PAGE_COMPONENTS)
+	.map(([slug, c]) => `- ${slug}: ${c.props}`)
+	.join('\n');
+
+const INSTRUCTIONS = `Bareframe is a canvas for roughing out responsive pages from real components and linking them into a click-through journey.
+
+The usual way to work:
+1. list_projects or create_project.
+2. read_journey to see the pages and links.
+3. design_pages to add or change pages and link them. The person sees changes appear on their canvas.
+4. save_check to tell them where people would get stuck. It appears beside their canvas.
+5. create_share_link with play=true for a link to the click-through prototype.
+
+Prefer these over the lower-level tools, which edit one node at a time.`;
+
+const BLOCK_GUIDE = `Blocks, top to bottom:
+- { "kind": "text", "tag": "h1" | "h2" | "h3" | "p", "text": "..." }
+- { "kind": "component", "slug": "button", "props": { "children": "Continue" } }
+- { "kind": "row", "children": [blocks] } side by side; columns, cards and fields stack on phones by themselves
+- { "kind": "stack", "children": [blocks] } one above the other
+- { "kind": "section", "children": [blocks] } a bordered box
+Groups and components also take "layout": { "gap", "padding": [top, right, bottom, left], "align": "start" | "center" | "end" | "stretch", "justify": "start" | "center" | "end" | "space-between", "widthMode": "fill" | "hug", "maxWidth" }. Pages have margins already.
+
+Components and their props:
+${PAGE_COMPONENT_GUIDE}`;
+
 type ProjectSummary = { id: string; name: string; version: number; updatedAt?: string };
 
 export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer {
@@ -44,7 +74,7 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 			name: 'bareframe-studio',
 			version: catalog.bareframeVersion,
 		},
-		{ capabilities: { logging: {} } },
+		{ capabilities: { logging: {} }, instructions: INSTRUCTIONS },
 	);
 
 	async function loadProject(projectId: string) {
@@ -105,6 +135,100 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 				},
 			);
 			return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+		},
+	);
+
+	server.registerTool(
+		'read_journey',
+		{
+			description:
+				'Read every page as plain blocks, and the links between them. This is the same shape design_pages takes, so read before you change a page. To check a design for problems, read it with this and then call save_check.',
+			inputSchema: { projectId: z.string() },
+			annotations: { readOnlyHint: true },
+		},
+		async ({ projectId }) => {
+			const journey = await api.request(`/api/projects/${projectId}/journey`);
+			return { content: [{ type: 'text', text: JSON.stringify(journey, null, 1) }] };
+		},
+	);
+
+	server.registerTool(
+		'design_pages',
+		{
+			description: `Add or change pages and link them into a journey, all in one call. A page whose name already exists has its content replaced, so send all of its blocks; pages you don't mention stay as they are. Pages are responsive: design one version for desktop, tablet and mobile.
+
+Links go from a button to a page, so the prototype can be clicked through. Include the paths where things go wrong (no results, payment declined), not only the happy one.
+
+${BLOCK_GUIDE}`,
+			inputSchema: {
+				projectId: z.string(),
+				pages: z
+					.array(
+						z.object({
+							id: z.string().optional().describe('Only needed when two pages share a name'),
+							name: z.string(),
+							blocks: z.array(z.record(z.unknown())).describe('Blocks as described above'),
+						}),
+					)
+					.optional(),
+				links: z
+					.array(
+						z.object({
+							from: z.string().describe('Page name'),
+							to: z.string().describe('Page name'),
+							button: z.string().optional().describe('The words on the button that leads there'),
+							label: z.string().optional().describe('What happens, when it is not a button, such as "No results"'),
+						}),
+					)
+					.optional(),
+				removeLinks: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
+				start: z.string().optional().describe('The page the prototype starts on'),
+			},
+		},
+		async ({ projectId, ...journey }) => {
+			const { version } = await api.request<{ version: number }>(`/api/projects/${projectId}/journey`);
+			const result = await api.request<{ version: number; effects: { notes: string[] } }>(`/api/projects/${projectId}/commands`, {
+				method: 'POST',
+				body: JSON.stringify({ baseVersion: version, command: { type: 'design_pages', journey } }),
+			});
+			const saved = await api.request<{ pages: { name: string }[]; links: unknown[] }>(`/api/projects/${projectId}/journey`);
+			const text = [
+				`Saved. The project has ${saved.pages.length} pages (${saved.pages.map((p) => p.name).join(', ')}) and ${saved.links.length} link${saved.links.length === 1 ? '' : 's'}.`,
+				...result.effects.notes,
+			].join('\n');
+			return { content: [{ type: 'text', text }] };
+		},
+	);
+
+	server.registerTool(
+		'save_check',
+		{
+			description: `Save what you found wrong with a journey, so it shows beside the person's canvas. Read the pages with read_journey first, then think as a first-time visitor going from page to page.
+
+Look for: a page with no way on, two buttons that seem to do the same thing, being asked for an account or details before seeing why, words that don't say what happens next, and missing pages for when things go wrong.
+
+These are rough drafts, so ignore placeholder copy and plain styling. Send at most 6 findings, worst first, and only ones you can point to. Each call replaces the check shown before it; send an empty list if nothing is wrong.`,
+			inputSchema: {
+				projectId: z.string(),
+				findings: z
+					.array(
+						z.object({
+							page: z.string().optional().describe('Page name'),
+							title: z.string().describe('What is wrong, in under 10 words'),
+							why: z.string().describe('One or two plain sentences on where someone gets stuck'),
+							fix: z.string().optional().describe('One concrete change'),
+							peopleLeave: z.boolean().optional().describe('True only if people would probably give up here'),
+						}),
+					)
+					.max(20),
+			},
+		},
+		async ({ projectId, findings }) => {
+			const { saved } = await api.request<{ saved: number }>(`/api/projects/${projectId}/findings`, {
+				method: 'POST',
+				body: JSON.stringify({ findings }),
+			});
+			return { content: [{ type: 'text', text: `Saved ${saved} finding${saved === 1 ? '' : 's'}. They show in the AI check panel beside the canvas.` }] };
 		},
 	);
 
@@ -744,7 +868,7 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 		'review_project',
 		{
 			description:
-				'Run an AI UX review pass on a project canvas. Returns structured issues.',
+				'Ask the Bareframe server to run its own AI check, if it has one set up. To check a journey yourself, use read_journey and save_check.',
 			inputSchema: {
 				projectId: z.string(),
 				waitSeconds: z.number().int().min(1).max(120).optional().default(45),

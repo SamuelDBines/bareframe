@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { DesignDevice } from '@bareframe/designer-core';
-import { useAiAvailable } from '../../app/useAiAvailable';
 import { useReview } from '../../app/ReviewContext';
 import { useAuth } from '../../auth/AuthContext';
 import { AppReviewPanel } from '../../pages/app/AppReviewPanel';
@@ -30,7 +29,6 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 	const { project, ui } = state;
 	const chrome = useAppCanvasChrome();
 	const review = useReview();
-	const aiAvailable = useAiAvailable();
 	const { status: authStatus } = useAuth();
 	const [view, setView] = useState<WorkspaceView>(readOnly ? 'journey' : 'design');
 	const [device, setDevice] = useState<DesignDevice>(() => (readOnly || window.innerWidth <= 820 ? 'phone' : 'desktop'));
@@ -107,7 +105,7 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 		);
 	}
 
-	const canCheck = !readOnly && Boolean(cloudProjectId) && Boolean(review) && aiAvailable;
+	const canCheck = !readOnly && Boolean(cloudProjectId) && Boolean(review);
 	const pagesList = <PagesList view={view} device={device} onOpenPage={openPage} />;
 
 	const canvas = (

@@ -1,7 +1,28 @@
 import { DesignerWorkspace } from '../../designer/DesignerWorkspace';
 import { demoReviewProjectId } from '../../designer/demoReviewProject';
+import { TRAILHEAD } from '../../designer/demoProjects/trailhead';
 import { ExampleShell } from '../designer/DemoFlowMapExamplePage';
 import { AppReviewPanel } from './AppReviewPanel';
+
+/** The homepage's journey, opened up: look around, click through it, read the check. */
+export function DemoFindAWalkPage() {
+  return (
+    <ExampleShell
+      kicker="Example journey"
+      title="Find a walk"
+      lead="Six pages from search to booking. The notes beside them show where people would give up. Press Prototype to click through."
+    >
+      <DesignerWorkspace
+        readOnly
+        compactChrome
+        embedded
+        initialDocument={TRAILHEAD.document}
+        review={{ demo: true, demoIssues: TRAILHEAD.findings }}
+        aside={<AppReviewPanel />}
+      />
+    </ExampleShell>
+  );
+}
 
 /** Example project with sample review findings, linked from the homepage and Examples. */
 export function DemoJourneyReviewPage() {

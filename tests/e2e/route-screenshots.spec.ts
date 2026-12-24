@@ -168,6 +168,7 @@ const CASES: Case[] = [
 			await expect(page.locator('.proto-hotspot').first()).toBeVisible();
 		},
 	},
+	{ name: 'demo-find-a-walk', hash: 'demo/find-a-walk', ready: '.flow-map-card .map-flag' },
 	{ name: 'demo-share-canvas', hash: 'demo/share-canvas', ready: '.flow-map-card' },
 	{ name: 'share-unavailable', hash: 'share/expired-token', ready: '[data-testid="share-unavailable"]', api: 'signed-out' },
 ];
@@ -203,7 +204,7 @@ test.describe('Route screenshots (1440×900)', () => {
 	});
 
 	for (const c of CASES.filter((x) =>
-		['home', 'examples', 'sign-in', 'app-signed-out', 'app-new-project', 'page-designer', 'page-designer-block', 'journey', 'flow-map-finding-open', 'prototype', 'share-unavailable'].includes(x.name),
+		['home', 'examples', 'components-mcp', 'demo-find-a-walk', 'sign-in', 'app-signed-out', 'app-new-project', 'page-designer', 'page-designer-block', 'journey', 'flow-map-finding-open', 'prototype', 'share-unavailable'].includes(x.name),
 	)) {
 		test(`WCAG AA: ${c.name}`, async ({ page }) => {
 			await mockApi(page, c.api ?? 'offline');

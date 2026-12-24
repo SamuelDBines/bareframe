@@ -1,3 +1,4 @@
+import { PAGE_PADDING } from '@bareframe/designer-core';
 import type { DesignNode, Page } from '../types';
 import { newNodeId, type Fragment } from './blocks';
 import { isContainer } from './pageLayout';
@@ -36,7 +37,7 @@ export function insertFragment(page: Page, fragment: Fragment, slot: Slot): Page
 	const root = page.nodes[page.rootNodeId]!;
 	// The starter page has no margins; give it some once there is something on it.
 	if (root.children.length === 0 && root.layout.padding.every((p) => p === 0)) {
-		nodes[root.id] = { ...nodes[root.id]!, layout: { ...root.layout, padding: [24, 24, 48, 24], gap: root.layout.gap || 24 } };
+		nodes[root.id] = { ...nodes[root.id]!, layout: { ...root.layout, padding: PAGE_PADDING, gap: root.layout.gap || 24 } };
 	}
 	return withNodes(page, nodes);
 }

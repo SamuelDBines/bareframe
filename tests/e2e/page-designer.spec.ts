@@ -259,10 +259,16 @@ test('the AI check lists what is confusing and opens the page', async ({ page })
 	await expect(finding).toHaveClass(/is-done/);
 });
 
-test('without a Claude key the AI check is not offered', async ({ page }) => {
+test('without a Claude key the check points to your own AI, and shows what it saved', async ({ page }) => {
 	await mockServer(page, { ai: false });
+	await page.route(`**/api/projects/${PROJECT_ID}/reviews`, (route) =>
+		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ runs: [{ id: 'r1', status: 'completed' }] }) }),
+	);
 	await open(page);
-	await expect(page.getByTestId('open-check')).toHaveCount(0);
+	await page.getByTestId('open-check').click();
+	await expect(page.getByTestId('run-review')).toHaveCount(0);
+	await expect(page.getByTestId('check-panel').getByRole('link', { name: 'connect it' })).toBeVisible();
+	await expect(page.getByTestId('review-finding')).toContainText('Two buttons say Continue');
 });
 
 test('nothing runs off the side of a phone', async ({ page, isMobile }) => {

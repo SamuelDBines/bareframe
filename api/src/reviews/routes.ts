@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import type pg from 'pg';
+import { z } from 'zod';
 import type { Config } from '../config.js';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
+import { findPage } from '@bareframe/designer-core';
 import { assertProjectAccess, ProjectAccessError } from '../db/projects.js';
 import { getPlanSummary, PlanLimitError, reserveReview } from '../plans/limits.js';
 import Anthropic from '@anthropic-ai/sdk';
@@ -10,12 +12,28 @@ import { createOpenAiCompatibleReviewLlm } from './llm.js';
 import {
   createFixtureReviewLlm,
   createReviewRun,
+  saveFindings,
   getReviewRun,
   listReviewRuns,
   patchReviewIssue,
   processReviewRun,
 } from './process-review.js';
+import { publishCheckSaved } from '../projects/events.js';
 import { createDeterministicReviewLlm } from './deterministic.js';
+
+const savedCheckSchema = z.object({
+  findings: z
+    .array(
+      z.object({
+        page: z.string().optional(),
+        title: z.string().trim().min(1).max(160),
+        why: z.string().trim().min(1).max(1000),
+        fix: z.string().trim().max(1000).default(''),
+        peopleLeave: z.boolean().default(false),
+      }),
+    )
+    .max(20),
+});
 
 function reviewLlmForProject(
   config: Config,
@@ -84,6 +102,46 @@ export function createReviewsRouter(pool: pg.Pool, config: Config) {
       if (err instanceof PlanLimitError) {
         return c.json({ error: err.code, message: err.message }, 429);
       }
+      return handleProjectError(c, err);
+    }
+  });
+
+  // A check done by someone's own AI over MCP: it costs us nothing, so it doesn't use up their monthly checks.
+  router.post('/projects/:projectId/findings', async (c) => {
+    try {
+      const actor = getActor(c);
+      const projectId = c.req.param('projectId');
+      const project = await assertProjectAccess(pool, projectId, actor, 'reviews:write');
+      const body = savedCheckSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success) {
+        const message = body.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+        return c.json({ error: 'Invalid findings', message }, 400);
+      }
+      const { pages, frames } = project.document.project;
+      const unknown = body.data.findings.filter((f) => f.page && !findPage(pages, f.page)).map((f) => f.page);
+      if (unknown.length) {
+        return c.json({ error: 'Unknown page', message: `No page called ${unknown.join(', ')}. Pages: ${pages.map((p) => p.name).join(', ')}` }, 400);
+      }
+      const runId = await saveFindings(
+        pool,
+        projectId,
+        actor.userId,
+        body.data.findings.map((f) => {
+          const page = f.page ? findPage(pages, f.page) : undefined;
+          return {
+            category: f.peopleLeave ? 'drop_off_estimate' : 'ux_problem',
+            severity: f.peopleLeave ? 'major' : 'minor',
+            title: f.title,
+            explanation: f.why,
+            fix: f.fix,
+            pageId: page?.id,
+            frameId: frames.find((frame) => frame.pageId === page?.id && !frame.ghost)?.id,
+          };
+        }),
+      );
+      publishCheckSaved(projectId);
+      return c.json({ runId, saved: body.data.findings.length }, 201);
+    } catch (err) {
       return handleProjectError(c, err);
     }
   });

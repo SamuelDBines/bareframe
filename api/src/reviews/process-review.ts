@@ -208,6 +208,22 @@ export async function createReviewRun(pool: pg.Pool, projectId: string, userId: 
   return rows[0]!.id;
 }
 
+/** Records a finished check, as if we had run it. */
+export async function saveFindings(
+  pool: pg.Pool,
+  projectId: string,
+  userId: number,
+  findings: Omit<ReviewIssue, 'id' | 'status'>[],
+) {
+  const issues = findings.map((f): ReviewIssue => ({ ...f, id: newIssueId(), status: 'open' }));
+  const { rows } = await pool.query<{ id: string }>(
+    `INSERT INTO review_runs (project_id, owner_user_id, status, issues, summary, completed_at)
+     VALUES ($1, $2, 'completed', $3, $4, NOW()) RETURNING id`,
+    [projectId, userId, JSON.stringify(issues), JSON.stringify({ open: issues.length, resolved: 0, dismissed: 0 })],
+  );
+  return rows[0]!.id;
+}
+
 export async function getReviewRun(pool: pg.Pool, runId: string, userId: number) {
   const { rows } = await pool.query(
     `SELECT * FROM review_runs WHERE id = $1 AND owner_user_id = $2`,

@@ -106,7 +106,7 @@ export function createClaudeReviewLlm(client: Anthropic, document: ProjectDocume
 				return [
 					{
 						id: '',
-						category: 'ux_problem',
+						category: f.serious ? 'drop_off_estimate' : 'ux_problem',
 						severity: f.serious ? 'major' : 'minor',
 						title: f.title,
 						explanation: f.why,

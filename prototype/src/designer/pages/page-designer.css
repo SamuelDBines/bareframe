@@ -518,3 +518,11 @@ button.pages-list__name:not([draggable='true'] *) {
 		height: 44px;
 	}
 }
+
+.check-item__leave {
+	display: block;
+	margin-top: 0.2rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: #b42318;
+}

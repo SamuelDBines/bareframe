@@ -54,13 +54,19 @@ const STARTING_PROPS: Record<string, Record<string, string>> = {
 	select: { value: 'defaultSelectedKey' },
 };
 
+/** The library fills these in with sample words; on a page, show only what was put there. */
+const LEFT_BLANK: Record<string, Record<string, string>> = {
+	'empty-state': { actionLabel: '' },
+	'stat-card': { delta: '' },
+};
+
 /** The real @bareframe/react component for a block, with the props saved on it. */
 function renderComponent(node: DesignNode, live: boolean): ReactNode {
 	const { definitionId, variantKey, props = {} } = node.instance!;
 	const entry = getComponentEntry(definitionId);
 	if (!entry) return <p className="page-view__broken">{node.name}</p>;
 	const variant = String(props.variant ?? variantKey);
-	const all: Record<string, unknown> = { ...props };
+	const all: Record<string, unknown> = { ...LEFT_BLANK[definitionId], ...props };
 	const known = LEGACY_VARIANTS[variant] ?? variant;
 	if (entry.variants.includes(known) && known !== 'default') all.variant = known;
 	else delete all.variant;

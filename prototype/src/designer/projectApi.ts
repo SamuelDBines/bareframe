@@ -151,12 +151,16 @@ export async function revokeProjectToken(projectId: string, tokenId: string) {
 	);
 }
 
+/** Fired when someone's own AI saves a check, so the open panel can show it. */
+export const CHECK_SAVED_EVENT = 'bareframe:check-saved';
+
 export function subscribeProjectEvents(projectId: string, onUpdate: (version: number) => void) {
 	const source = new EventSource(`/api/projects/${projectId}/events`, { withCredentials: true });
 	source.onmessage = (ev) => {
 		try {
 			const data = JSON.parse(ev.data) as { type?: string; version?: number };
 			if (data.type === 'project_updated' && data.version != null) onUpdate(data.version);
+			if (data.type === 'check_saved') window.dispatchEvent(new CustomEvent(CHECK_SAVED_EVENT, { detail: projectId }));
 		} catch {
 			/* ignore */
 		}

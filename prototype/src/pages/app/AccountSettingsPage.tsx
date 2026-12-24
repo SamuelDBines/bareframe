@@ -83,10 +83,10 @@ export function AccountSettingsPage() {
 				</section>
 
 				<section className="card account-settings__mcp" data-testid="account-mcp-tokens">
-					<h2>Agent &amp; MCP</h2>
+					<h2>Connect your AI</h2>
 					<p className="bx-hint">
-						Account tokens (<code>bf_acc_…</code>) can create projects, generate flows and designs, and mint
-						playable share links for studio MCP at <code>/mcp/studio</code>.
+						Make a token, then add Bareframe to Claude, Cursor or another AI tool. It can design pages, link them and check
+						your journeys. <Link to="/components/mcp">How to connect</Link>
 					</p>
 					<button
 						type="button"
@@ -104,18 +104,19 @@ export function AccountSettingsPage() {
 								.finally(() => setTokenBusy(false));
 						}}
 					>
-						Create MCP token
+						Make a token
 					</button>
 					{mintedToken ? (
 						<p className="bx-notice" role="status">
-							Copy this token now, it won&apos;t be shown again: <code>{mintedToken}</code>
+							Copy this token now. It won’t be shown again: <code>{mintedToken}</code>
 						</p>
 					) : null}
-					<h3 style={{ marginTop: '1rem' }}>Cursor / Claude studio config</h3>
+					<h3 style={{ marginTop: '1rem' }}>MCP config</h3>
 					<pre className="code-block" data-testid="account-mcp-snippet">
 						{`{
   "mcpServers": {
     "bareframe-studio": {
+      "type": "http",
       "url": "${studioUrl}",
       "headers": {
         "Authorization": "Bearer ${mintedToken ?? 'bf_acc_<paste token>'}"

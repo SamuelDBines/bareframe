@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { deviceDimensions, getDevicePreset } from './devicePresets.js';
+import { applyJourney, JourneyError, journeySchema } from './journey.js';
 import { autoPlaceFrame, layoutFramesInFlowRow } from './placement.js';
 import type { DesignerProject, ProjectDocument } from './types.js';
 
@@ -100,6 +101,7 @@ export const projectCommandSchema = z.discriminatedUnion('type', [
 		pageId: z.string(),
 		nodeId: z.string(),
 	}),
+	z.object({ type: z.literal('design_pages'), journey: journeySchema }),
 ]);
 
 export type ProjectCommand = z.infer<typeof projectCommandSchema>;
@@ -432,6 +434,15 @@ export function applyProjectCommand(
 			removeNodeTree(page, parsed.nodeId);
 			effects.nodeId = parsed.nodeId;
 			return { document: doc, effects };
+		}
+		case 'design_pages': {
+			try {
+				const { document: next, notes } = applyJourney(document, parsed.journey, ctx.newId);
+				return { document: next, effects: { notes } };
+			} catch (err) {
+				if (err instanceof JourneyError) throw new CommandError(err.message, 'invalid_journey');
+				throw err;
+			}
 		}
 		default:
 			throw new CommandError('Unsupported command', 'unsupported');

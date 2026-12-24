@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDesigner } from '../designer/store';
+import { CHECK_SAVED_EVENT } from '../designer/projectApi';
 import { DEMO_REVIEW_ISSUES, demoReviewProjectId } from '../designer/demoReviewProject';
 import { friendlyError, isAiUnavailable } from './apiError';
 import { getReviewRun, listReviewRuns, patchReviewIssue, startReview, type ReviewIssue } from './reviewApi';
@@ -39,17 +40,20 @@ const DEMO_FRAME_INDEX: Record<string, number> = { iss_ux_1: 0, iss_drop_1: 1, i
 export function ReviewProvider({
 	projectId,
 	demo = false,
+	demoIssues,
 	children,
 }: {
 	projectId?: string;
 	demo?: boolean;
+	/** Sample findings for an example; without them the sign-in example's are used. */
+	demoIssues?: ReviewIssue[];
 	children: ReactNode;
 }) {
 	const { state } = useDesigner();
 	const frames = state.project.frames;
-	const [issues, setIssues] = useState<ReviewIssue[]>([]);
+	const [issues, setIssues] = useState<ReviewIssue[]>(demoIssues ?? []);
 	const [runId, setRunId] = useState<string | null>(null);
-	const [status, setStatus] = useState<ReviewState['status']>('idle');
+	const [status, setStatus] = useState<ReviewState['status']>(demoIssues ? 'ready' : 'idle');
 	const [aiUnavailable, setAiUnavailable] = useState(false);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [activeIssueId, setActiveIssue] = useState<string | null>(null);
@@ -73,19 +77,27 @@ export function ReviewProvider({
 	useEffect(() => {
 		if (demo || !projectId) return;
 		let cancelled = false;
-		listReviewRuns(projectId)
-			.then(async ({ runs }) => {
-				const latest = runs.find((r) => r.status === 'completed');
-				if (!latest || cancelled) return;
-				const run = await getReviewRun(projectId, latest.id);
-				if (cancelled) return;
-				setRunId(latest.id);
-				setIssues(run.issues ?? []);
-				setStatus('ready');
-			})
-			.catch(() => undefined);
+		const load = () =>
+			listReviewRuns(projectId)
+				.then(async ({ runs }) => {
+					const latest = runs.find((r) => r.status === 'completed');
+					if (!latest || cancelled) return;
+					const run = await getReviewRun(projectId, latest.id);
+					if (cancelled) return;
+					setRunId(latest.id);
+					setIssues(run.issues ?? []);
+					setStatus('ready');
+				})
+				.catch(() => undefined);
+		void load();
+		// Their own AI just saved a check over MCP.
+		const onSaved = (e: Event) => {
+			if ((e as CustomEvent<string>).detail === projectId) void load();
+		};
+		window.addEventListener(CHECK_SAVED_EVENT, onSaved);
 		return () => {
 			cancelled = true;
+			window.removeEventListener(CHECK_SAVED_EVENT, onSaved);
 		};
 	}, [demo, projectId]);
 

@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import { SEVERITY_ORDER, severityOf, useReview } from '../../app/ReviewContext';
+import { useAiAvailable } from '../../app/useAiAvailable';
 import { useDesigner } from '../../designer/store';
 
 type Props = { onClose?: () => void; onOpenPage?: (pageId: string) => void };
@@ -7,6 +9,7 @@ type Props = { onClose?: () => void; onOpenPage?: (pageId: string) => void };
 export function AppReviewPanel({ onClose, onOpenPage }: Props) {
 	const review = useReview();
 	const { state, dispatch } = useDesigner();
+	const aiAvailable = useAiAvailable();
 	if (!review) return null;
 
 	const { project } = state;
@@ -33,8 +36,14 @@ export function AppReviewPanel({ onClose, onOpenPage }: Props) {
 					</button>
 				) : null}
 			</div>
-			<p className="inspector__hint">Claude reads your pages and says what people might find confusing. It’s a rough guide.</p>
+			<p className="inspector__hint">Where people might get stuck or give up. It’s a rough guide.</p>
 			{review.demo ? null : (
+				<p className="inspector__hint">
+					{aiAvailable ? 'You can also use your own AI: ' : 'Your own AI does the checking: '}
+					<Link to="/app/settings">connect it</Link>, then ask it to check “{project.name}”.
+				</p>
+			)}
+			{review.demo || !aiAvailable ? null : (
 				<button
 					type="button"
 					className="btn btn-primary btn-sm"
@@ -76,6 +85,7 @@ export function AppReviewPanel({ onClose, onOpenPage }: Props) {
 									{page.name}
 								</button>
 							) : null}
+							{issue.category === 'drop_off_estimate' ? <span className="check-item__leave">People may leave here</span> : null}
 							<h3>{issue.title}</h3>
 							<p>{issue.explanation}</p>
 							{issue.fix ? (

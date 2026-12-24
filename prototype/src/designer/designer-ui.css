@@ -822,9 +822,23 @@ html.designer-app .frame-preview-shell--ready {
 	color: var(--ds-text-2);
 }
 
-.device-viewport-switch--canvas button.is-active {
+.device-viewport-switch--canvas button:hover {
+	background: color-mix(in srgb, var(--ds-accent, #5b3df5) 10%, transparent);
+	color: var(--ds-text, #17152b);
+}
+
+.device-viewport-switch--canvas button:focus-visible {
+	outline-color: var(--ds-accent, #5b3df5);
+}
+
+.device-viewport-switch--canvas button.is-active,
+.device-viewport-switch--canvas button.is-active:hover {
 	background: var(--ds-accent, #5b3df5);
 	color: #fff;
+}
+
+.device-viewport-switch--canvas button.is-active:focus-visible {
+	outline-color: #fff;
 }
 
 @media (max-width: 640px) {

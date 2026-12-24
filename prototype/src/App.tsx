@@ -21,7 +21,7 @@ import { AccountSettingsPage } from './pages/app/AccountSettingsPage';
 import { AppHomePage } from './pages/app/AppHomePage';
 import { AppProjectPage, ProjectRedirect } from './pages/app/AppProjectPage';
 import { ShareCanvasPage } from './pages/app/ShareCanvasPage';
-import { DemoJourneyReviewPage, DemoShareCanvasPage } from './pages/app/DemoJourneyReviewPage';
+import { DemoFindAWalkPage, DemoJourneyReviewPage, DemoShareCanvasPage } from './pages/app/DemoJourneyReviewPage';
 import { DemoSaasOnboardingPage } from './pages/designer/DemoSaasOnboardingPage';
 import { DemoCommerceBookingPage } from './pages/designer/DemoCommerceBookingPage';
 import { DemoB2bWorkspacePage } from './pages/designer/DemoB2bWorkspacePage';
@@ -71,6 +71,7 @@ export default function App() {
 						<Route path="app/product/*" element={<Navigate to="/app" replace />} />
 
 						<Route path="share/:token" element={<ShareCanvasPage />} />
+						<Route path="demo/find-a-walk" element={<DemoFindAWalkPage />} />
 						<Route path="demo/journey-review" element={<DemoJourneyReviewPage />} />
 						<Route path="demo/share-canvas" element={<DemoShareCanvasPage />} />
 						<Route path="demo/flow-map" element={<Navigate to="/demo/journey-review" replace />} />

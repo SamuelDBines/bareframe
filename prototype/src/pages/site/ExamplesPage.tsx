@@ -3,6 +3,13 @@ import '../../marketing/marketing.css';
 
 const EXAMPLES = [
   {
+    title: 'Find a walk',
+    body: 'The journey from the homepage: six pages, two places people give up, and a prototype to click through.',
+    to: '/demo/find-a-walk',
+    cta: 'Open example',
+    tag: 'Start here',
+  },
+  {
     title: 'Social queue sign-in',
     body: 'Three pages from landing to queue, with the AI check’s notes beside them. Try the prototype.',
     to: '/demo/journey-review',

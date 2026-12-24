@@ -96,4 +96,48 @@ describe.skipIf(!databaseUrl)('Studio MCP prototype tools', () => {
 		await client.close();
 		globalThis.fetch = origFetch;
 	});
+
+	it('designs a journey, reads it back, and saves a check the owner can see', async () => {
+		const transport = new StreamableHTTPClientTransport(new URL(studioUrl), {
+			requestInit: { headers: { Authorization: `Bearer ${accountToken}` } },
+		});
+		const client = new Client({ name: 'studio-journey', version: '1.0.0' });
+		await client.connect(transport);
+		const call = async (name: string, args: Record<string, unknown>) => {
+			const result = await client.callTool({ name, arguments: args });
+			return { isError: Boolean(result.isError), text: (result.content as { text: string }[])[0]?.text ?? '' };
+		};
+		expect(client.getInstructions()).toContain('design_pages');
+
+		const { id: projectId } = JSON.parse((await call('create_project', { name: 'Walks' })).text) as { id: string };
+		const designed = await call('design_pages', {
+			projectId,
+			pages: [
+				{ name: 'Find a walk', blocks: [{ kind: 'text', tag: 'h1', text: 'Find a walk' }, { kind: 'component', slug: 'button', props: { children: 'Show walks' } }] },
+				{ name: 'Results', blocks: [] },
+			],
+			links: [{ from: 'Find a walk', to: 'Results', button: 'Show walks' }],
+		});
+		expect(designed).toEqual({ isError: false, text: 'Saved. The project has 2 pages (Find a walk, Results) and 1 link.' });
+
+		const read = JSON.parse((await call('read_journey', { projectId })).text);
+		expect(read.pages[0].blocks).toHaveLength(2);
+		expect(read.links).toEqual([{ from: 'Find a walk', to: 'Results', button: 'Show walks', label: 'Show walks' }]);
+
+		// Mistakes come back in words the AI can act on.
+		const wrong = await call('design_pages', { projectId, pages: [{ name: 'X', blocks: [{ kind: 'component', slug: 'carousel' }] }] });
+		expect(wrong.isError).toBe(true);
+		expect(wrong.text).toContain('Unknown component');
+		expect((await call('save_check', { projectId, findings: [{ page: 'Nope', title: 'a', why: 'b' }] })).text).toContain('Pages: Find a walk, Results');
+
+		const findings = [{ page: 'results', title: 'Nothing to pick', why: 'The page is empty.', fix: 'List the walks.', peopleLeave: true }];
+		expect((await call('save_check', { projectId, findings })).text).toContain('Saved 1 finding.');
+		const api = (path: string) =>
+			fetch(`${process.env.BAREFRAME_API_URL}/api/projects/${projectId}${path}`, { headers: { Authorization: `Bearer ${accountToken}` } }).then((r) => r.json());
+		const { runs } = await api('/reviews');
+		const run = await api(`/reviews/${runs[0].id}`);
+		expect(run.status).toBe('completed');
+		expect(run.issues[0]).toMatchObject({ category: 'drop_off_estimate', pageId: read.pages[1].id, title: 'Nothing to pick' });
+		await client.close();
+	});
 });

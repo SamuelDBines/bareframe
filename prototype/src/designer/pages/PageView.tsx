@@ -16,7 +16,7 @@ type Editing = {
 	onSelect: (nodeId: string) => void;
 	onDragStart: (nodeId: string, e: React.DragEvent) => void;
 	/** Drag the selected block's edge to change its width. Absent where its group decides the width. */
-	onResizeStart?: (nodeId: string, e: React.PointerEvent) => void;
+	onResizeStart?: (nodeId: string, e: React.MouseEvent) => void;
 	/** The page's columns, and whether to draw them all the time. */
 	grid: GridSettings;
 	showGrid: boolean;
@@ -147,15 +147,15 @@ function PageNode({ id, parent, atRoot, shared }: { id: string; parent: DrawnLay
 				className="page-node__resize"
 				data-testid="resize-block"
 				aria-hidden="true"
-				draggable
-				onDragStart={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
-				}}
 				onClick={(e) => e.stopPropagation()}
-				onPointerDown={(e) => {
+				// Safari leaves out the pointer event for the first press after a drag and drop.
+				onMouseDown={(e) => {
 					e.stopPropagation();
 					editing.onResizeStart!(id, e);
+				}}
+				onPointerDown={(e) => {
+					e.stopPropagation();
+					if (e.pointerType !== 'mouse') editing.onResizeStart!(id, e);
 				}}
 			/>
 		) : null;

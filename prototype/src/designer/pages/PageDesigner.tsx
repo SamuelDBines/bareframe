@@ -128,7 +128,7 @@ export function PageDesigner({ device, designs, projectId, pagesList, panel, onP
 	}, []);
 
 	const canResize = Boolean(page && selectedId && !narrow && widthOnGrid(page, selectedId, grid));
-	const resize = useRef((_nodeId: string, _e: React.PointerEvent) => {});
+	const resize = useRef((_nodeId: string, _e: React.MouseEvent) => {});
 	resize.current = (nodeId, e) => {
 		const block = (e.target as Element).closest<HTMLElement>('[data-node-id]');
 		const outer = block?.parentElement;
@@ -143,19 +143,17 @@ export function PageDesigner({ device, designs, projectId, pagesList, panel, onP
 		const column = (span + (now.onGrid ? parent.layout.gap : grid.gap) * zoom) / now.columns;
 		const start = startOnGrid(page, nodeId);
 		const from = box.left + left * zoom + (inner - span) / 2 + (start - 1) * column;
-		const move = (ev: PointerEvent) => {
+		const move = (ev: MouseEvent) => {
 			const next = setWidth(latest.current!, nodeId, { span: Math.min(Math.round((ev.clientX - from) / column) || 1, now.columns - start + 1), start: now.start }, grid);
 			if (next !== latest.current) dispatch({ type: 'setPage', page: next, selectedNodeId: nodeId, mergeKey: `width:${nodeId}` });
 		};
 		const stop = () => {
-			window.removeEventListener('pointermove', move);
-			window.removeEventListener('pointerup', stop);
-			window.removeEventListener('pointercancel', stop);
+			for (const type of ['mousemove', 'pointermove'] as const) window.removeEventListener(type, move);
+			for (const type of ['mouseup', 'pointerup', 'pointercancel'] as const) window.removeEventListener(type, stop);
 			document.body.classList.remove('is-resizing-block');
 		};
-		window.addEventListener('pointermove', move);
-		window.addEventListener('pointerup', stop);
-		window.addEventListener('pointercancel', stop);
+		for (const type of ['mousemove', 'pointermove'] as const) window.addEventListener(type, move);
+		for (const type of ['mouseup', 'pointerup', 'pointercancel'] as const) window.addEventListener(type, stop);
 		document.body.classList.add('is-resizing-block');
 	};
 
@@ -170,7 +168,7 @@ export function PageDesigner({ device, designs, projectId, pagesList, panel, onP
 				// On a phone the settings open under the page; it doesn't change size, so nothing jumps.
 				if (window.matchMedia('(max-width: 700px)').matches) onPanelChange('settings');
 			},
-			onResizeStart: canResize ? (nodeId: string, e: React.PointerEvent) => resize.current(nodeId, e) : undefined,
+			onResizeStart: canResize ? (nodeId: string, e: React.MouseEvent) => resize.current(nodeId, e) : undefined,
 			onDragStart: (nodeId: string, e: React.DragEvent) => {
 				e.dataTransfer.setData('text/plain', nodeId);
 				e.dataTransfer.effectAllowed = 'move';

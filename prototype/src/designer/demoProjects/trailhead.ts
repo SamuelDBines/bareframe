@@ -90,11 +90,12 @@ const PAGES: { name: string; blocks: BlockTree[] }[] = [
 ];
 
 const LINKS = [
-	{ from: 'Find a walk', to: 'Pick a walk', button: 'Show walks' },
+	{ from: 'Find a walk', to: 'Pick a walk', button: 'Show walks', when: { question: 'Any walks nearby?', answer: 'Yes' } },
 	{ from: 'Pick a walk', to: 'Ridge loop', button: 'View walk' },
-	{ from: 'Ridge loop', to: 'Sign up', button: 'Book a guide' },
+	{ from: 'Ridge loop', to: 'Sign up', button: 'Book a guide', when: { question: 'Signed in?', answer: 'No' } },
+	{ from: 'Ridge loop', to: 'Booked', button: 'Book a guide', when: { question: 'Signed in?', answer: 'Yes' } },
 	{ from: 'Sign up', to: 'Booked', button: 'Create account' },
-	{ from: 'Find a walk', to: 'No walks found', label: 'Nothing nearby' },
+	{ from: 'Find a walk', to: 'No walks found', button: 'Show walks', when: { question: 'Any walks nearby?', answer: 'No' } },
 ];
 
 const FINDINGS = [

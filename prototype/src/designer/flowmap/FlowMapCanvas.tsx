@@ -28,6 +28,7 @@ import {
 	defaultNewId,
 	type DesignDevice,
 	type DesignSpec,
+	linkText,
 } from '@bareframe/designer-core';
 import { resolveMapPreviewPage } from './resolveMapPreviewPage';
 import { mapThumbSizeForDevice } from './designViewport';
@@ -674,7 +675,7 @@ export function FlowMapCanvas({
 										<text x={r.label.w / 2} y={FLOW_LABEL_BOX_HEIGHT / 2 + 5} className="flow-map-edge-pill-text">
 											{r.label.text}
 										</text>
-										<title>{c.label ?? c.trigger ?? 'Next'}</title>
+										<title>{c.when && c.label ? `${c.label}. ${linkText(c)}` : linkText(c)}</title>
 									</g>
 								</g>
 							);

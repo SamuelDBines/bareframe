@@ -242,7 +242,7 @@ var PAGE_COMPONENTS = {
   checkbox: { name: "Checkbox", hugs: true, props: "label, checked" },
   switch: { name: "Switch", hugs: true, props: "label, checked" },
   slider: { name: "Slider", props: "label, value: 0-100" },
-  datepicker: { name: "DatePicker", props: "label" },
+  datepicker: { name: "DatePicker", props: "label, time: true to ask for a time as well" },
   calendar: { name: "Calendar", hugs: true, props: "(none)" },
   card: { name: "Card", props: "title, children (text), footer (text), variant: outlined | elevated" },
   alert: { name: "Alert", props: "title, children (text), variant: info | success | warning | error" },
@@ -281,6 +281,7 @@ var blockSchema = z.lazy(
       })),
       props: z.record(z.unknown()).optional(),
       layout: layoutSchema.optional(),
+      example: z.string().max(300).optional(),
       ...placing
     }).strict(),
     z.object({ kind: z.literal("image"), assetId: z.string().optional(), alt: z.string().max(300).optional(), shape: z.enum(IMAGE_SHAPES).optional(), ...placing }).strict(),
@@ -367,7 +368,7 @@ function buildFragment(tree, newId, starterProps = () => ({}), settings = DEFAUL
         ...base,
         name: PAGE_COMPONENTS[t.slug]?.name ?? t.slug,
         type: "instance",
-        instance: { definitionId: t.slug, variantKey: String(props.variant ?? "default"), props },
+        instance: { definitionId: t.slug, variantKey: String(props.variant ?? "default"), props, ...t.example ? { example: t.example } : {} },
         layout: { ...defaultLayout("component", t.slug), ...t.layout }
       };
     } else {
@@ -412,10 +413,10 @@ function pageToBlocks(page) {
     if (node.type === "image") return node.image ? [{ ...shown, kind: "image", ...node.image }] : [];
     if (node.type === "instance") {
       if (!node.instance) return [];
-      const { definitionId: slug, props, variantKey } = node.instance;
+      const { definitionId: slug, props, variantKey, example } = node.instance;
       const all = { ...props };
       if (all.variant === void 0 && variantKey && variantKey !== "default") all.variant = variantKey;
-      return [{ ...shown, kind: "component", slug, props: all, ...layoutPatch(node.layout, defaultLayout("component", slug)) }];
+      return [{ ...shown, kind: "component", slug, props: all, ...example ? { example } : {}, ...layoutPatch(node.layout, defaultLayout("component", slug)) }];
     }
     const { columns } = node.layout;
     const kind = node.type === "row" && columns ? "grid" : node.type === "row" || node.type === "section" ? node.type : "stack";
@@ -436,22 +437,147 @@ function pageToBlocks(page) {
   return (page.nodes[page.rootNodeId]?.children ?? []).flatMap((child) => read(child));
 }
 
+// src/prototype.ts
+var same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+var questionKey = (question) => question.trim().replace(/[?\s]+$/, "").toLowerCase();
+function opposite(answer) {
+  if (same(answer, "yes")) return "No";
+  if (same(answer, "no")) return "Yes";
+  return `Not ${answer.trim()}`;
+}
+function listQuestions(connectors) {
+  const found = /* @__PURE__ */ new Map();
+  for (const { when: rule } of connectors) {
+    if (!rule?.question.trim() || !rule.answer.trim()) continue;
+    const key = questionKey(rule.question);
+    const entry = found.get(key) ?? { question: rule.question.trim(), answers: [] };
+    if (!entry.answers.some((a) => same(a, rule.answer))) entry.answers.push(rule.answer.trim());
+    found.set(key, entry);
+  }
+  for (const entry of found.values()) if (entry.answers.length === 1) entry.answers.push(opposite(entry.answers[0]));
+  return [...found.values()];
+}
+function ruleText({ question, answer }) {
+  const asked = question.trim();
+  return `${asked}${/[?:]$/.test(asked) ? "" : ":"} ${answer.trim()}`.trim();
+}
+function linkText(c) {
+  return c.when ? ruleText(c.when) : c.label ?? c.trigger ?? "Next";
+}
+function answered(answers, rule) {
+  return rule ? { ...answers, [questionKey(rule.question)]: rule.answer.trim() } : answers;
+}
+var holds = (answers, rule) => same(answers[questionKey(rule.question)] ?? "", rule.answer);
+function chooseLink(links, answers) {
+  const fallback = links.find((c) => !c.when);
+  for (const c of links) {
+    if (!c.when) continue;
+    if (answers[questionKey(c.when.question)] === void 0) return { ask: c.when.question };
+    if (holds(answers, c.when)) return { link: c };
+  }
+  if (fallback) return { link: fallback };
+  const rule = links.find((c) => c.when)?.when;
+  return rule ? { ask: rule.question } : null;
+}
+var SAMPLE_FIELDS = {
+  name: "Full name",
+  email: "Email",
+  phone: "Phone",
+  address: "Address",
+  town: "Town",
+  postcode: "Postcode",
+  company: "Company",
+  card: "Card number"
+};
+var DEFAULT_SAMPLE = {
+  name: "Alex Morgan",
+  email: "alex@example.com",
+  phone: "07700 900123",
+  address: "12 Mill Lane",
+  town: "Leeds",
+  postcode: "LS1 4DT",
+  company: "Example Ltd",
+  card: "4242 4242 4242 4242"
+};
+function sampleOf(project) {
+  const given = Object.fromEntries(Object.entries(project.sample ?? {}).filter(([, v]) => v?.trim()));
+  return { ...DEFAULT_SAMPLE, ...given };
+}
+var FILLABLE = ["field", "input", "textarea", "select", "combobox", "multiselect", "radio-group", "checkbox", "datepicker", "calendar"];
+var isFillable = (node) => node?.type === "instance" && FILLABLE.includes(node.instance?.definitionId ?? "");
+var PATTERNS = [
+  [/e-?mails?\b/, (s) => s.email],
+  [/password|passcode/, () => "correct-horse"],
+  [/first name|given name/, (s) => s.name.split(" ")[0]],
+  [/last name|surname|family name/, (s) => s.name.split(" ").slice(1).join(" ") || s.name],
+  [/company|organi[sz]ation|business|employer/, (s) => s.company],
+  [/phone|mobile|\btel\b/, (s) => s.phone],
+  [/security code|\bcvc\b|\bcvv\b/, () => "123"],
+  [/expir/, () => "12 / 30"],
+  [/card/, (s) => s.card],
+  [/post ?code|\bzip\b/, (s) => s.postcode],
+  [/starting from|town|city|where\b|location|near/, (s) => s.town],
+  [/address|street/, (s) => s.address],
+  [/web ?site|\burl\b|link/, () => "https://example.com"],
+  [/insurance|reference|\bnumber\b|\bid\b/, () => "AB 12 34 56"],
+  [/\bcode\b/, () => "482 913"],
+  [/date of birth|birthday/, () => "14 / 03 / 1990"],
+  [/hours|how many|quantity|guests|people|nights/, () => "2"],
+  [/distance|\bkm\b|miles/, () => "10"],
+  [/\bage\b/, () => "34"],
+  [/price|cost|amount|budget/, () => "120"],
+  [/\btime\b|^from$|^to$/, () => "10:00"],
+  [/\bday\b|\bdate\b|\bwhen\b/, () => "Tomorrow"],
+  [/search|find/, () => "Lorem ipsum"],
+  [/name|\bwho\b/, (s) => s.name]
+];
+function exampleText(node, sample) {
+  const own = node.instance?.example?.trim();
+  if (own) return own;
+  const props = node.instance?.props ?? {};
+  if (props.type === "email") return sample.email;
+  if (props.type === "password") return "correct-horse";
+  if (props.type === "tel") return sample.phone;
+  const words = String(props.label ?? props.placeholder ?? props.children ?? "").toLowerCase();
+  const match = PATTERNS.find(([pattern]) => pattern.test(words));
+  if (match) return match[1](sample);
+  return node.instance?.definitionId === "textarea" ? "Lorem ipsum dolor sit amet, consectetur adipiscing elit." : "Lorem ipsum";
+}
+function fillableNodes(page) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const walk2 = (id) => {
+    const node = page.nodes[id];
+    if (!node || seen.has(id)) return;
+    seen.add(id);
+    if (isFillable(node)) out.push(id);
+    node.children.forEach(walk2);
+  };
+  walk2(page.rootNodeId);
+  return out;
+}
+
 // src/journey.ts
 var linkEnds = { from: z2.string(), to: z2.string() };
+var ruleSchema = z2.object({ question: z2.string().trim().min(1).max(80), answer: z2.string().trim().min(1).max(40) }).strict();
+var sampleKeys = Object.keys(SAMPLE_FIELDS);
+var sampleSchema = z2.object(Object.fromEntries(sampleKeys.map((k) => [k, z2.string().max(120).optional()]))).strict();
 var journeySchema = z2.object({
   pages: z2.array(z2.object({ id: z2.string().optional(), name: z2.string().trim().min(1).max(80), blocks: z2.array(blockSchema).max(60) }).strict()).max(40).default([]),
-  links: z2.array(z2.object({ ...linkEnds, button: z2.string().optional(), label: z2.string().max(80).optional() }).strict()).max(200).default([]),
+  links: z2.array(z2.object({ ...linkEnds, button: z2.string().optional(), label: z2.string().max(80).optional(), when: ruleSchema.optional() }).strict()).max(200).default([]),
   removeLinks: z2.array(z2.object(linkEnds).strict()).max(200).default([]),
   start: z2.string().optional(),
   theme: z2.enum(PAGE_THEMES).optional(),
+  sample: sampleSchema.optional(),
   grid: z2.object({ columns: z2.number().int().min(1).max(MAX_COLUMNS), gap: z2.number().min(0).max(80).default(DEFAULT_GRID.gap) }).strict().optional()
 }).strict();
 var JourneyError = class extends Error {
 };
-var same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+var same2 = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 function findPage(pages, ref) {
-  return pages.find((p) => p.id === ref) ?? pages.find((p) => same(p.name, ref));
+  return pages.find((p) => p.id === ref) ?? pages.find((p) => same2(p.name, ref));
 }
+var sameRule = (a, b) => a && b ? questionKey(a.question) === questionKey(b.question) && same2(a.answer, b.answer) : !a && !b;
 var isBlank = (page) => (page.nodes[page.rootNodeId]?.children.length ?? 0) === 0;
 function applyJourney(document, input, newId) {
   const spec = journeySchema.parse(input);
@@ -459,6 +585,7 @@ function applyJourney(document, input, newId) {
   const { project } = doc;
   const notes = [];
   if (spec.grid) project.grid = spec.grid;
+  if (spec.sample) project.sample = { ...project.sample, ...spec.sample };
   const placeholder = project.pages.length === 1 && project.frames.length === 0 && isBlank(project.pages[0]) ? project.pages[0].id : null;
   const touched = /* @__PURE__ */ new Set();
   for (const p of spec.pages) {
@@ -497,23 +624,28 @@ function applyJourney(document, input, newId) {
     const to = frameOf(need(l.to)).id;
     project.connectors = project.connectors.filter((c) => c.fromFrameId !== from || c.toFrameId !== to);
   }
+  const written = /* @__PURE__ */ new Set();
   for (const l of spec.links) {
     const from = need(l.from);
     const to = need(l.to);
     if (from.id === to.id) throw new JourneyError(`"${from.name}" can't link to itself.`);
     const ends = { fromFrameId: frameOf(from).id, toFrameId: frameOf(to).id };
     const label = l.label ?? l.button;
-    const button = l.button ? listPageButtons(from).find((b) => same(b.label, l.button)) : void 0;
+    const button = l.button ? listPageButtons(from).find((b) => same2(b.label, l.button)) : void 0;
     if (l.button && !button) notes.push(`"${from.name}" has no button called "${l.button}", so the link to "${to.name}" isn't tied to one.`);
-    const existing = project.connectors.find((c) => c.fromFrameId === ends.fromFrameId && c.toFrameId === ends.toFrameId && (c.label ?? "") === (label ?? ""));
-    if (existing) existing.fromNodeId = button?.nodeId;
-    else project.connectors.push({ id: newId("conn"), ...ends, label, trigger: "click", fromNodeId: button?.nodeId });
+    const alike = project.connectors.filter((c) => c.fromFrameId === ends.fromFrameId && c.toFrameId === ends.toFrameId && (c.label ?? "") === (label ?? ""));
+    const link = alike.find((c) => sameRule(c.when, l.when)) ?? alike.find((c) => !written.has(c.id)) ?? { id: newId("conn"), ...ends, label, trigger: "click" };
+    if (!alike.includes(link)) project.connectors.push(link);
+    link.fromNodeId = button?.nodeId;
+    if (l.when) link.when = l.when;
+    else delete link.when;
+    written.add(link.id);
   }
   const frameById = new Map(project.frames.map((f) => [f.id, f]));
   for (const c of project.connectors) {
     const page = project.pages.find((p) => p.id === frameById.get(c.fromFrameId)?.pageId);
     if (!page || !touched.has(page.id) || c.fromNodeId && page.nodes[c.fromNodeId]) continue;
-    c.fromNodeId = c.label ? listPageButtons(page).find((b) => same(b.label, c.label))?.nodeId : void 0;
+    c.fromNodeId = c.label ? listPageButtons(page).find((b) => same2(b.label, c.label))?.nodeId : void 0;
   }
   const startY = firstLayout ? void 0 : bottom + dim.height + FLOW_CARD_GAP_Y;
   for (const [id, at] of layeredFlowLayout(added, project.connectors, void 0, startY)) Object.assign(frameById.get(id), at);
@@ -524,7 +656,7 @@ function applyJourney(document, input, newId) {
 function readJourney({ project }) {
   const pageOf = new Map(project.frames.filter((f) => !f.ghost).map((f) => [f.id, project.pages.find((p) => p.id === f.pageId)]));
   const onJourney = new Set([...pageOf.values()].map((p) => p?.id));
-  const ref = (page) => project.pages.filter((p) => same(p.name, page.name)).length > 1 ? page.id : page.name;
+  const ref = (page) => project.pages.filter((p) => same2(p.name, page.name)).length > 1 ? page.id : page.name;
   const start = project.prototypeEntryFrameId ? pageOf.get(project.prototypeEntryFrameId) : void 0;
   return {
     pages: project.pages.map((p) => ({ id: p.id, name: p.name, blocks: pageToBlocks(p), onJourney: onJourney.has(p.id) })),
@@ -533,11 +665,12 @@ function readJourney({ project }) {
       const to = pageOf.get(c.toFrameId);
       if (!from || !to) return [];
       const button = c.fromNodeId ? from.nodes[c.fromNodeId]?.instance?.props?.children : void 0;
-      return [{ from: ref(from), to: ref(to), ...button ? { button: String(button) } : {}, ...c.label && c.label !== button ? { label: c.label } : {} }];
+      return [{ from: ref(from), to: ref(to), ...button ? { button: String(button) } : {}, ...c.label && c.label !== button ? { label: c.label } : {}, ...c.when ? { when: c.when } : {} }];
     }),
     ...start ? { start: ref(start) } : {},
     theme: project.defaultThemeId,
-    grid: project.grid ?? DEFAULT_GRID
+    grid: project.grid ?? DEFAULT_GRID,
+    ...project.sample ? { sample: project.sample } : {}
   };
 }
 
@@ -7243,12 +7376,14 @@ export {
   CommandError,
   DEFAULT_DEVICE_PRESETS,
   DEFAULT_GRID,
+  DEFAULT_SAMPLE,
   DESIGN_COMPONENTS,
   DESIGN_DEVICES,
   DESIGN_LAYOUTS,
   DESIGN_LIMITS,
   DESIGN_SPEC_SCHEMA_HINT,
   DesignSpecError,
+  FILLABLE,
   FLOW_CARD_GAP_X,
   FLOW_CARD_GAP_Y,
   FLOW_CARD_HEIGHT,
@@ -7270,11 +7405,13 @@ export {
   PAGE_COMPONENTS,
   PAGE_PADDING,
   PAGE_THEMES,
+  SAMPLE_FIELDS,
   SCREEN_STATES,
   SCREEN_TEMPLATE_IDS,
   TEMPLATE_CATEGORIES,
   TEMPLATE_LIBRARY_VERSION,
   alert,
+  answered,
   applyFlowSpec,
   applyImportScreenshots,
   applyJourney,
@@ -7290,6 +7427,7 @@ export {
   buildScreenVariantTree,
   card,
   checkDesignTreeA11y,
+  chooseLink,
   columnOrSplit,
   copy,
   countDesignNodes,
@@ -7300,7 +7438,9 @@ export {
   deviceDimensions,
   devicesForPlatform,
   evenSpan,
+  exampleText,
   field,
+  fillableNodes,
   findPage,
   flowSpecFromDocument,
   getDevicePreset,
@@ -7311,11 +7451,14 @@ export {
   inferScreenTemplateId,
   insertFlowTemplate,
   isEmptyFlow,
+  isFillable,
   journeySchema,
   layeredFlowLayout,
   layoutFramesInFlowRow,
+  linkText,
   listFlowTemplates,
   listPageButtons,
+  listQuestions,
   listScreenTemplates,
   listTemplateScreensForApi,
   pageToBlocks,
@@ -7324,11 +7467,14 @@ export {
   platformForDevices,
   primaryActions,
   projectCommandSchema,
+  questionKey,
   readJourney,
   repairDesignSpec,
   repairFlowSpec,
   resolvePageTemplateId,
   row,
+  ruleText,
+  sampleOf,
   screenKeyForPage,
   section,
   showOnOf,

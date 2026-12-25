@@ -13,12 +13,13 @@
   "dependencies": {
     "@bareframe/designer-core": "workspace:*",
     "@bareframe/react": "workspace:*",
+    "@internationalized/date": "^3.12.4",
     "@react-aria/i18n": "^3.12.10",
+    "prismjs": "^1.30.0",
     "react": "^19.3.1",
     "react-aria": "^3.41.0",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.4",
-    "prismjs": "^1.30.0"
+    "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

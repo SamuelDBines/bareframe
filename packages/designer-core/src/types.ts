@@ -54,6 +54,8 @@ export type DesignNode = {
 		definitionId: string;
 		variantKey: string;
 		props?: Record<string, unknown>;
+		/** What the prototype types into this field. Left out, it is guessed from the label. */
+		example?: string;
 	};
 	image?: {
 		/** Left out, a placeholder is drawn. */
@@ -127,6 +129,12 @@ export type StyleTrial = {
 	status: 'draft' | 'promoted' | 'discarded';
 };
 
+/** "Signed in?" "Yes": the link is only followed when that is the answer. */
+export type LinkRule = { question: string; answer: string };
+
+/** What the prototype fills fields in with. Anything left out has a made-up default. */
+export type SampleDetails = Partial<Record<'name' | 'email' | 'phone' | 'address' | 'town' | 'postcode' | 'company' | 'card', string>>;
+
 export type Connector = {
 	id: string;
 	fromFrameId: string;
@@ -135,6 +143,8 @@ export type Connector = {
 	trigger?: string;
 	/** When set, prototype navigation is tied to this designed node (button, etc.). */
 	fromNodeId?: string;
+	/** Several links can leave one button, each with its own rule. */
+	when?: LinkRule;
 };
 
 export type AnnotationTarget =
@@ -166,6 +176,8 @@ export type DesignerProject = {
 	prototypeEntryFrameId?: string | null;
 	/** The description the flow was generated from. */
 	productBrief?: ProductBrief;
+	/** Details the prototype fills fields in with. */
+	sample?: SampleDetails;
 };
 
 export type ProjectDocument = {

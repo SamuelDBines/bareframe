@@ -39,7 +39,7 @@ export const MAX_COLUMNS = 24;
 /** `span` and `start` place a block on the grid it is directly inside. */
 export type BlockTree = { showOn?: ShowOn; span?: number; start?: number } & (
 	| { kind: 'text'; tag: 'h1' | 'h2' | 'h3' | 'p'; text: string }
-	| { kind: 'component'; slug: string; props?: Record<string, unknown>; layout?: LayoutPatch }
+	| { kind: 'component'; slug: string; props?: Record<string, unknown>; layout?: LayoutPatch; example?: string }
 	/** Without an `assetId` a placeholder is drawn. */
 	| { kind: 'image'; assetId?: string; alt?: string; shape?: ImageShape }
 	| {
@@ -87,7 +87,7 @@ export const PAGE_COMPONENTS: Record<string, { name: string; props: string; hugs
 	checkbox: { name: 'Checkbox', hugs: true, props: 'label, checked' },
 	switch: { name: 'Switch', hugs: true, props: 'label, checked' },
 	slider: { name: 'Slider', props: 'label, value: 0-100' },
-	datepicker: { name: 'DatePicker', props: 'label' },
+	datepicker: { name: 'DatePicker', props: 'label, time: true to ask for a time as well' },
 	calendar: { name: 'Calendar', hugs: true, props: '(none)' },
 	card: { name: 'Card', props: 'title, children (text), footer (text), variant: outlined | elevated' },
 	alert: { name: 'Alert', props: 'title, children (text), variant: info | success | warning | error' },
@@ -134,6 +134,7 @@ export const blockSchema: z.ZodType<BlockTree> = z.lazy(() =>
 				})),
 				props: z.record(z.unknown()).optional(),
 				layout: layoutSchema.optional(),
+				example: z.string().max(300).optional(),
 				...placing,
 			})
 			.strict(),
@@ -240,7 +241,7 @@ export function buildFragment(
 				...base,
 				name: PAGE_COMPONENTS[t.slug]?.name ?? t.slug,
 				type: 'instance',
-				instance: { definitionId: t.slug, variantKey: String(props.variant ?? 'default'), props },
+				instance: { definitionId: t.slug, variantKey: String(props.variant ?? 'default'), props, ...(t.example ? { example: t.example } : {}) },
 				layout: { ...defaultLayout('component', t.slug), ...t.layout },
 			};
 		} else {
@@ -292,10 +293,10 @@ export function pageToBlocks(page: Page): BlockTree[] {
 		if (node.type === 'image') return node.image ? [{ ...shown, kind: 'image', ...node.image }] : [];
 		if (node.type === 'instance') {
 			if (!node.instance) return [];
-			const { definitionId: slug, props, variantKey } = node.instance;
+			const { definitionId: slug, props, variantKey, example } = node.instance;
 			const all = { ...props };
 			if (all.variant === undefined && variantKey && variantKey !== 'default') all.variant = variantKey;
-			return [{ ...shown, kind: 'component', slug, props: all, ...layoutPatch(node.layout, defaultLayout('component', slug)) }];
+			return [{ ...shown, kind: 'component', slug, props: all, ...(example ? { example } : {}), ...layoutPatch(node.layout, defaultLayout('component', slug)) }];
 		}
 		const { columns } = node.layout;
 		const kind = node.type === 'row' && columns ? 'grid' : node.type === 'row' || node.type === 'section' ? node.type : 'stack';

@@ -383,3 +383,9 @@
 .page-view .bf-stat-card {
 	max-width: none;
 }
+
+/* The field the prototype is filling in. */
+.page-node.is-filling {
+	border-radius: 8px;
+	box-shadow: 0 0 0 4px rgb(91 61 245 / 35%);
+}

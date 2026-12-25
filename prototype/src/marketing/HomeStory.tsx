@@ -62,6 +62,8 @@ function arrow(from: string, to: string) {
 }
 
 const WORLD = { w: 3 * CARD.w + 2 * GAP.x, h: 2 * CARD.h + GAP.y };
+/** The way through for someone new: skipping sign-up would cross the other arrows. */
+const ARROWS = TRAILHEAD.links.filter((l) => !(l.from === 'Ridge loop' && l.to === 'Booked'));
 /** Findings worth pointing at on the map, in the order the panel lists them. */
 const LEAVE = TRAILHEAD.findings.filter((f) => f.category === 'drop_off_estimate');
 
@@ -241,7 +243,7 @@ export function HomeStory() {
 									<path d="M0 0L10 5L0 10z" />
 								</marker>
 							</defs>
-							{TRAILHEAD.links.map((l) => (
+							{ARROWS.map((l) => (
 								<path key={l.to} d={arrow(l.from, l.to)} markerEnd="url(#story-arrow)" data-leaves={checking && LEAVE.some((f) => nameOf(f.pageId) === l.to)} />
 							))}
 						</svg>

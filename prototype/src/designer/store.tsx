@@ -26,6 +26,7 @@ import {
 	FLOW_ORIGIN_Y,
 	type BlockTree,
 	type DesignDevice,
+	questionKey,
 } from '@bareframe/designer-core';
 import { FLOW_CARD_SIZES, boundsForFlowMapFrames, displayFrames } from './flowmap/flowMapLayout';
 import { starterProps } from './pages/blocks';
@@ -43,7 +44,7 @@ import type {
 	SaveState,
 	StyleTrial,
 } from './types';
-import type { GridSettings } from './types';
+import type { GridSettings, LinkRule, SampleDetails } from './types';
 import { gridOf, regridPage } from './pages/grid';
 
 function cloneProject(p: DesignerProject): DesignerProject {
@@ -170,6 +171,13 @@ type Action =
 	| { type: 'deletePage'; pageId: string }
 	/** Send people from a block on one page to another page; null removes the link. */
 	| { type: 'linkBlockToPage'; pageId: string; nodeId: string; label: string; toPageId: string | null }
+	/** Another place the same block can lead, when its rule fits. */
+	| { type: 'addLinkRule'; pageId: string; nodeId: string; label: string; toPageId: string; when: LinkRule }
+	| { type: 'setConnectorRule'; connectorId: string; when: LinkRule | null }
+	| { type: 'setConnectorTarget'; connectorId: string; toPageId: string }
+	/** Which button a link is pressed from; null for none. */
+	| { type: 'setConnectorButton'; connectorId: string; nodeId: string | null; label?: string }
+	| { type: 'setSample'; sample: SampleDetails }
 	/** Follow one screen on the journey with a page that already exists. */
 	| { type: 'connectToPage'; fromFrameId: string; toPageId: string; x: number; y: number }
 	| { type: 'setEditScope'; scope: 'base' | 'breakpoint' }
@@ -358,7 +366,7 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 		case 'linkBlockToPage': {
 			const frameIds = new Set(project.frames.filter((f) => f.pageId === action.pageId).map((f) => f.id));
 			project.connectors = project.connectors.filter(
-				(c) => !(frameIds.has(c.fromFrameId) && c.fromNodeId === action.nodeId),
+				(c) => !(frameIds.has(c.fromFrameId) && c.fromNodeId === action.nodeId && !c.when),
 			);
 			if (action.toPageId && action.toPageId !== action.pageId) {
 				const from = ensurePlaced(project, action.pageId);
@@ -375,6 +383,44 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 			}
 			return commit(project);
 		}
+		case 'addLinkRule': {
+			const from = ensurePlaced(project, action.pageId);
+			const to = ensurePlaced(project, action.toPageId);
+			if (!from || !to || from === to) return state;
+			project.connectors.push({ id: newId('conn'), fromFrameId: from.id, toFrameId: to.id, label: action.label, trigger: 'tap', fromNodeId: action.nodeId, when: action.when });
+			return commit(project);
+		}
+		case 'setConnectorRule': {
+			const c = project.connectors.find((x) => x.id === action.connectorId);
+			if (!c) return state;
+			// The paths out of one page share their question, so rewording it on one rewords it on all.
+			const before = c.when && action.when && questionKey(c.when.question);
+			for (const other of project.connectors) {
+				if (before && other !== c && other.when && other.fromFrameId === c.fromFrameId && questionKey(other.when.question) === before) {
+					other.when = { ...other.when, question: action.when!.question };
+				}
+			}
+			if (action.when) c.when = action.when;
+			else delete c.when;
+			return commit(project, ui, action.when ? `rule:${action.connectorId}` : undefined);
+		}
+		case 'setConnectorTarget': {
+			const c = project.connectors.find((x) => x.id === action.connectorId);
+			const to = c && ensurePlaced(project, action.toPageId);
+			if (!c || !to || to.id === c.fromFrameId) return state;
+			c.toFrameId = to.id;
+			return commit(project);
+		}
+		case 'setConnectorButton': {
+			const c = project.connectors.find((x) => x.id === action.connectorId);
+			if (!c) return state;
+			c.fromNodeId = action.nodeId ?? undefined;
+			if (action.label) c.label = action.label;
+			return commit(project);
+		}
+		case 'setSample':
+			project.sample = action.sample;
+			return commit(project, ui, 'sample');
 		case 'connectToPage': {
 			let to = project.frames.find((f) => f.pageId === action.toPageId && !f.ghost);
 			if (!to) {
@@ -489,13 +535,13 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 				existing.fromNodeId = action.fromNodeId;
 				if (action.label) existing.label = action.label;
 				project.connectors
-					.filter((c) => c.id !== existing.id && c.fromFrameId === action.fromFrameId && c.fromNodeId === action.fromNodeId)
+					.filter((c) => c.id !== existing.id && !c.when && c.fromFrameId === action.fromFrameId && c.fromNodeId === action.fromNodeId)
 					.forEach((c) => {
 						delete c.fromNodeId;
 					});
 			} else {
 				project.connectors
-					.filter((c) => c.fromFrameId === action.fromFrameId && c.fromNodeId === action.fromNodeId)
+					.filter((c) => !c.when && c.fromFrameId === action.fromFrameId && c.fromNodeId === action.fromNodeId)
 					.forEach((c) => {
 						delete c.fromNodeId;
 					});

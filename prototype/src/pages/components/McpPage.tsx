@@ -27,7 +27,7 @@ const STUDIO_TOOLS = [
 	['list_projects', 'Find a project by name.'],
 	['create_project', 'Start a new one.'],
 	['read_journey', 'Read every page as plain blocks, and the links between them.'],
-	['design_pages', 'Add or change pages and link them, all in one go.'],
+	['design_pages', 'Add or change pages and link them, all in one go. Links can have rules, such as “Signed in? Yes”.'],
 	['save_check', 'Save where people would get stuck, shown beside your canvas.'],
 	['create_share_link', 'Get a link to the click-through prototype.'],
 ] as const;

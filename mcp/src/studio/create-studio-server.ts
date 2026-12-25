@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import * as z from 'zod';
 import { getComponent, listComponents, loadCatalog } from '../catalog.js';
-import { MAX_COLUMNS, PAGE_COMPONENTS, PAGE_THEMES } from '@bareframe/designer-core';
+import { MAX_COLUMNS, PAGE_COMPONENTS, PAGE_THEMES, SAMPLE_FIELDS } from '@bareframe/designer-core';
 import { createStudioApiClient, type StudioApiClient } from './api-client.js';
 
 export const STUDIO_TOOL_NAMES = [
@@ -64,6 +64,7 @@ const BLOCK_GUIDE = `Blocks, top to bottom:
 - { "kind": "section", "children": [blocks] } a bordered box
 Groups and components also take "layout": { "gap", "padding": [top, right, bottom, left], "align": "start" | "center" | "end" | "stretch", "justify": "start" | "center" | "end" | "space-between", "widthMode": "fill" | "hug", "maxWidth" }. Pages have margins already.
 Write real words where they matter to the journey (headings, buttons, labels). Where the words aren't decided, use lorem ipsum.
+In the prototype, empty fields fill themselves in when clicked: emails, names, addresses and so on from their label, and date pickers with tomorrow at 10:00. Ask for dates with a datepicker, not a field. Where the label doesn't say enough, give the component an "example": "100 paying customers".
 Any block takes "showOn": "phone" | "larger" to appear only at that size, such as a row of links on larger screens and a dropdown-menu called "Menu" on phones.
 
 Components and their props:
@@ -176,7 +177,8 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 
 Links go from a button to a page, so the prototype can be clicked through. Include the paths where things go wrong (no results, payment declined), not only the happy one.
 - "button" is matched by its words, and the first match on the page wins, so give buttons on one page different words.
-- A link without a "button", such as "Card declined", is still clickable: the prototype lists every link under the screen. Use one for a second outcome of the same button.
+- When a button can lead to different pages, give it one link for each and a "when": { "from": "Basket", "to": "Pay", "button": "Buy", "when": { "question": "Signed in?", "answer": "Yes" } } and the same from "Basket" to "Sign in" with the answer "No". Pressing the button in the prototype asks the question and follows the answer. A link from that button without a "when" is for every other answer. Reuse the same question on other pages when it is the same thing, so it is only asked once.
+- A link without a "button" is still clickable: the prototype lists every link under the screen. Use one for something that happens by itself, such as "Session ran out".
 - Items inside a dropdown-menu can't be linked. Link the same pages from buttons, or without a "button".
 - A header or footer is part of each page, so repeat it on the pages that need it. Don't link its buttons on every page: that buries the journey under lines. Link the ones people need to get through it.
 
@@ -199,12 +201,20 @@ ${BLOCK_GUIDE}`,
 							to: z.string().describe('Page name'),
 							button: z.string().optional().describe('The words on the button that leads there'),
 							label: z.string().optional().describe('What happens, when it is not a button, such as "No results"'),
+							when: z
+								.object({ question: z.string(), answer: z.string() })
+								.optional()
+								.describe('Only follow this link when the question has this answer, such as "Signed in?" "Yes"'),
 						}),
 					)
 					.optional(),
 				removeLinks: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
 				start: z.string().optional().describe('The page the prototype starts on'),
 				theme: z.enum(PAGE_THEMES).optional().describe('The look of every page'),
+				sample: z
+					.object(Object.fromEntries(Object.keys(SAMPLE_FIELDS).map((k) => [k, z.string().optional()])))
+					.optional()
+					.describe(`Made-up details the prototype fills fields in with: ${Object.keys(SAMPLE_FIELDS).join(', ')}. Sensible ones are used for any left out`),
 				grid: z
 					.object({ columns: z.number().int().min(1).max(MAX_COLUMNS), gap: z.number().min(0).max(80) })
 					.optional()

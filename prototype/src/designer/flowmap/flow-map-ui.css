@@ -888,6 +888,7 @@
 	position: relative;
 	z-index: 1;
 	width: min(100%, 420px);
+	flex-shrink: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
@@ -941,6 +942,269 @@
 	font-weight: 500;
 	font-size: 0.8rem;
 	color: var(--bx-text-3);
+}
+
+.proto-hotspot small {
+	display: block;
+	font-weight: 500;
+	font-size: 0.8rem;
+	color: var(--bx-text-3);
+}
+
+.proto__btn[aria-pressed='true'],
+.proto__btn[aria-pressed='true']:hover:not(:disabled) {
+	background: #fff;
+	border-color: #fff;
+	color: #0f0d22;
+}
+
+.proto-tools,
+.proto-question {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+.proto-tools .proto__btn,
+.proto-question .proto__btn {
+	padding: 0.35rem 0.8rem;
+}
+
+.proto-question span {
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+/* A question on the page itself, before the click goes anywhere. */
+.proto-ask {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	border-radius: inherit;
+	background: rgb(15 13 34 / 55%);
+	animation: bx-fade var(--bx-fast) var(--bx-ease);
+}
+
+.proto-ask > div {
+	display: grid;
+	gap: 0.9rem;
+	max-width: 300px;
+	padding: 1.25rem;
+	border-radius: 18px;
+	background: #0f0d22;
+	box-shadow: 0 16px 50px rgb(0 0 0 / 45%);
+	text-align: center;
+}
+
+.proto-ask strong {
+	font-size: 1.1rem;
+}
+
+.proto-ask > div > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+.proto-ask kbd {
+	margin-left: 0.3rem;
+	font: 600 0.75rem var(--bx-font);
+	opacity: 0.75;
+}
+
+.proto-sample {
+	position: absolute;
+	z-index: 2;
+	right: 1rem;
+	bottom: 3rem;
+	box-sizing: border-box;
+	width: min(420px, calc(100% - 2rem));
+	max-height: calc(100% - 8rem);
+	overflow: auto;
+	padding: 1.1rem;
+	border: 1px solid rgb(255 255 255 / 18%);
+	border-radius: 18px;
+	background: #1b1838;
+	box-shadow: 0 16px 50px rgb(0 0 0 / 45%);
+}
+
+.proto-sample h2 {
+	margin: 0;
+	font-size: 1.05rem;
+	color: inherit;
+}
+
+.proto-sample p {
+	margin: 0.25rem 0 0.8rem;
+	font-size: 0.85rem;
+	color: #b9b4d9;
+}
+
+.proto-sample > div {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.6rem;
+	margin-bottom: 0.9rem;
+}
+
+.proto-sample label {
+	display: grid;
+	gap: 0.2rem;
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+
+.proto-sample input {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	padding: 0.45rem 0.6rem;
+	border: 1px solid rgb(255 255 255 / 25%);
+	border-radius: 9px;
+	background: rgb(255 255 255 / 8%);
+	color: #fff;
+	font: 500 0.9rem var(--bx-font);
+}
+
+.proto-sample input::placeholder {
+	color: #a9a4cc;
+}
+
+.proto-sample input:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 1px;
+}
+
+/* Zoomed out: every page and path. */
+.proto__stage[hidden] {
+	display: none;
+}
+
+.proto-map {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	overflow: auto;
+	animation: bx-fade var(--bx-med) var(--bx-ease);
+}
+
+.proto-map__world {
+	position: relative;
+	margin: auto;
+}
+
+.proto-map__links {
+	position: absolute;
+	overflow: visible;
+}
+
+.proto-map__links path {
+	fill: none;
+	stroke: #6f69a3;
+	stroke-width: 3;
+}
+
+.proto-map__links .proto-map__arrow {
+	fill: #6f69a3;
+	stroke: none;
+}
+
+.proto-map__links .proto-map__arrow-taken {
+	fill: #a7f3c9;
+	stroke: none;
+}
+
+.proto-map__links rect {
+	fill: #2a2650;
+	stroke: #6f69a3;
+}
+
+.proto-map__links text {
+	fill: #fff;
+	font: 600 14px var(--bx-font);
+	text-anchor: middle;
+}
+
+.proto-map__links .is-taken > path {
+	stroke: #a7f3c9;
+	stroke-width: 6;
+}
+
+.proto-map__links .is-taken rect {
+	fill: #a7f3c9;
+	stroke: #a7f3c9;
+}
+
+.proto-map__links .is-taken text {
+	fill: #0f0d22;
+}
+
+.proto-map__page {
+	position: absolute;
+	border-radius: 14px;
+	font-size: 1.1rem;
+}
+
+.proto-map__page > strong {
+	display: block;
+	margin-top: 0.4rem;
+}
+
+.proto-map__page > em {
+	position: absolute;
+	top: -2.1rem;
+	left: 0;
+	padding: 0.15rem 0.7rem;
+	border-radius: var(--bx-pill);
+	background: #a7f3c9;
+	color: #0f0d22;
+	font-style: normal;
+	font-weight: 700;
+}
+
+.proto-map__thumb {
+	overflow: hidden;
+	border-radius: 14px;
+	background: #fff;
+	outline: 2px solid rgb(255 255 255 / 15%);
+}
+
+.proto-map__page.is-visited .proto-map__thumb {
+	outline: 4px solid #a7f3c9;
+}
+
+.proto-map__page.is-current .proto-map__thumb {
+	outline: 8px solid #a7f3c9;
+}
+
+.proto-map__page > button {
+	position: absolute;
+	inset: 0;
+	border: 0;
+	border-radius: 14px;
+	background: transparent;
+	cursor: pointer;
+}
+
+.proto-map__page > button:hover {
+	background: rgb(91 61 245 / 14%);
+}
+
+.proto-map__page > button:focus-visible {
+	outline: 4px solid #fff;
+	outline-offset: 10px;
+}
+
+.proto-map__questions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem 1.5rem;
+	padding: 0.6rem 1rem 0;
 }
 
 .proto-end {

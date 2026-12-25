@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { listPageButtons } from './connectorLinks.js';
 import { deviceDimensions, getDevicePreset } from './devicePresets.js';
 import { FLOW_CARD_GAP_Y, layeredFlowLayout } from './flowLayout.js';
-import { blockSchema, buildPage, PAGE_THEMES, pageToBlocks, type BlockTree } from './pageBlocks.js';
-import type { Page, ProjectDocument } from './types.js';
+import { blockSchema, buildPage, DEFAULT_GRID, MAX_COLUMNS, PAGE_THEMES, pageToBlocks, type BlockTree } from './pageBlocks.js';
+import type { GridSettings, Page, ProjectDocument } from './types.js';
 
 /** Several pages and the links between them, written in one go. */
 
@@ -19,6 +19,7 @@ export const journeySchema = z
 		removeLinks: z.array(z.object(linkEnds).strict()).max(200).default([]),
 		start: z.string().optional(),
 		theme: z.enum(PAGE_THEMES).optional(),
+		grid: z.object({ columns: z.number().int().min(1).max(MAX_COLUMNS), gap: z.number().min(0).max(80).default(DEFAULT_GRID.gap) }).strict().optional(),
 	})
 	.strict();
 
@@ -29,6 +30,7 @@ export type JourneyOutput = {
 	links: { from: string; to: string; button?: string; label?: string }[];
 	start?: string;
 	theme: string;
+	grid: GridSettings;
 };
 
 export class JourneyError extends Error {}
@@ -55,6 +57,7 @@ export function applyJourney(
 	const doc = structuredClone(document);
 	const { project } = doc;
 	const notes: string[] = [];
+	if (spec.grid) project.grid = spec.grid;
 
 	// A new project's empty first page makes way for the real ones.
 	const placeholder = project.pages.length === 1 && project.frames.length === 0 && isBlank(project.pages[0]!) ? project.pages[0]!.id : null;
@@ -64,7 +67,7 @@ export function applyJourney(
 		if (p.id && !project.pages.some((x) => x.id === p.id)) throw new JourneyError(`There is no page with id "${p.id}". Leave id out to add a new page.`);
 		const existing = findPage(project.pages, p.id ?? p.name);
 		if (existing && touched.has(existing.id)) throw new JourneyError(`Two pages are called "${p.name}". Give each page its own name.`);
-		const { rootId, nodes } = buildPage(p.blocks, () => newId('node'));
+		const { rootId, nodes } = buildPage(p.blocks, () => newId('node'), undefined, project.grid);
 		const id = existing?.id ?? newId('page');
 		const page: Page = { ...existing, id, name: p.name, routePath: existing?.routePath ?? `/${id.slice(-6)}`, rootNodeId: rootId, nodes, handEdited: true };
 		if (existing) project.pages[project.pages.indexOf(existing)] = page;
@@ -142,9 +145,10 @@ export function readJourney({ project }: ProjectDocument): JourneyOutput {
 			const to = pageOf.get(c.toFrameId);
 			if (!from || !to) return [];
 			const button = c.fromNodeId ? from.nodes[c.fromNodeId]?.instance?.props?.children : undefined;
-			return [{ from: ref(from), to: ref(to), ...(button ? { button: String(button) } : {}), ...(c.label ? { label: c.label } : {}) }];
+			return [{ from: ref(from), to: ref(to), ...(button ? { button: String(button) } : {}), ...(c.label && c.label !== button ? { label: c.label } : {}) }];
 		}),
 		...(start ? { start: ref(start) } : {}),
 		theme: project.defaultThemeId,
+		grid: project.grid ?? DEFAULT_GRID,
 	};
 }

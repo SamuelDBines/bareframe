@@ -3,19 +3,39 @@ import * as Bf from '@bareframe/react';
 import { getComponentEntry } from './blocks';
 import { breakpointForWidth } from '../breakpoints';
 import { isVisible } from '../resolveNode';
-import type { DesignNode, LayoutModel, Page } from '../types';
-import { childStyle, containerStyle, isContainer, layoutAtWidth } from './pageLayout';
+import type { DesignNode, GridSettings, Page } from '../types';
+import type { DropMark } from './dropTarget';
+import { Placeholder } from './Placeholder';
+import { childStyle, containerStyle, isContainer, layoutAtWidth, PAGE_CONTENT_MAX, type DrawnLayout } from './pageLayout';
 import { usePreviewTheme } from './usePreviewTheme';
 import './page-view.css';
-
-export type DropMark = { nodeId: string; place: 'before' | 'after' | 'inside'; axis: 'x' | 'y' } | null;
 
 type Editing = {
 	selectedNodeId: string | null;
 	drop: DropMark;
 	onSelect: (nodeId: string) => void;
 	onDragStart: (nodeId: string, e: React.DragEvent) => void;
+	/** Drag the selected block's edge to change its width. Absent where its group decides the width. */
+	onResizeStart?: (nodeId: string, e: React.PointerEvent) => void;
+	/** The page's columns, and whether to draw them all the time. */
+	grid: GridSettings;
+	showGrid: boolean;
 };
+
+/** The columns, drawn behind the blocks. */
+function GridLines({ columns, gap, padding, drop }: { columns: number; gap: number; padding?: string; drop?: DropMark }) {
+	const spot = drop?.spot && !drop.spot.beside ? drop.spot : undefined;
+	return (
+		<div className="page-grid" aria-hidden="true" data-testid="grid-lines" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap, padding }}>
+			{Array.from({ length: columns }, (_, i) => (
+				<i key={i} />
+			))}
+			{spot && drop?.band ? (
+				<b data-testid="drop-cell" style={{ gridColumn: `${spot.start ?? spot.from ?? 1} / span ${spot.span}`, top: drop.band.top, height: Math.max(drop.band.height, 24) }} />
+			) : null}
+		</div>
+	);
+}
 
 type Shared = {
 	/** Controls respond, as in the finished page. */
@@ -89,24 +109,27 @@ function renderComponent(node: DesignNode, live: boolean): ReactNode {
 
 export function describeNode(node: DesignNode): string {
 	if (node.type === 'text') return node.content?.text || 'Empty text';
+	if (node.type === 'image') return node.image?.alt || node.name;
 	const p = node.instance?.props ?? {};
 	const text = [p.children, p.title, p.label, p.placeholder].find((v) => typeof v === 'string' && v);
 	return text ? `${node.name}: ${String(text)}` : node.name;
 }
 
-function PageNode({ id, parent, atRoot, shared }: { id: string; parent: LayoutModel | null; atRoot: boolean; shared: Shared }) {
+function PageNode({ id, parent, atRoot, shared }: { id: string; parent: DrawnLayout | null; atRoot: boolean; shared: Shared }) {
 	const { page, width, editing, links, onFollow, projectId, live } = shared;
 	const node = page.nodes[id];
 	if (!node || !isVisible(node, breakpointForWidth(width))) return null;
 
 	const selected = editing?.selectedNodeId === id;
-	const drop = editing?.drop?.nodeId === id ? editing.drop.place : undefined;
+	const mark = editing?.drop;
+	const beside = mark?.spot?.beside?.id === id ? mark.spot.beside.side : undefined;
+	const drop = beside ?? (mark?.nodeId === id && mark.place !== 'grid' ? mark.place : undefined);
 	const style = childStyle(node, parent, atRoot);
 	const common = {
 		'data-node-id': id,
 		'data-selected': selected || undefined,
 		'data-drop': drop,
-		'data-drop-axis': drop ? editing?.drop?.axis : undefined,
+		'data-drop-axis': drop ? mark?.axis : undefined,
 	};
 	const editable = editing && parent
 		? {
@@ -117,15 +140,37 @@ function PageNode({ id, parent, atRoot, shared }: { id: string; parent: LayoutMo
 				},
 			}
 		: {};
+	// The settings panel has the same control for the keyboard.
+	const handle =
+		selected && parent && editing?.onResizeStart ? (
+			<span
+				className="page-node__resize"
+				data-testid="resize-block"
+				aria-hidden="true"
+				draggable
+				onDragStart={(e) => {
+					e.preventDefault();
+					e.stopPropagation();
+				}}
+				onClick={(e) => e.stopPropagation()}
+				onPointerDown={(e) => {
+					e.stopPropagation();
+					editing.onResizeStart!(id, e);
+				}}
+			/>
+		) : null;
 
 	if (isContainer(node)) {
 		const layout = layoutAtWidth(node, page, width);
 		const boxed = node.type === 'section';
+		const columns = layout.mode === 'row' && !layout.from ? layout.columns : undefined;
+		const picked = editing?.selectedNodeId;
+		const guides = editing && (editing.showGrid || mark || picked === id || (picked && node.children.includes(picked)));
 		return (
 			<div
 				{...common}
 				{...editable}
-				className={`page-node page-node--${boxed ? 'section' : 'group'}${editing ? ' is-editable' : ''}`}
+				className={`page-node page-node--${boxed ? 'section' : 'group'}${columns ? ' page-node--grid' : ''}${editing ? ' is-editable' : ''}`}
 				style={{ ...style, ...containerStyle(layout) }}
 				onClick={
 					editing
@@ -136,10 +181,19 @@ function PageNode({ id, parent, atRoot, shared }: { id: string; parent: LayoutMo
 						: undefined
 				}
 			>
+				{columns && guides ? (
+					<GridLines columns={columns} gap={layout.gap} padding={layout.padding.map((p) => `${p}px`).join(' ')} drop={mark?.nodeId === id ? mark : undefined} />
+				) : null}
+				{!parent && editing && breakpointForWidth(width) !== 'base' && (editing.showGrid || mark) ? (
+					<div className="page-grid-frame" style={{ inset: `0 ${layout.padding[1]}px 0 ${layout.padding[3]}px`, maxWidth: PAGE_CONTENT_MAX }}>
+						<GridLines columns={editing.grid.columns} gap={editing.grid.gap} />
+					</div>
+				) : null}
 				{node.children.map((child) => (
 					<PageNode key={child} id={child} parent={layout} atRoot={!parent} shared={shared} />
 				))}
 				{editing && node.children.length === 0 && parent ? <span className="page-node__empty">Drop blocks here</span> : null}
+				{handle}
 			</div>
 		);
 	}
@@ -148,11 +202,11 @@ function PageNode({ id, parent, atRoot, shared }: { id: string; parent: LayoutMo
 	if (node.type === 'text') {
 		const Tag = node.content?.textTag ?? 'p';
 		content = <Tag>{node.content?.text || (editing ? 'Empty text' : '')}</Tag>;
-	} else if (node.type === 'image' && node.image) {
-		content = projectId ? (
+	} else if (node.type === 'image') {
+		content = projectId && node.image?.assetId ? (
 			<img src={`/api/projects/${projectId}/assets/${node.image.assetId}`} alt={node.image.alt ?? ''} draggable={false} />
 		) : (
-			<div className="page-view__image" role="img" aria-label={node.image.alt ?? 'Image'} />
+			<Placeholder shape={node.image?.shape} alt={node.image?.alt} />
 		);
 	} else if (node.type === 'instance' && node.instance) {
 		content = (
@@ -163,7 +217,7 @@ function PageNode({ id, parent, atRoot, shared }: { id: string; parent: LayoutMo
 	}
 
 	const kind = node.type === 'instance' ? node.instance?.definitionId : node.type;
-	const className = `page-node page-node--leaf page-node--${kind}${parent && parent.mode !== 'row' ? ' is-stacked' : ''}`;
+	const className = `page-node page-node--leaf page-node--${kind}${parent && parent.mode !== 'row' ? ' is-stacked' : ''}${node.layout.widthMode === 'fill' ? ' is-wide' : ''}`;
 
 	if (editing) {
 		return (
@@ -189,6 +243,7 @@ function PageNode({ id, parent, atRoot, shared }: { id: string; parent: LayoutMo
 				<div className="page-node__content" inert>
 					{content}
 				</div>
+				{handle}
 			</div>
 		);
 	}

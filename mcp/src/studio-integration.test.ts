@@ -159,4 +159,31 @@ describe.skipIf(!databaseUrl)('Studio MCP end-to-end', () => {
 		await client.close();
 		globalThis.fetch = origFetch;
 	});
+
+	it('designs a page on the grid with pictures, and reads back only what is asked for', async () => {
+		const transport = new StreamableHTTPClientTransport(new URL(studioUrl), { requestInit: { headers: { Authorization: `Bearer ${token}` } } });
+		const client = new Client({ name: 'studio-design', version: '1.0.0' });
+		await client.connect(transport);
+		const call = async (name: string, args: Record<string, unknown>) => {
+			const result = await client.callTool({ name, arguments: { projectId, ...args } });
+			return { isError: result.isError, text: (result.content as { text: string }[])[0]!.text };
+		};
+		const designed = await call('design_pages', {
+			pages: [
+				{ name: 'Walks', blocks: [{ kind: 'grid', children: [{ kind: 'image', shape: 'square', span: 4 }, { kind: 'component', slug: 'button', props: { children: 'Book' }, span: 8 }] }] },
+				{ name: 'Booked', blocks: [{ kind: 'text', tag: 'h1', text: 'Booked' }] },
+			],
+			links: [{ from: 'Walks', to: 'Booked', button: 'Book' }],
+		});
+		expect(designed.isError).not.toBe(true);
+
+		const read = JSON.parse((await call('read_journey', { pages: ['walks'] })).text) as { pages: { name: string; blocks?: unknown[] }[]; links: unknown[] };
+		expect(read.pages.find((p) => p.name === 'Walks')!.blocks).toMatchObject([{ kind: 'grid', children: [{ kind: 'image', shape: 'square', span: 4 }, { span: 8 }] }]);
+		expect(read.pages.find((p) => p.name === 'Booked')).not.toHaveProperty('blocks');
+		expect(read.links).toContainEqual({ from: 'Walks', to: 'Booked', button: 'Book' });
+
+		expect(await call('read_journey', { pages: ['Nope'] })).toMatchObject({ isError: true, text: expect.stringContaining('Booked') });
+		expect(await call('render_frame', { frameId: 'Nope' })).toMatchObject({ isError: true, text: expect.stringContaining('Booked') });
+		await client.close();
+	});
 });

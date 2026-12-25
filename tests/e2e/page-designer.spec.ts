@@ -1,4 +1,4 @@
-import { test as plainTest, type Page, type Route } from '@playwright/test';
+import { test as plainTest, type Locator, type Page, type Route } from '@playwright/test';
 import { createEmptyProjectDocument, defaultNewId, type ProjectDocument } from '../../packages/designer-core/dist/index.js';
 import { expect, test } from './fixtures';
 
@@ -74,6 +74,7 @@ async function open(page: Page) {
 
 /** Finds a block by name, as people do when they don't know which group it's in. */
 async function addBlock(page: Page, name: string) {
+	await showPanel(page, 'add');
 	const palette = page.getByTestId('palette');
 	await palette.getByLabel('Find a block').fill(name);
 	await palette.getByRole('button', { name, exact: true }).click();
@@ -83,7 +84,14 @@ const group = (page: Page, name: string) => page.getByTestId('palette').locator(
 const canvas = (page: Page) => page.getByTestId('page-canvas').getByTestId('page-view');
 const device = (page: Page, name: RegExp) => page.getByTestId('device-viewport-switch').getByRole('button', { name });
 
+/** Small windows show one side panel at a time; where both fit there is nothing to open. */
+async function showPanel(page: Page, name: 'add' | 'settings') {
+	const tab = page.getByTestId(`panel-${name}`);
+	if ((await tab.isVisible()) && (await tab.getAttribute('aria-expanded')) === 'false') await tab.click();
+}
+
 async function newPage(page: Page, name: string) {
+	await showPanel(page, 'add');
 	await page.getByTestId('new-page').click();
 	await page.getByLabel('Name', { exact: true }).fill(name);
 	await page.getByTestId('create-page').click();
@@ -233,6 +241,7 @@ test('design a page from Bareframe components, edit it, and it saves', async ({ 
 	const server = await mockServer(page);
 	await open(page);
 	await addBlock(page, 'Heading');
+	await showPanel(page, 'settings');
 	await page.getByTestId('block-inspector').getByRole('textbox').first().fill('Find a walk');
 	await expect(canvas(page).getByRole('heading', { name: 'Find a walk' })).toBeVisible();
 
@@ -273,6 +282,150 @@ test('the same page lays out for desktop, tablet and mobile', async ({ page }) =
 	await expect.poll(tops).toBe(1);
 	await device(page, /Mobile/).click();
 	await expect.poll(tops).toBe(3);
+});
+
+/** Drags with the real mouse, a step at a time, as the browser only starts a drag after some movement. */
+async function dragTo(page: Page, from: Locator, to: { x: number; y: number }) {
+	const box = (await from.boundingBox())!;
+	const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	await page.mouse.move(at.x, at.y);
+	await page.mouse.down();
+	await page.mouse.move(at.x + 8, at.y + 8);
+	await page.mouse.move(to.x - 4, to.y, { steps: 5 });
+	await page.mouse.move(to.x, to.y);
+	await page.mouse.up();
+}
+const paletteBlock = (page: Page, name: string) => page.getByTestId('palette').getByRole('button', { name, exact: true });
+const columnsOf = (blocks: Locator) => blocks.evaluateAll((els) => (els as HTMLElement[]).map((el) => el.style.gridColumn.replace(/^auto \/ /, '')));
+
+test('new pictures and text start as placeholders', async ({ page }) => {
+	const server = await mockServer(page);
+	await open(page);
+	await addBlock(page, 'Picture');
+	const picture = canvas(page).locator('.page-view__image');
+	await expect(picture).toHaveAccessibleName('Picture');
+	await showPanel(page, 'settings');
+	const settings = page.getByTestId('block-inspector');
+	await settings.getByLabel('Shape').selectOption('Square');
+	await settings.getByLabel('What it shows').fill('A walker on a ridge');
+	await expect(picture).toHaveAccessibleName('A walker on a ridge');
+	const box = (await picture.boundingBox())!;
+	expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+
+	await addBlock(page, 'Text');
+	await expect(canvas(page).getByText(/^Lorem ipsum/)).toBeVisible();
+	await showPanel(page, 'settings');
+	await settings.getByRole('button', { name: 'Short' }).click();
+	await expect(canvas(page).getByText('Lorem ipsum dolor sit amet', { exact: true })).toBeVisible();
+	await expect.poll(() => JSON.stringify(server.document)).toContain('"shape":"square"');
+});
+
+test('drop a block beside another, then drag its edge to resize it', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'Dragging is a mouse interaction; phones use the Width setting, covered below');
+	const server = await mockServer(page);
+	await open(page);
+	await device(page, /Desktop/).click();
+	await addBlock(page, 'Text');
+	const words = (await canvas(page).locator('.page-node--text').boundingBox())!;
+	await dragTo(page, paletteBlock(page, 'Picture'), { x: words.x + words.width - 15, y: words.y + words.height / 2 });
+	const pair = canvas(page).locator('.page-node--grid > .page-node');
+	await expect(pair).toHaveCount(2);
+	expect(await columnsOf(pair)).toEqual(['span 6', 'span 6']);
+
+	// A third one shares the line.
+	const picture = (await canvas(page).locator('.page-node--image').boundingBox())!;
+	await dragTo(page, paletteBlock(page, 'Picture'), { x: picture.x + picture.width - 15, y: picture.y + picture.height / 2 });
+	await expect(pair).toHaveCount(3);
+	expect(await columnsOf(pair)).toEqual(['span 4', 'span 4', 'span 4']);
+
+	const handle = (await page.getByTestId('resize-block').boundingBox())!;
+	const column = ((await pair.nth(2).boundingBox())!.width + 5) / 4;
+	await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(handle.x + handle.width / 2 - 2 * column, handle.y + 10, { steps: 6 });
+	await page.mouse.up();
+	await expect.poll(() => columnsOf(pair)).toEqual(['span 4', 'span 4', 'span 2']);
+
+	// The whole drag is one step back.
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect.poll(() => columnsOf(pair)).toEqual(['span 4', 'span 4', 'span 4']);
+	await expect.poll(() => JSON.stringify(server.document)).toContain('"columns":12');
+});
+
+test('drop a block on any column of an empty grid', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'Dragging is a mouse interaction; phones use the Starts at setting, covered below');
+	await mockServer(page);
+	await open(page);
+	await device(page, /Desktop/).click();
+	await addBlock(page, 'Grid');
+	const grid = canvas(page).locator('.page-node--grid');
+	const box = (await grid.boundingBox())!;
+	await dragTo(page, paletteBlock(page, 'Heading'), { x: box.x + box.width * 0.55, y: box.y + box.height / 2 });
+	const heading = grid.locator('.page-node--text');
+	await expect(heading).toHaveCount(1);
+	expect(await columnsOf(heading)).toEqual(['7 / span 4']);
+	const left = (await heading.boundingBox())!.x;
+	expect(Math.abs(left - (box.x + box.width / 2))).toBeLessThan(8);
+});
+
+test('widths and the project\'s own grid can be set without dragging', async ({ page }) => {
+	const server = await mockServer(page);
+	await open(page);
+	await device(page, /Desktop/).click();
+	await addBlock(page, 'Picture');
+	await showPanel(page, 'settings');
+	const settings = page.getByTestId('block-inspector');
+	await settings.getByTestId('block-width').fill('6');
+	const picture = canvas(page).locator('.page-node--grid > .page-node--image');
+	await expect.poll(() => columnsOf(picture)).toEqual(['span 6']);
+	await settings.getByLabel('Starts at').selectOption({ label: 'Column 4' });
+	await expect.poll(() => columnsOf(picture)).toEqual(['4 / span 6']);
+
+	await page.getByTestId('page-canvas').focus();
+	await page.keyboard.press('Escape');
+	await settings.getByLabel('Columns', { exact: true }).fill('6');
+	await expect.poll(() => server.document.project.grid?.columns).toBe(6);
+	await expect.poll(() => columnsOf(picture)).toEqual(['3 / span 3']);
+	await expect(page.getByTestId('grid-lines')).toHaveCount(0);
+	await settings.getByLabel('Always show the columns').check();
+	await expect(page.getByTestId('grid-lines').first().locator('i')).toHaveCount(6);
+
+	// One column on a phone, whatever was set.
+	await device(page, /Mobile/).click();
+	await expect(picture).toHaveCount(0);
+	await expect(canvas(page).locator('.page-node--image')).toBeVisible();
+});
+
+test('small windows show one side panel at a time and cut nothing off', async ({ page }) => {
+	await mockServer(page);
+	await open(page);
+	for (const [width, height] of [[1040, 800], [837, 980], [390, 844], [320, 640]] as const) {
+		await page.setViewportSize({ width, height });
+		await page.reload();
+		await expect(page.getByTestId('view-design')).toBeVisible({ timeout: 30_000 });
+		const side = page.locator('.workspace-side');
+		const settings = page.locator('.workspace-inspector');
+		for (const view of ['design', 'journey']) {
+			await page.getByTestId(`view-${view}`).click();
+			const where = `${view} at ${width}px`;
+			await showPanel(page, 'add');
+			await expect(side, where).toBeVisible();
+			await expect(settings, where).toBeHidden();
+			const cut = await page.evaluate(() => {
+				const off = [...document.querySelectorAll('.flow-map-toolbar button, .panel-tabs button, .workspace-side button')]
+					.filter((el) => el.getClientRects().length)
+					.filter((el) => el.getBoundingClientRect().right > innerWidth + 0.5 || el.scrollWidth > el.clientWidth + 1);
+				return { names: off.map((el) => el.textContent || el.getAttribute('aria-label')), page: document.documentElement.scrollWidth - innerWidth };
+			});
+			expect(cut, where).toEqual({ names: [], page: 0 });
+			await page.getByTestId('panel-settings').click();
+			await expect(settings, where).toBeVisible();
+			await expect(side, where).toBeHidden();
+			await page.getByTestId('panel-settings').click();
+			await expect(settings, where).toBeHidden();
+			await expect(page.getByTestId('panel-settings')).toHaveAttribute('aria-expanded', 'false');
+		}
+	}
 });
 
 test('drag a page onto the journey', async ({ page, isMobile }) => {

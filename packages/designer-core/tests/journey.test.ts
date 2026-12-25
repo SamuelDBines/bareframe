@@ -23,6 +23,32 @@ const WALKS: JourneyInput = {
 };
 
 describe('journeys', () => {
+	it('lays grids out on the project\'s own columns, and reads pictures back without files', () => {
+		const { document } = applyJourney(
+			empty(),
+			{
+				grid: { columns: 8, gap: 24 },
+				pages: [{ name: 'Home', blocks: [{ kind: 'grid', children: [{ kind: 'image', shape: 'tall', alt: 'A ridge' }, { ...button('Go'), span: 3, start: 6 }] }] }],
+			},
+			defaultNewId,
+		);
+		const read = readJourney(document);
+		expect(read.grid).toEqual({ columns: 8, gap: 24 });
+		expect(read.pages[0]!.blocks[0]).toMatchObject({
+			kind: 'grid',
+			columns: 8,
+			children: [{ kind: 'image', shape: 'tall', alt: 'A ridge', span: 4 }, { span: 3, start: 6 }],
+			layout: { gap: 24 },
+		});
+	});
+
+	it('names a link once when its label is only the button\'s words', () => {
+		const { document } = applyJourney(empty(), { ...WALKS, links: [...WALKS.links!, { from: 'Find a walk', to: 'Results', label: 'No results' }] }, defaultNewId);
+		const [first, second] = readJourney(document).links;
+		expect(second).toEqual({ from: 'Find a walk', to: 'Results', label: 'No results' });
+		expect(first!.button).toBe('Show walks');
+	});
+
 	it('writes pages, puts them on the journey and ties links to buttons', () => {
 		const { document, notes } = applyJourney(empty(), WALKS, defaultNewId);
 		const { pages, frames, connectors, prototypeEntryFrameId } = document.project;

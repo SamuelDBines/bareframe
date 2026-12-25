@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { DesignNode, LayoutModel, Page } from './types.js';
+import type { DesignNode, GridSettings, ImageShape, LayoutModel, Page } from './types.js';
 
 /**
  * Pages as plain nested blocks: what the palette, the homepage demo and people's own AI (over MCP)
@@ -31,10 +31,17 @@ export type PageTheme = (typeof PAGE_THEMES)[number];
 /** Blocks that are only for one size, such as a menu button on phones. Left out, a block always shows. */
 export type ShowOn = 'phone' | 'larger';
 
-export type BlockTree = { showOn?: ShowOn } & (
+export const IMAGE_SHAPES = ['wide', 'square', 'tall', 'banner', 'video'] as const satisfies readonly ImageShape[];
+
+export const DEFAULT_GRID: GridSettings = { columns: 12, gap: 16 };
+export const MAX_COLUMNS = 24;
+
+/** `span` and `start` place a block on the grid it is directly inside. */
+export type BlockTree = { showOn?: ShowOn; span?: number; start?: number } & (
 	| { kind: 'text'; tag: 'h1' | 'h2' | 'h3' | 'p'; text: string }
 	| { kind: 'component'; slug: string; props?: Record<string, unknown>; layout?: LayoutPatch }
-	| { kind: 'image'; assetId: string; alt?: string }
+	/** Without an `assetId` a placeholder is drawn. */
+	| { kind: 'image'; assetId?: string; alt?: string; shape?: ImageShape }
 	| {
 			kind: 'row' | 'stack' | 'section';
 			name?: string;
@@ -43,7 +50,15 @@ export type BlockTree = { showOn?: ShowOn } & (
 			/** Rows only: whether it becomes one column on phones. Left out, it is worked out from the contents. */
 			stackOnPhone?: boolean;
 	  }
+	/** Blocks on columns. They become one column on phones, or two when `stackOnPhone` is false. */
+	| { kind: 'grid'; name?: string; columns?: number; children: BlockTree[]; layout?: LayoutPatch; stackOnPhone?: boolean }
 );
+
+/** Equal widths for blocks that share a grid: up to four on a line. */
+export function evenSpan(count: number, columns: number): number {
+	const perLine = count <= 4 ? Math.max(1, count) : count % 4 === 0 ? 4 : 3;
+	return Math.max(1, Math.floor(columns / perLine));
+}
 
 export function visibilityFor(showOn: ShowOn | undefined): DesignNode['visibility'] {
 	if (showOn === 'phone') return { md: false };
@@ -104,11 +119,13 @@ const layoutSchema = z
 	.partial()
 	.strict();
 
-const showOn = z.enum(['phone', 'larger']).optional();
+const column = z.number().int().min(1).max(MAX_COLUMNS).optional();
+/** What any block can take. */
+const placing = { showOn: z.enum(['phone', 'larger']).optional(), span: column, start: column };
 
 export const blockSchema: z.ZodType<BlockTree> = z.lazy(() =>
 	z.discriminatedUnion('kind', [
-		z.object({ kind: z.literal('text'), tag: z.enum(['h1', 'h2', 'h3', 'p']), text: z.string().max(2000), showOn }).strict(),
+		z.object({ kind: z.literal('text'), tag: z.enum(['h1', 'h2', 'h3', 'p']), text: z.string().max(2000), ...placing }).strict(),
 		z
 			.object({
 				kind: z.literal('component'),
@@ -117,11 +134,11 @@ export const blockSchema: z.ZodType<BlockTree> = z.lazy(() =>
 				})),
 				props: z.record(z.unknown()).optional(),
 				layout: layoutSchema.optional(),
-				showOn,
+				...placing,
 			})
 			.strict(),
-		z.object({ kind: z.literal('image'), assetId: z.string(), alt: z.string().optional(), showOn }).strict(),
-		...(['row', 'stack', 'section'] as const).map((kind) =>
+		z.object({ kind: z.literal('image'), assetId: z.string().optional(), alt: z.string().max(300).optional(), shape: z.enum(IMAGE_SHAPES).optional(), ...placing }).strict(),
+		...(['row', 'stack', 'section', 'grid'] as const).map((kind) =>
 			z
 				.object({
 					kind: z.literal(kind),
@@ -129,7 +146,8 @@ export const blockSchema: z.ZodType<BlockTree> = z.lazy(() =>
 					children: z.array(blockSchema).max(60),
 					layout: layoutSchema.optional(),
 					stackOnPhone: z.boolean().optional(),
-					showOn,
+					...(kind === 'grid' ? { columns: column } : {}),
+					...placing,
 				})
 				.strict(),
 		),
@@ -152,12 +170,13 @@ export const PAGE_PADDING: LayoutModel['padding'] = [24, 24, 48, 24];
 function defaultLayout(kind: BlockTree['kind'], slug?: string): LayoutModel {
 	if (kind === 'component') return { ...BASE_LAYOUT, widthMode: PAGE_COMPONENTS[slug!]?.hugs ? 'hug' : 'fill' };
 	if (kind === 'text' || kind === 'image') return { ...BASE_LAYOUT };
-	const row = kind === 'row';
+	const row = kind === 'row' || kind === 'grid';
 	return {
 		...BASE_LAYOUT,
 		mode: row ? 'row' : 'stack',
 		gap: 16,
-		align: row ? 'center' : 'stretch',
+		align: kind === 'row' ? 'center' : 'stretch',
+		...(kind === 'grid' ? { columns: DEFAULT_GRID.columns } : {}),
 		padding: kind === 'section' ? [16, 16, 16, 16] : [0, 0, 0, 0],
 	};
 }
@@ -197,9 +216,11 @@ export function buildFragment(
 	tree: BlockTree,
 	newId: () => string,
 	starterProps: (slug: string) => Record<string, unknown> = () => ({}),
+	/** For grids that don't say their own columns or spacing. */
+	settings: GridSettings = DEFAULT_GRID,
 ): Fragment {
 	const nodes: Record<string, DesignNode> = {};
-	const build = (t: BlockTree, parentId: string | null): string => {
+	const build = (t: BlockTree, parentId: string | null, inGrid?: { columns: number; count: number }): string => {
 		const id = newId();
 		const visibility = visibilityFor(t.showOn);
 		const base = { id, parentId, children: [] as string[], ...(visibility ? { visibility } : {}) };
@@ -212,7 +233,7 @@ export function buildFragment(
 				layout: defaultLayout('text'),
 			};
 		} else if (t.kind === 'image') {
-			nodes[id] = { ...base, name: 'Image', type: 'image', image: { assetId: t.assetId, alt: t.alt }, layout: defaultLayout('image') };
+			nodes[id] = { ...base, name: 'Image', type: 'image', image: { assetId: t.assetId, alt: t.alt, shape: t.shape }, layout: defaultLayout('image') };
 		} else if (t.kind === 'component') {
 			const props = normaliseProps(t.props ?? starterProps(t.slug));
 			nodes[id] = {
@@ -223,10 +244,22 @@ export function buildFragment(
 				layout: { ...defaultLayout('component', t.slug), ...t.layout },
 			};
 		} else {
-			const node: DesignNode = { ...base, name: t.name ?? 'Group', type: t.kind, layout: { ...defaultLayout(t.kind), ...t.layout } };
+			const grid = t.kind === 'grid';
+			const columns = grid ? (t.columns ?? settings.columns) : undefined;
+			const node: DesignNode = {
+				...base,
+				name: t.name ?? (grid ? 'Grid' : 'Group'),
+				type: grid ? 'row' : t.kind,
+				layout: { ...defaultLayout(t.kind), ...(grid ? { gap: settings.gap } : {}), ...t.layout, ...(columns ? { columns } : {}) },
+			};
 			if (t.stackOnPhone !== undefined) node.overrides = { base: { layout: { mode: t.stackOnPhone ? 'column' : 'row' } } };
 			nodes[id] = node;
-			node.children = t.children.map((child) => build(child, id));
+			node.children = t.children.map((child) => build(child, id, columns ? { columns, count: t.children.length } : undefined));
+		}
+		if (inGrid) {
+			const span = Math.min(t.span ?? evenSpan(inGrid.count, inGrid.columns), inGrid.columns);
+			const start = t.start && Math.min(t.start, inGrid.columns - span + 1);
+			nodes[id]!.layout = { ...nodes[id]!.layout, span, ...(start ? { start } : {}) };
 		}
 		return id;
 	};
@@ -234,8 +267,8 @@ export function buildFragment(
 }
 
 /** A whole page's blocks, inside a root with the usual margins. */
-export function buildPage(blocks: BlockTree[], newId: () => string, starterProps?: (slug: string) => Record<string, unknown>): Fragment {
-	return buildFragment({ kind: 'stack', name: 'Page root', children: blocks, layout: { gap: 24, padding: PAGE_PADDING } }, newId, starterProps);
+export function buildPage(blocks: BlockTree[], newId: () => string, starterProps?: (slug: string) => Record<string, unknown>, grid?: GridSettings): Fragment {
+	return buildFragment({ kind: 'stack', name: 'Page root', children: blocks, layout: { gap: 24, padding: PAGE_PADDING } }, newId, starterProps, grid);
 }
 
 const LAYOUT_KEYS = ['mode', 'gap', 'padding', 'align', 'justify', 'widthMode', 'maxWidth'] as const;
@@ -249,14 +282,14 @@ function layoutPatch(layout: LayoutModel, usual: LayoutModel): { layout?: Layout
 /** A page's content as blocks, top to bottom: the reverse of `buildFragment`. */
 export function pageToBlocks(page: Page): BlockTree[] {
 	const seen = new Set<string>();
-	const read = (id: string): BlockTree[] => {
+	const read = (id: string, inGrid = false): BlockTree[] => {
 		const node = page.nodes[id];
 		if (!node || seen.has(id)) return [];
 		seen.add(id);
 		const only = showOnOf(node);
-		const shown = only ? { showOn: only } : {};
+		const shown = { ...(only ? { showOn: only } : {}), ...(inGrid ? { span: node.layout.span, ...(node.layout.start ? { start: node.layout.start } : {}) } : {}) };
 		if (node.type === 'text') return [{ ...shown, kind: 'text', tag: node.content?.textTag ?? 'p', text: node.content?.text ?? '' }];
-		if (node.type === 'image') return node.image ? [{ ...shown, kind: 'image', assetId: node.image.assetId, alt: node.image.alt }] : [];
+		if (node.type === 'image') return node.image ? [{ ...shown, kind: 'image', ...node.image }] : [];
 		if (node.type === 'instance') {
 			if (!node.instance) return [];
 			const { definitionId: slug, props, variantKey } = node.instance;
@@ -264,19 +297,21 @@ export function pageToBlocks(page: Page): BlockTree[] {
 			if (all.variant === undefined && variantKey && variantKey !== 'default') all.variant = variantKey;
 			return [{ ...shown, kind: 'component', slug, props: all, ...layoutPatch(node.layout, defaultLayout('component', slug)) }];
 		}
-		const kind = node.type === 'row' || node.type === 'section' ? node.type : 'stack';
+		const { columns } = node.layout;
+		const kind = node.type === 'row' && columns ? 'grid' : node.type === 'row' || node.type === 'section' ? node.type : 'stack';
 		const phone = node.overrides?.base?.layout?.mode;
 		return [
 			{
 				...shown,
 				kind,
-				...(node.name && node.name !== 'Group' ? { name: node.name } : {}),
-				children: node.children.flatMap(read),
+				...(node.name && node.name !== (kind === 'grid' ? 'Grid' : 'Group') ? { name: node.name } : {}),
+				...(kind === 'grid' ? { columns } : {}),
+				children: node.children.flatMap((child) => read(child, kind === 'grid')),
 				...layoutPatch(node.layout, defaultLayout(kind)),
 				...(phone ? { stackOnPhone: phone !== 'row' } : {}),
 			},
 		];
 	};
 	seen.add(page.rootNodeId);
-	return (page.nodes[page.rootNodeId]?.children ?? []).flatMap(read);
+	return (page.nodes[page.rootNodeId]?.children ?? []).flatMap((child) => read(child));
 }

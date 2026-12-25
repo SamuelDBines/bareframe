@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import * as z from 'zod';
 import { getComponent, listComponents, loadCatalog } from '../catalog.js';
-import { PAGE_COMPONENTS, PAGE_THEMES } from '@bareframe/designer-core';
+import { MAX_COLUMNS, PAGE_COMPONENTS, PAGE_THEMES } from '@bareframe/designer-core';
 import { createStudioApiClient, type StudioApiClient } from './api-client.js';
 
 export const STUDIO_TOOL_NAMES = [
@@ -57,10 +57,13 @@ Prefer these over the lower-level tools, which edit one node at a time.`;
 const BLOCK_GUIDE = `Blocks, top to bottom:
 - { "kind": "text", "tag": "h1" | "h2" | "h3" | "p", "text": "..." }
 - { "kind": "component", "slug": "button", "props": { "children": "Continue" } }
-- { "kind": "row", "children": [blocks] } side by side; columns, cards and fields stack on phones by themselves
+- { "kind": "image", "shape": "wide" | "square" | "tall" | "banner" | "video", "alt": "What it shows" } a grey placeholder; there is no need to find a picture
+- { "kind": "grid", "children": [blocks] } side by side on the project's columns (12 unless changed), sharing the width evenly. Use it for cards, a picture beside words, forms beside a summary. A child takes "span": 8 for its width in columns and "start": 3 to begin at a column. It becomes one column on phones; "stackOnPhone": false keeps two, for galleries
+- { "kind": "row", "children": [blocks] } side by side at their own size and centred on each other, for buttons, a logo and links
 - { "kind": "stack", "children": [blocks] } one above the other
 - { "kind": "section", "children": [blocks] } a bordered box
 Groups and components also take "layout": { "gap", "padding": [top, right, bottom, left], "align": "start" | "center" | "end" | "stretch", "justify": "start" | "center" | "end" | "space-between", "widthMode": "fill" | "hug", "maxWidth" }. Pages have margins already.
+Write real words where they matter to the journey (headings, buttons, labels). Where the words aren't decided, use lorem ipsum.
 Any block takes "showOn": "phone" | "larger" to appear only at that size, such as a row of links on larger screens and a dropdown-menu called "Menu" on phones.
 
 Components and their props:
@@ -85,7 +88,7 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 			version: number;
 			document: {
 				project: {
-					pages: { id: string; rootNodeId: string }[];
+					pages: { id: string; name: string; rootNodeId: string }[];
 					frames: { id: string; pageId: string; ghost?: boolean }[];
 				};
 			};
@@ -121,7 +124,8 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 	server.registerTool(
 		'create_project',
 		{
-			description: 'Create a new Bareframe project (requires account token with projects:create).',
+			description:
+				'Create a new Bareframe project (requires account token with projects:create). It starts with one empty page called Home, which design_pages fills or replaces.',
 			inputSchema: {
 				name: z.string().optional(),
 				themeId: z.string().optional(),
@@ -135,7 +139,8 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 					body: JSON.stringify({ name: args.name, themeId: args.themeId ?? 'light' }),
 				},
 			);
-			return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+			const { id, name, version } = data;
+			return { content: [{ type: 'text', text: JSON.stringify({ id, name, version }) }] };
 		},
 	);
 
@@ -144,12 +149,23 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 		{
 			description:
 				'Read every page as plain blocks, and the links between them. This is the same shape design_pages takes, so read before you change a page. To check a design for problems, read it with this and then call save_check.',
-			inputSchema: { projectId: z.string() },
+			inputSchema: {
+				projectId: z.string(),
+				pages: z.array(z.string()).optional().describe('Only the blocks of these pages, by name or id. An empty list gives just the page names and links'),
+			},
 			annotations: { readOnlyHint: true },
 		},
-		async ({ projectId }) => {
-			const journey = await api.request(`/api/projects/${projectId}/journey`);
-			return { content: [{ type: 'text', text: JSON.stringify(journey, null, 1) }] };
+		async ({ projectId, pages }) => {
+			const journey = await api.request<{ pages: { id: string; name: string; blocks?: unknown[] }[] }>(`/api/projects/${projectId}/journey`);
+			if (pages) {
+				const wanted = new Set(pages.map((p) => p.trim().toLowerCase()));
+				const known = (p: { id: string; name: string }) => wanted.has(p.id.toLowerCase()) || wanted.has(p.name.trim().toLowerCase());
+				if (wanted.size && !journey.pages.some(known)) {
+					return { isError: true, content: [{ type: 'text', text: `None of those pages exist. Pages: ${journey.pages.map((p) => p.name).join(', ')}` }] };
+				}
+				journey.pages = journey.pages.map((p) => (known(p) ? p : { ...p, blocks: undefined }));
+			}
+			return { content: [{ type: 'text', text: JSON.stringify(journey) }] };
 		},
 	);
 
@@ -159,6 +175,10 @@ export function createBareframeStudioMcpServer(api: StudioApiClient): McpServer 
 			description: `Add or change pages and link them into a journey, all in one call. A page whose name already exists has its content replaced, so send all of its blocks; pages you don't mention stay as they are. Pages are responsive: design one version for desktop, tablet and mobile.
 
 Links go from a button to a page, so the prototype can be clicked through. Include the paths where things go wrong (no results, payment declined), not only the happy one.
+- "button" is matched by its words, and the first match on the page wins, so give buttons on one page different words.
+- A link without a "button", such as "Card declined", is still clickable: the prototype lists every link under the screen. Use one for a second outcome of the same button.
+- Items inside a dropdown-menu can't be linked. Link the same pages from buttons, or without a "button".
+- A header or footer is part of each page, so repeat it on the pages that need it. Don't link its buttons on every page: that buries the journey under lines. Link the ones people need to get through it.
 
 ${BLOCK_GUIDE}`,
 			inputSchema: {
@@ -185,6 +205,10 @@ ${BLOCK_GUIDE}`,
 				removeLinks: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
 				start: z.string().optional().describe('The page the prototype starts on'),
 				theme: z.enum(PAGE_THEMES).optional().describe('The look of every page'),
+				grid: z
+					.object({ columns: z.number().int().min(1).max(MAX_COLUMNS), gap: z.number().min(0).max(80) })
+					.optional()
+					.describe('The columns pages line up to. 12 columns with a 16 gap unless set; only change it if asked. Pages already designed keep theirs'),
 			},
 		},
 		async ({ projectId, ...journey }) => {
@@ -209,7 +233,7 @@ ${BLOCK_GUIDE}`,
 
 Look for: a page with no way on, two buttons that seem to do the same thing, being asked for an account or details before seeing why, words that don't say what happens next, and missing pages for when things go wrong.
 
-These are rough drafts, so ignore placeholder copy and plain styling. Send at most 6 findings, worst first, and only ones you can point to. Each call replaces the check shown before it; send an empty list if nothing is wrong.`,
+These are rough drafts, so ignore placeholder copy and plain styling. Aim for 6 findings or fewer, worst first, and only ones you can point to. Each call replaces the check shown before it; send an empty list if nothing is wrong.`,
 			inputSchema: {
 				projectId: z.string(),
 				findings: z
@@ -800,21 +824,28 @@ These are rough drafts, so ignore placeholder copy and plain styling. Send at mo
 	server.registerTool(
 		'render_frame',
 		{
-			description: 'Render a Designer frame to PNG, optionally including annotation overlays.',
+			description: 'Render a page on the journey to PNG, optionally including annotation overlays.',
 			inputSchema: {
 				projectId: z.string(),
-				frameId: z.string(),
+				frameId: z.string().describe('A page name or page id from read_journey, or a frame id from get_project'),
 				withAnnotations: z.boolean().optional(),
 			},
 		},
 		async (args) => {
+			const { document } = await loadProject(args.projectId);
+			const wanted = args.frameId.trim().toLowerCase();
+			const page = document.project.pages.find((p) => p.id === args.frameId) ?? document.project.pages.find((p) => p.name.trim().toLowerCase() === wanted);
+			const frame = document.project.frames.find((f) => f.id === args.frameId) ?? document.project.frames.find((f) => page && f.pageId === page.id && !f.ghost);
+			if (!frame) {
+				return { isError: true, content: [{ type: 'text', text: `There is no page or frame "${args.frameId}" on the journey. Pages: ${document.project.pages.map((p) => p.name).join(', ')}` }] };
+			}
 			const { jobId } = await api.request<{ jobId: string }>(
 				`/api/projects/${args.projectId}/render-jobs`,
 				{
 					method: 'POST',
 					body: JSON.stringify({
 						kind: 'render_frame',
-						frameId: args.frameId,
+						frameId: frame.id,
 						withAnnotations: args.withAnnotations ?? true,
 					}),
 				},
@@ -828,7 +859,7 @@ These are rough drafts, so ignore placeholder copy and plain styling. Send at mo
 				}
 				await new Promise((r) => setTimeout(r, 300));
 			}
-			return { isError: true, content: [{ type: 'text', text: 'Render timed out' }] };
+			return { isError: true, content: [{ type: 'text', text: 'The picture was not ready in time. The page is saved; open the project or a share link to see it.' }] };
 		},
 	);
 

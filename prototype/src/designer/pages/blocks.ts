@@ -1,7 +1,8 @@
+import type { GridSettings } from '../types';
 import { COMPONENT_REGISTRY } from '../../components/library/registry';
 import type { ComponentRegistryEntry, PropControl } from '../../components/library/types';
 import { buildFragment as buildBlocks, toOptions as options, toTable, type BlockTree, type Fragment } from '@bareframe/designer-core';
-import { c, h, p, READY_PARTS } from './readyMade';
+import { c, grid, h, LATIN, p, picture, READY_PARTS, stack } from './readyMade';
 
 const ENTRIES = new Map(COMPONENT_REGISTRY.map((c) => [c.slug, c]));
 
@@ -18,15 +19,15 @@ const STARTER_PROPS: Record<string, Record<string, unknown>> = {
 	alert: { variant: 'info', title: 'Heads up', children: 'Something people should know on this page.' },
 	accordion: {
 		items: [
-			{ id: '1', title: 'How does it work?', content: 'Add your answer here.' },
-			{ id: '2', title: 'Can I change my mind?', content: 'Add your answer here.' },
-			{ id: '3', title: 'Who do I contact?', content: 'Add your answer here.' },
+			{ id: '1', title: 'How does it work?', content: LATIN.Medium },
+			{ id: '2', title: 'Can I change my mind?', content: LATIN.Medium },
+			{ id: '3', title: 'Who do I contact?', content: LATIN.Medium },
 		],
 	},
 	avatar: { name: 'Ava Chen', size: 'md' },
 	badge: { variant: 'default', size: 'md', children: 'New' },
 	button: { variant: 'primary', size: 'md', children: 'Continue' },
-	card: { variant: 'outlined', title: 'Card title', children: 'A short description goes here.' },
+	card: { variant: 'outlined', title: 'Card title', children: LATIN.Medium },
 	checkbox: { label: 'Remember me', checked: false },
 	combobox: { label: 'Country', placeholder: 'Search…', options: options(['France', 'Spain', 'United Kingdom']) },
 	'dropdown-menu': { label: 'Actions', items: options(['Edit', 'Duplicate', 'Archive']).map(({ value, label }) => ({ id: value, label })) },
@@ -63,23 +64,17 @@ export function starterProps(slug: string): Record<string, unknown> {
 }
 
 const LAYOUT_ITEMS: PaletteItem[] = [
-	{ id: 'heading', name: 'Heading', group: 'Basics', hint: 'A title', tree: h('h2', 'Heading') },
-	{ id: 'text', name: 'Text', group: 'Basics', hint: 'A paragraph', tree: p('Write something here.') },
+	{ id: 'heading', name: 'Heading', group: 'Basics', hint: 'A title', tree: h('h2', LATIN.Short) },
+	{ id: 'text', name: 'Text', group: 'Basics', hint: 'A paragraph', tree: p(LATIN.Medium) },
 	{
 		id: 'columns',
 		name: 'Columns',
 		group: 'Basics',
-		hint: 'Side by side, stacked on phones',
-		tree: {
-			kind: 'row',
-			name: 'Columns',
-			layout: { align: 'start' },
-			children: [
-				{ kind: 'stack', name: 'Column', children: [] },
-				{ kind: 'stack', name: 'Column', children: [] },
-			],
-		},
+		hint: 'Two halves, stacked on phones',
+		tree: grid([stack([], { name: 'Column' }), stack([], { name: 'Column' })], { name: 'Columns' }),
 	},
+	{ id: 'grid', name: 'Grid', group: 'Basics', hint: 'Drop blocks on any column', tree: grid([]) },
+	{ id: 'image', name: 'Picture', group: 'Basics', hint: 'A placeholder until you have one', tree: picture() },
 	{
 		id: 'box',
 		name: 'Box',
@@ -110,8 +105,8 @@ export function newNodeId() {
 }
 
 /** Turn a block into page nodes with fresh ids. */
-export function buildFragment(tree: BlockTree): Fragment {
-	return buildBlocks(tree, newNodeId, starterProps);
+export function buildFragment(tree: BlockTree, grid?: GridSettings): Fragment {
+	return buildBlocks(tree, newNodeId, starterProps, grid);
 }
 
 type Props = Record<string, unknown>;
@@ -152,7 +147,7 @@ export const LIST_CONTROLS: Record<string, ListControl> = {
 		label: 'Sections, one per line',
 		read: ({ items }) => asList(items).map((o) => o.title ?? ''),
 		write: (lines, { items }) => ({
-			items: lines.map((title, i) => ({ id: String(i + 1), title, content: asList(items)[i]?.content ?? 'Add your answer here.' })),
+			items: lines.map((title, i) => ({ id: String(i + 1), title, content: asList(items)[i]?.content ?? LATIN.Medium })),
 		}),
 	},
 	table: {

@@ -43,6 +43,8 @@ import type {
 	SaveState,
 	StyleTrial,
 } from './types';
+import type { GridSettings } from './types';
+import { gridOf, regridPage } from './pages/grid';
 
 function cloneProject(p: DesignerProject): DesignerProject {
 	return JSON.parse(JSON.stringify(p)) as DesignerProject;
@@ -214,6 +216,8 @@ type Action =
 			label?: string;
 	  }
 	| { type: 'setDefaultTheme'; themeId: ThemeId }
+	/** The columns pages are laid out on. Grids made with the old number follow. */
+	| { type: 'setGrid'; grid: GridSettings }
 	| { type: 'updateNodeLayout'; nodeId: string; layout: Partial<LayoutModel> }
 	| { type: 'updateNodeContent'; nodeId: string; text: string }
 	| { type: 'updateNodeVariant'; nodeId: string; variantKey: string }
@@ -429,6 +433,12 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 		case 'setDefaultTheme':
 			project.defaultThemeId = action.themeId;
 			return commit(project);
+		case 'setGrid': {
+			const from = gridOf(project);
+			project.grid = action.grid;
+			project.pages = project.pages.map((p) => regridPage(p, from, action.grid));
+			return commit(project, ui, 'grid');
+		}
 		case 'setCustomToken':
 			project.customTokenOverrides[action.token] = action.value;
 			return commit(project);

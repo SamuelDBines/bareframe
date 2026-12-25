@@ -32,6 +32,7 @@
 	min-width: 0;
 	min-height: 0;
 	overflow-y: auto;
+	scrollbar-width: thin;
 	padding: 1rem;
 	background: var(--bx-surface);
 	font-size: 0.875rem;
@@ -296,7 +297,8 @@ button.pages-list__name:not([draggable='true'] *) {
 
 .palette__items {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	/* One column once two would break words in half. */
+	grid-template-columns: repeat(auto-fill, minmax(min(92px, 100%), 1fr));
 	gap: 0.35rem;
 	padding-bottom: 0.75rem;
 }
@@ -310,7 +312,7 @@ button.pages-list__name:not([draggable='true'] *) {
 	color: var(--bx-text);
 	font: 500 0.8125rem/1.25 var(--bx-font);
 	text-align: left;
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
 	cursor: grab;
 }
 
@@ -461,6 +463,34 @@ button.pages-list__name:not([draggable='true'] *) {
 	gap: 0.35rem;
 }
 
+.inspector__range {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 28px;
+	font-size: 0.8125rem;
+}
+
+.inspector .inspector__range input {
+	padding: 0;
+	accent-color: var(--bx-accent);
+}
+
+.inspector__latin {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	margin-top: -0.35rem;
+	font-size: 0.8125rem;
+	color: var(--bx-text-2);
+}
+
+.inspector__latin span {
+	margin-right: auto;
+}
+
 /* ---------- AI check ---------- */
 
 .check-panel__head {
@@ -517,69 +547,121 @@ button.pages-list__name:not([draggable='true'] *) {
 	box-sizing: border-box;
 }
 
-/* ---------- Narrow screens ---------- */
+/* ---------- Side panels on small windows ---------- */
 
+.panel-tabs {
+	display: none;
+}
+
+/* Not enough room for the page and both panels: they open one at a time from a slim bar. */
 @media (max-width: 1100px) {
 	.page-designer,
 	.journey {
-		grid-template-columns: 200px minmax(0, 1fr) 232px;
+		grid-template-columns: 64px minmax(0, 1fr);
+	}
+
+	:is(.page-designer, .journey)[data-panel='add'] {
+		grid-template-columns: 64px 232px minmax(0, 1fr);
+	}
+
+	:is(.page-designer, .journey)[data-panel='settings'] {
+		grid-template-columns: 64px minmax(0, 1fr) 256px;
+	}
+
+	:is(.page-designer, .journey):not([data-panel='add']) > .workspace-side,
+	:is(.page-designer, .journey):not([data-panel='settings']) > .workspace-inspector {
+		display: none;
+	}
+
+	.page-designer__none {
+		grid-column: auto;
+	}
+
+	.panel-tabs {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 0.5rem 0.25rem;
+		border-right: 1px solid var(--bx-border);
+		background: var(--bx-surface);
+	}
+
+	.panel-tabs button {
+		display: grid;
+		justify-items: center;
+		gap: 0.2rem;
+		padding: 0.5rem 0;
+		border: 0;
+		border-radius: var(--bx-radius-sm);
+		background: none;
+		color: var(--bx-text-2);
+		font: 600 0.75rem var(--bx-font);
+		cursor: pointer;
+	}
+
+	.panel-tabs button:hover {
+		background: var(--bx-surface-2);
+	}
+
+	.panel-tabs button:focus-visible {
+		outline: 2px solid var(--bx-accent);
+		outline-offset: -2px;
+	}
+
+	.panel-tabs button[aria-expanded='true'] {
+		background: var(--bx-accent-soft);
+		color: var(--bx-accent);
 	}
 }
 
-@media (max-width: 820px) {
-	/* One scrolling column: the canvas first, then the lists and settings. */
-	.workspace-body {
-		display: block;
-		overflow-y: auto;
-	}
-
+/* Phones: the bar is along the bottom, and the open panel sits above it. */
+@media (max-width: 700px) {
 	.page-designer,
-	.journey {
-		display: flex;
-		flex-direction: column;
+	.journey,
+	:is(.page-designer, .journey)[data-panel] {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto auto;
 	}
 
 	.page-designer__pane,
 	.journey > .flow-map-stage {
 		order: -1;
-		flex: none;
-		height: 56dvh;
-		border-bottom: 1px solid var(--bx-border);
-	}
-
-	.workspace-body > .flow-map-stage {
-		height: 100%;
-	}
-
-	.workspace-inspector {
-		order: 0;
-		border-left: 0;
-		border-bottom: 1px solid var(--bx-border);
-	}
-
-	.workspace-side {
-		order: 1;
-		border-right: 0;
-	}
-
-	/* With no block picked, adding one comes before the page settings. */
-	.page-designer:not(:has(.page-node--leaf[data-selected], .page-node--group.is-editable[data-selected]:not(.page-view > .page-node))) .workspace-side {
-		order: -1;
-	}
-
-	.page-designer__pane {
-		order: -2;
 	}
 
 	.workspace-side,
-	.workspace-inspector,
-	.workspace-body > .check-panel {
-		overflow: visible;
+	.workspace-inspector {
+		height: 42dvh;
+		border: 0;
+		border-top: 1px solid var(--bx-border);
 	}
 
-	.check-panel {
-		border-left: 0;
+	.panel-tabs {
+		order: 2;
+		flex-direction: row;
+		padding: 0.25rem;
+		border: 0;
 		border-top: 1px solid var(--bx-border);
+	}
+
+	.panel-tabs button {
+		flex: 1;
+		min-height: 44px;
+		padding: 0.25rem 0;
+	}
+
+	.workspace-body {
+		position: relative;
+	}
+
+	.workspace-body--check {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.workspace-body > .check-panel {
+		position: absolute;
+		inset: 0;
+		z-index: 8;
+		border: 0;
 	}
 
 	.pages-list__item,

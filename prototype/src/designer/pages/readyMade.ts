@@ -1,4 +1,4 @@
-import type { BlockTree, LayoutPatch, ShowOn } from '@bareframe/designer-core';
+import type { BlockTree, ImageShape, LayoutPatch, ShowOn } from '@bareframe/designer-core';
 
 /**
  * Ready-made parts and whole pages, all built from the same blocks people can add by hand, so
@@ -8,6 +8,14 @@ import type { BlockTree, LayoutPatch, ShowOn } from '@bareframe/designer-core';
 export type ReadyPart = { id: string; name: string; group: string; hint: string; tree: BlockTree };
 export type ReadyPage = { id: string; name: string; hint: string; blocks: BlockTree[] };
 
+/** Stands in for words nobody has written yet. */
+export const LATIN = {
+	Short: 'Lorem ipsum dolor sit amet',
+	Medium: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
+	Long: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.',
+};
+const LATIN_LINE = 'Consectetur adipiscing elit, sed do eiusmod tempor.';
+
 type Group = { name?: string; layout?: LayoutPatch; showOn?: ShowOn; stackOnPhone?: boolean };
 
 export const h = (tag: 'h1' | 'h2' | 'h3', text: string): BlockTree => ({ kind: 'text', tag, text });
@@ -15,6 +23,9 @@ export const p = (text: string): BlockTree => ({ kind: 'text', tag: 'p', text })
 export const c = (slug: string, props?: Record<string, unknown>, layout?: LayoutPatch): BlockTree => ({ kind: 'component', slug, props, layout });
 export const row = (children: BlockTree[], group: Group = {}): BlockTree => ({ kind: 'row', children, ...group });
 export const stack = (children: BlockTree[], group: Group = {}): BlockTree => ({ kind: 'stack', children, ...group });
+/** Side by side on the grid, sharing the width evenly unless a block says how many columns it takes. */
+export const grid = (children: BlockTree[], group: Group = {}): BlockTree => ({ kind: 'grid', children, ...group });
+export const picture = (shape: ImageShape = 'wide', alt?: string): BlockTree => ({ kind: 'image', shape, ...(alt ? { alt } : {}) });
 export const box = (children: BlockTree[], group: Group = {}): BlockTree => ({ kind: 'section', children, ...group });
 
 export const button = (children: string, variant = 'primary') => c('button', { variant, children });
@@ -164,32 +175,39 @@ const NAVIGATION: Omit<ReadyPart, 'group'>[] = [
 
 const hero = stack(
 	[
-		h('h1', 'Say what this does for people'),
-		p('One or two sentences that explain it in plain words.'),
+		h('h1', LATIN.Short),
+		p(LATIN.Medium),
 		row([button('Get started'), button('See how it works', 'secondary')], { name: 'Actions' }),
 	],
 	{ name: 'Hero', layout: { padding: [40, 0, 40, 0] } },
 );
-const threeCards = row(
-	['First thing', 'Second thing', 'Third thing'].map((title) => card(title, 'A short description goes here.')),
+const heroWithPicture = grid(
+	[
+		{ ...stack([h('h1', LATIN.Short), p(LATIN.Medium), row([button('Get started'), button('See how it works', 'secondary')], { name: 'Actions' })], { name: 'Words' }), span: 6 },
+		{ ...picture('wide'), span: 6 },
+	],
+	{ name: 'Hero with picture', layout: { padding: [40, 0, 40, 0], align: 'center', gap: 32 } },
+);
+const threeCards = grid(
+	['Lorem ipsum', 'Dolor sit amet', 'Consectetur elit'].map((title) => card(title, LATIN_LINE)),
 	{ name: 'Cards', layout: EVEN },
 );
 const questions = stack(
 	[
 		h('h2', 'Questions people ask'),
 		c('accordion', {
-			items: ['How does it work?', 'What does it cost?', 'Can I cancel?'].map((title, i) => ({ id: String(i + 1), title, content: 'Add your answer here.' })),
+			items: ['How does it work?', 'What does it cost?', 'Can I cancel?'].map((title, i) => ({ id: String(i + 1), title, content: LATIN.Medium })),
 		}),
 	],
 	{ name: 'Questions' },
 );
-const callToAction = box([h('h2', 'Ready to try it?'), p('It takes two minutes to set up.'), button('Get started')], {
+const callToAction = box([h('h2', 'Ready to try it?'), p(LATIN_LINE), button('Get started')], {
 	name: 'Call to action',
 	layout: { padding: [40, 24, 40, 24], ...CENTRED },
 });
 const plan = (name: string, price: string, points: string[], main = false) =>
 	box([h('h3', name), h('h2', price), ...points.map(p), button(`Choose ${name}`, main ? 'primary' : 'secondary')], { name, layout: { gap: 12, padding: [24, 24, 24, 24] } });
-const plans = row(
+const plans = grid(
 	[
 		plan('Starter', 'Free', ['1 project', 'Email help']),
 		plan('Team', '£12 a month', ['10 projects', 'Shared libraries'], true),
@@ -200,11 +218,12 @@ const plans = row(
 
 const SECTIONS: Omit<ReadyPart, 'group'>[] = [
 	{ id: 'ready:hero', name: 'Hero', hint: 'Headline and main action', tree: hero },
+	{ id: 'ready:hero-picture', name: 'Hero with picture', hint: 'Words on the left, a picture on the right', tree: heroWithPicture },
 	{
 		id: 'ready:hero-centred',
 		name: 'Centred hero',
 		hint: 'Headline in the middle, one action',
-		tree: stack([badge('New'), h('h1', 'Say what this does for people'), p('One or two sentences that explain it in plain words.'), button('Get started')], {
+		tree: stack([badge('New'), h('h1', LATIN.Short), p(LATIN.Medium), button('Get started')], {
 			name: 'Centred hero',
 			layout: { padding: [40, 0, 40, 0], ...CENTRED },
 		}),
@@ -215,8 +234,8 @@ const SECTIONS: Omit<ReadyPart, 'group'>[] = [
 		hint: 'Headline and an email box',
 		tree: stack(
 			[
-				h('h1', 'Say what this does for people'),
-				p('One or two sentences that explain it in plain words.'),
+				h('h1', LATIN.Short),
+				p(LATIN.Medium),
 				row([field('Email', 'email'), button('Join the list')], { name: 'Join', layout: { align: 'end', maxWidth: 520 } }),
 			],
 			{ name: 'Hero with email', layout: { padding: [40, 0, 40, 0] } },
@@ -227,7 +246,7 @@ const SECTIONS: Omit<ReadyPart, 'group'>[] = [
 		id: 'ready:stats',
 		name: 'Stats row',
 		hint: 'Three numbers',
-		tree: row([stat('Active users', '1,280', '+12%'), stat('Orders', '342', '+4%'), stat('Refunds', '9', '-2%', 'down')], { name: 'Stats', layout: EVEN }),
+		tree: grid([stat('Active users', '1,280', '+12%'), stat('Orders', '342', '+4%'), stat('Refunds', '9', '-2%', 'down')], { name: 'Stats', layout: EVEN }),
 	},
 	{
 		id: 'ready:steps',
@@ -236,8 +255,8 @@ const SECTIONS: Omit<ReadyPart, 'group'>[] = [
 		tree: stack(
 			[
 				h('h2', 'How it works'),
-				row(
-					['1. Tell us what you need', '2. Pick a time', '3. We take it from there'].map((title) => card(title, 'One sentence about this step.')),
+				grid(
+					['1. Tell us what you need', '2. Pick a time', '3. We take it from there'].map((title) => card(title, LATIN_LINE)),
 					{ name: 'Steps', layout: EVEN },
 				),
 			],
@@ -251,10 +270,10 @@ const SECTIONS: Omit<ReadyPart, 'group'>[] = [
 		tree: stack(
 			[
 				h('h2', 'What people say'),
-				row(
+				grid(
 					[
-						['“It saved us a day every week.”', 'Jordan Lee'],
-						['“I set it up on my phone at lunch.”', 'Priya Patel'],
+						['“Lorem ipsum dolor sit amet, consectetur adipiscing elit.”', 'Jordan Lee'],
+						['“Sed do eiusmod tempor incididunt ut labore et dolore.”', 'Priya Patel'],
 					].map(([quote, name]) => box([p(quote!), row([avatar(name!), p(name!)], { name: 'Person', layout: TIGHT })], { name: 'Quote' })),
 					{ name: 'Quotes', layout: EVEN },
 				),
@@ -270,6 +289,29 @@ const SECTIONS: Omit<ReadyPart, 'group'>[] = [
 		name: 'Notice',
 		hint: 'Something people should know',
 		tree: c('alert', { variant: 'info', title: 'We’re closed on Monday', children: 'Orders placed today arrive on Wednesday.' }),
+	},
+];
+
+/* ---------- Pictures ---------- */
+
+const pictureCard = (title: string) => stack([picture('wide'), h('h3', title), p(LATIN_LINE)], { name: title, layout: { gap: 8 } });
+const wordsBeside = stack([h('h2', LATIN.Short), p(LATIN.Medium), button('Read more', 'secondary')], { name: 'Words' });
+
+const PICTURES: Omit<ReadyPart, 'group'>[] = [
+	{ id: 'ready:picture-left', name: 'Picture and words', hint: 'Picture on the left', tree: grid([picture('wide'), wordsBeside], { name: 'Picture and words', layout: { align: 'center', gap: 24 } }) },
+	{ id: 'ready:picture-right', name: 'Words and picture', hint: 'Picture on the right', tree: grid([wordsBeside, picture('wide')], { name: 'Words and picture', layout: { align: 'center', gap: 24 } }) },
+	{ id: 'ready:picture-cards', name: 'Picture cards', hint: 'Three, each with a title', tree: grid(['Lorem ipsum', 'Dolor sit amet', 'Consectetur elit'].map(pictureCard), { name: 'Picture cards', layout: { gap: 24 } }) },
+	{ id: 'ready:gallery', name: 'Gallery', hint: 'Eight squares, two across on phones', tree: grid(Array.from({ length: 8 }, () => picture('square')), { name: 'Gallery', stackOnPhone: false }) },
+	{ id: 'ready:banner', name: 'Banner picture', hint: 'Wide and short', tree: picture('banner') },
+	{ id: 'ready:video', name: 'Video', hint: 'A picture with a play button', tree: picture('video') },
+	{
+		id: 'ready:article',
+		name: 'Picture and story',
+		hint: 'A title, a picture and a few paragraphs',
+		tree: stack([h('h1', LATIN.Short), row([avatar('Ava Chen'), p('Ava Chen')], { name: 'Writer', layout: TIGHT }), picture('wide'), p(LATIN.Long), h('h2', 'Dolor sit amet'), p(LATIN.Long)], {
+			name: 'Article',
+			layout: { maxWidth: 720 },
+		}),
 	},
 ];
 
@@ -413,6 +455,7 @@ const inGroup = (group: string, parts: Omit<ReadyPart, 'group'>[]): ReadyPart[] 
 export const READY_PARTS: ReadyPart[] = [
 	...inGroup('Navigation bars', NAVIGATION),
 	...inGroup('Page sections', SECTIONS),
+	...inGroup('Pictures', PICTURES),
 	...inGroup('Sign in and forms', FORMS),
 	...inGroup('App parts', APP_PARTS),
 ];
@@ -420,10 +463,10 @@ export const READY_PARTS: ReadyPart[] = [
 /* ---------- Whole pages ---------- */
 
 const plain = topBar([h('h3', PRODUCT)]);
-const product = (name: string, price: string) => stack([card(name, price), button('Add to basket', 'secondary')], { name, layout: { gap: 8 } });
+const product = (name: string, price: string) => stack([picture('square', name), h('h3', name), p(price), button('Add to basket', 'secondary')], { name, layout: { gap: 8 } });
 
 export const READY_PAGES: ReadyPage[] = [
-	{ id: 'landing', name: 'Landing page', hint: 'What it is and why to try it', blocks: [siteHeader(), hero, threeCards, questions, callToAction] },
+	{ id: 'landing', name: 'Landing page', hint: 'What it is and why to try it', blocks: [siteHeader(), heroWithPicture, threeCards, questions, callToAction] },
 	{ id: 'sign-in', name: 'Sign in', hint: 'Email and password', blocks: [plain, signIn([button('Create an account', 'secondary')])] },
 	{ id: 'register', name: 'Register', hint: 'Create an account', blocks: [plain, register] },
 	{ id: 'forgot-password', name: 'Forgot password', hint: 'Ask for a reset link', blocks: [plain, forgot] },
@@ -435,7 +478,7 @@ export const READY_PAGES: ReadyPage[] = [
 		hint: 'Side menu, numbers and a table',
 		blocks: withSideMenu([
 			row([h('h2', 'Good morning, Ava'), button('New project')], { name: 'Title', stackOnPhone: false, layout: { justify: 'space-between' } }),
-			row([stat('Sales', '£4,280', '+12%'), stat('Orders', '342', '+4%'), stat('Refunds', '9', '-2%', 'down')], { name: 'Stats', layout: EVEN }),
+			grid([stat('Sales', '£4,280', '+12%'), stat('Orders', '342', '+4%'), stat('Refunds', '9', '-2%', 'down')], { name: 'Stats', layout: EVEN }),
 			orders,
 			activity,
 		]),
@@ -485,7 +528,7 @@ export const READY_PAGES: ReadyPage[] = [
 			topBar([h('h3', PRODUCT), button('Basket (2)', 'secondary')]),
 			h('h2', 'New in'),
 			filters,
-			row([product('Canvas tote', '£18.00'), product('Enamel mug', '£12.00'), product('Wool socks', '£9.50')], { name: 'Products', layout: EVEN }),
+			grid([product('Canvas tote', '£18.00'), product('Enamel mug', '£12.00'), product('Wool socks', '£9.50'), product('Tea towel', '£8.00')], { name: 'Products', layout: EVEN }),
 		],
 	},
 	{
@@ -495,7 +538,7 @@ export const READY_PAGES: ReadyPage[] = [
 		blocks: [
 			plain,
 			h('h2', 'Checkout'),
-			row([stack([address, payment], { name: 'Details' }), stack([summary, button('Pay £40.00')], { name: 'Summary', layout: { maxWidth: 360 } })], {
+			grid([{ ...stack([address, payment], { name: 'Details' }), span: 8 }, { ...stack([summary, button('Pay £40.00')], { name: 'Summary' }), span: 4 }], {
 				name: 'Checkout',
 				layout: { align: 'start', gap: 24 },
 			}),
@@ -514,6 +557,12 @@ export const READY_PAGES: ReadyPage[] = [
 		],
 	},
 	{ id: 'prices', name: 'Prices', hint: 'Three plans and questions', blocks: [siteHeader(), h('h1', 'Simple prices'), p('Change or cancel whenever you like.'), plans, questions] },
+	{
+		id: 'article',
+		name: 'Article',
+		hint: 'A post with a picture',
+		blocks: [siteHeader(), PICTURES.find((part) => part.id === 'ready:article')!.tree, h('h2', 'Read next'), PICTURES.find((part) => part.id === 'ready:picture-cards')!.tree],
+	},
 	{ id: 'contact', name: 'Contact', hint: 'A message form', blocks: [siteHeader(), contact] },
 	{
 		id: 'empty',

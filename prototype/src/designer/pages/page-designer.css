@@ -235,17 +235,70 @@ button.pages-list__name:not([draggable='true'] *) {
 	margin: 0.5rem 0 0.25rem;
 }
 
-.palette__group h3 {
-	margin: 0.85rem 0 0.4rem;
+.palette__part > h3 {
+	margin: 1rem 0 0.25rem;
 	font-size: 0.75rem;
 	font-weight: 600;
 	color: var(--bx-text-3);
 }
 
+.palette__group {
+	border-bottom: 1px solid var(--bx-border);
+}
+
+.palette__group summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 38px;
+	font-weight: 600;
+	color: var(--bx-text);
+	list-style: none;
+	cursor: pointer;
+}
+
+.palette__group summary::-webkit-details-marker {
+	display: none;
+}
+
+.palette__group summary::after {
+	content: '';
+	flex: none;
+	width: 7px;
+	height: 7px;
+	margin-right: 4px;
+	border: solid var(--bx-text-3);
+	border-width: 0 1.75px 1.75px 0;
+	rotate: 45deg;
+	translate: 0 -2px;
+}
+
+.palette__group[open] summary::after {
+	rotate: 225deg;
+	translate: 0 2px;
+}
+
+.palette__group summary:hover {
+	color: var(--bx-accent);
+}
+
+.palette__group summary:focus-visible {
+	outline: 2px solid var(--bx-accent);
+	border-radius: 6px;
+}
+
+.palette__hint {
+	margin: 0 0 0.5rem;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: var(--bx-text-3);
+}
+
 .palette__items {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0.35rem;
+	padding-bottom: 0.75rem;
 }
 
 .palette__item {
@@ -257,7 +310,12 @@ button.pages-list__name:not([draggable='true'] *) {
 	color: var(--bx-text);
 	font: 500 0.8125rem/1.25 var(--bx-font);
 	text-align: left;
+	overflow-wrap: anywhere;
 	cursor: grab;
+}
+
+.palette__item--page {
+	cursor: pointer;
 }
 
 .palette__item:hover {
@@ -274,7 +332,11 @@ button.pages-list__name:not([draggable='true'] *) {
 .page-designer__pane {
 	min-width: 0;
 	min-height: 0;
-	overflow: auto;
+	/*
+	 * The page is scaled to this pane's width. A scrollbar that came and went would change that width,
+	 * and so the page's height, and so the scrollbar: the page shook. Its space is always kept.
+	 */
+	overflow: auto scroll;
 	padding: 24px;
 	background: var(--bx-surface-2);
 }
@@ -300,15 +362,27 @@ button.pages-list__name:not([draggable='true'] *) {
 
 .page-designer__blank {
 	position: absolute;
-	inset: 96px 0 auto;
-	font-size: 1.125rem;
-	pointer-events: none;
+	inset: 64px 0 auto;
+	padding: 1rem;
+	font-size: 0.875rem;
 }
 
 .page-designer__blank strong {
-	display: block;
-	font-size: 1.375rem;
+	font-size: 1.0625rem;
 	color: var(--bx-text);
+}
+
+.page-designer__blank p {
+	margin: 0.25rem 0 0.75rem;
+}
+
+.page-designer__starters {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.4rem;
+	max-width: 420px;
+	margin: 0 auto;
 }
 
 .page-designer__none {
@@ -509,6 +583,7 @@ button.pages-list__name:not([draggable='true'] *) {
 	}
 
 	.pages-list__item,
+	.palette__group summary,
 	.palette__item {
 		min-height: 44px;
 	}

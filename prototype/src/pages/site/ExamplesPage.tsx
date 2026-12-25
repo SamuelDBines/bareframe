@@ -1,67 +1,48 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { EXAMPLES, loadSharedExample, type ExampleInfo } from '../../designer/demoProjects/examples';
+import { PageView } from '../../designer/pages/PageView';
 import '../../marketing/marketing.css';
 
-const EXAMPLES = [
-  {
-    title: 'Find a walk',
-    body: 'The journey from the homepage: six pages, two places people give up, and a prototype to click through.',
-    to: '/demo/find-a-walk',
-    cta: 'Open example',
-    tag: 'Start here',
-  },
-  {
-    title: 'Social queue sign-in',
-    body: 'Three pages from landing to queue, with the AI check’s notes beside them. Try the prototype.',
-    to: '/demo/journey-review',
-    cta: 'Open example',
-    tag: 'Journey + AI check',
-  },
-  {
-    title: 'LatticeDesk workspace & approvals',
-    body:
-      'Admin SSO, teammate invites, purchase requests, manager approve or deny with appeal, and IT provisioning, multi-role paths with validation and recovery (sample Acme Robotics data).',
-    to: '/demo/b2b-workspace',
-    cta: 'Open example',
-    tag: 'B2B workflow',
-  },
-  {
-    title: 'Arbor Market purchase to return',
-    body:
-      'Cart through payment decline and shop credit, seller pack and ship, delivery issues, return label, refund, and seller closure, buyer and seller branches on one map.',
-    to: '/demo/marketplace-fulfilment',
-    cta: 'Open example',
-    tag: 'Marketplace',
-  },
-  {
-    title: 'MedSchedule appointments',
-    body:
-      'In-person vs video booking, insurance verification and manual recovery, slot conflicts, reschedule and cancellation policy, waitlist offers, and clinic check-in.',
-    to: '/demo/med-schedule',
-    cta: 'Open example',
-    tag: 'Healthcare scheduling',
-  },
-  {
-    title: 'Northstar SaaS onboarding',
-    body: 'Welcome through dashboard with forgot-password and sign-up error branches laid out on the map.',
-    to: '/demo/saas-onboarding',
-    cta: 'Open example',
-    tag: 'SaaS onboarding',
-  },
-  {
-    title: 'ReserveKit studio booking',
-    body: 'Guest vs account checkout, payment hold, confirmation, and a loop when a time slot is taken.',
-    to: '/demo/commerce-booking',
-    cta: 'Open example',
-    tag: 'Booking flow',
-  },
+type Card = Omit<ExampleInfo, 'slug'> & { to: string };
+
+const CARDS: Card[] = [
+  ...EXAMPLES.map(({ slug, ...info }) => ({ ...info, to: `/demo/${slug}` })),
   {
     title: 'Shared prototype link',
-    body: 'What a stakeholder sees when you send a share link: the read-only journey and click-through prototype.',
-    to: '/demo/share-canvas',
-    cta: 'Open example',
+    body: 'What people see when you send them a link to look at and click through.',
     tag: 'Share link',
+    to: '/demo/share-canvas',
+    load: loadSharedExample,
   },
-] as const;
+];
+
+/** The first page at desktop size, and the third on a phone in front of it. */
+function Picture({ load }: Pick<Card, 'load'>) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const ro = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
+    ro.observe(ref.current!);
+    return () => ro.disconnect();
+  }, []);
+  const { document, pages } = load();
+  const themeId = document.project.defaultThemeId;
+  return (
+    <span className="example-card__art" ref={ref} aria-hidden>
+      {width ? (
+        <>
+          <span className="example-card__desktop" style={{ scale: width / 1100 }}>
+            <PageView page={pages[0]!} width={1100} minHeight={800} themeId={themeId} still />
+          </span>
+          <span className="example-card__phone" style={{ scale: (width * 0.24) / 390 }}>
+            <PageView page={pages[2]!} width={390} minHeight={700} themeId={themeId} still />
+          </span>
+        </>
+      ) : null}
+    </span>
+  );
+}
 
 export function ExamplesPage() {
   return (
@@ -70,25 +51,19 @@ export function ExamplesPage() {
         <span className="bx-kicker">Examples</span>
         <h1>See Bareframe on a real flow</h1>
         <p className="bx-lead">
-          Sample projects you can open without an account, from three pages to multi-branch journeys with
-          click-through prototypes. Fictional data only.
+          Projects you can open without an account. Each one has a journey, a prototype to click through, and notes on where people would struggle.
+          The companies are made up.
         </p>
       </header>
       <ul className="examples">
-        {EXAMPLES.map((ex) => (
-          <li key={ex.to}>
-            <Link to={ex.to} className="example-card">
-              <span className="example-card__art" aria-hidden>
-                <i />
-                <span />
-                <i className="is-flag" />
-                <span />
-                <i />
-              </span>
-              <span className="bx-chip">{ex.tag}</span>
-              <h2>{ex.title}</h2>
-              <p>{ex.body}</p>
-              <span className="example-card__cta">{ex.cta} →</span>
+        {CARDS.map((card) => (
+          <li key={card.to}>
+            <Link to={card.to} className="example-card">
+              <Picture load={card.load} />
+              <span className="bx-chip">{card.tag}</span>
+              <h2>{card.title}</h2>
+              <p>{card.body}</p>
+              <span className="example-card__cta">Open example →</span>
             </Link>
           </li>
         ))}

@@ -162,7 +162,14 @@ type ProjectDocument = {
  * all write, and the same shape comes back when a page is read.
  */
 type LayoutPatch = Partial<LayoutModel>;
+/** The looks a project can take. Each is a theme of @bareframe/react. */
+declare const PAGE_THEMES: readonly ["light", "dark", "modern", "simple", "aurora", "oceanic", "nature", "desert", "sunrise", "retro", "sprint", "noir", "nebula", "future", "matrix"];
+type PageTheme = (typeof PAGE_THEMES)[number];
+/** Blocks that are only for one size, such as a menu button on phones. Left out, a block always shows. */
+type ShowOn = 'phone' | 'larger';
 type BlockTree = {
+    showOn?: ShowOn;
+} & ({
     kind: 'text';
     tag: 'h1' | 'h2' | 'h3' | 'p';
     text: string;
@@ -182,7 +189,9 @@ type BlockTree = {
     layout?: LayoutPatch;
     /** Rows only: whether it becomes one column on phones. Left out, it is worked out from the contents. */
     stackOnPhone?: boolean;
-};
+});
+declare function visibilityFor(showOn: ShowOn | undefined): DesignNode['visibility'];
+declare function showOnOf(node: DesignNode): ShowOn | undefined;
 type Fragment = {
     rootId: string;
     nodes: Record<string, DesignNode>;
@@ -201,8 +210,20 @@ declare function toOptions(labels: string[]): {
     value: string;
     label: string;
 }[];
+/** `["Name"], [["Ava"]]` as the keyed columns and rows the table takes. */
+declare function toTable(headers: string[], rows: unknown): {
+    columns: {
+        key: string;
+        header: string;
+    }[];
+    rows: {
+        [k: string]: string;
+    }[];
+};
 /** Turn a block into page nodes with fresh ids. */
 declare function buildFragment(tree: BlockTree, newId: () => string, starterProps?: (slug: string) => Record<string, unknown>): Fragment;
+/** A whole page's blocks, inside a root with the usual margins. */
+declare function buildPage(blocks: BlockTree[], newId: () => string, starterProps?: (slug: string) => Record<string, unknown>): Fragment;
 /** A page's content as blocks, top to bottom: the reverse of `buildFragment`. */
 declare function pageToBlocks(page: Page): BlockTree[];
 
@@ -565,6 +586,7 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
             to: string;
         }>, "many">>;
         start: z.ZodOptional<z.ZodString>;
+        theme: z.ZodOptional<z.ZodEnum<["light", "dark", "modern", "simple", "aurora", "oceanic", "nature", "desert", "sunrise", "retro", "sprint", "noir", "nebula", "future", "matrix"]>>;
     }, "strict", z.ZodTypeAny, {
         pages: {
             name: string;
@@ -582,6 +604,7 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
             to: string;
         }[];
         start?: string | undefined;
+        theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
     }, {
         start?: string | undefined;
         pages?: {
@@ -599,6 +622,7 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
             from: string;
             to: string;
         }[] | undefined;
+        theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
     }>;
 }, "strip", z.ZodTypeAny, {
     type: "design_pages";
@@ -619,6 +643,7 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
             to: string;
         }[];
         start?: string | undefined;
+        theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
     };
 }, {
     type: "design_pages";
@@ -639,6 +664,7 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
             from: string;
             to: string;
         }[] | undefined;
+        theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
     };
 }>]>;
 type ProjectCommand = z.infer<typeof projectCommandSchema>;
@@ -928,6 +954,7 @@ declare const journeySchema: z.ZodObject<{
         to: string;
     }>, "many">>;
     start: z.ZodOptional<z.ZodString>;
+    theme: z.ZodOptional<z.ZodEnum<["light", "dark", "modern", "simple", "aurora", "oceanic", "nature", "desert", "sunrise", "retro", "sprint", "noir", "nebula", "future", "matrix"]>>;
 }, "strict", z.ZodTypeAny, {
     pages: {
         name: string;
@@ -945,6 +972,7 @@ declare const journeySchema: z.ZodObject<{
         to: string;
     }[];
     start?: string | undefined;
+    theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
 }, {
     start?: string | undefined;
     pages?: {
@@ -962,6 +990,7 @@ declare const journeySchema: z.ZodObject<{
         from: string;
         to: string;
     }[] | undefined;
+    theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
 }>;
 type JourneyInput = z.input<typeof journeySchema>;
 type JourneyOutput = {
@@ -978,6 +1007,7 @@ type JourneyOutput = {
         label?: string;
     }[];
     start?: string;
+    theme: string;
 };
 declare class JourneyError extends Error {
 }
@@ -1115,4 +1145,4 @@ declare const FLOW_TEMPLATE_IDS: readonly ["blog", "booking", "booking-reschedul
 declare function defaultNewId(prefix: string): string;
 declare function createDefaultCommandContext(isValidComponentSlug: (slug: string) => boolean): CommandContext;
 
-export { type A11yIssue, type Annotation, type AnnotationTarget, type ApplyFlowSpecOptions, type BlockTree, type BreakpointId, type CommandContext, CommandError, type CommandResult, type Connector, DEFAULT_DEVICE_PRESETS, DESIGN_COMPONENTS, DESIGN_DEVICES, DESIGN_LAYOUTS, DESIGN_LIMITS, DESIGN_SPEC_SCHEMA_HINT, type DesignComponent, type DesignDevice, type DesignLayout, type DesignNode, type DesignSpec, DesignSpecError, type DesignStateName, type DesignTreeNode, type DesignerProject, type DevicePreset, FLOW_CARD_GAP_X, FLOW_CARD_GAP_Y, FLOW_CARD_HEIGHT, FLOW_CARD_WIDTH, FLOW_DEVICES, FLOW_LABEL_HEIGHT, FLOW_LIMITS, FLOW_ORIGIN_X, FLOW_ORIGIN_Y, FLOW_PLATFORMS, FLOW_PLATFORM_PRESET, FLOW_SPEC_SCHEMA_HINT, FLOW_TEMPLATE_IDS, FLOW_THUMB_HEIGHT, type FlowConnection, type FlowDevice, type FlowPlatform, type FlowScreen, type FlowSpec, FlowSpecError, type FlowTemplateId, type FlowTemplateListItem, type FlowTemplateMeta, type Fragment, type Frame, type ImportScreenshotLink, type ImportScreenshotShot, type InsertFlowTemplateOptions, type InsertScreenTemplateOptions, JourneyError, type JourneyInput, type JourneyOutput, type LayoutMode, type LayoutModel, type LayoutPatch, PAGE_COMPONENTS, PAGE_PADDING, type Page, type ProductBrief, type ProjectCommand, type ProjectDocument, SCREEN_STATES, SCREEN_TEMPLATE_IDS, type ScreenBrief, type ScreenState, type ScreenTemplateId, type ScreenTemplateListItem, type ScreenTemplateMeta, type ScreenTemplateVariantMeta, type SizingMode, type StyleModel, type StyleTrial, TEMPLATE_CATEGORIES, TEMPLATE_LIBRARY_VERSION, type TemplateCategory, type ThemeId, alert, applyFlowSpec, applyImportScreenshots, applyJourney, applyProjectCommand, applyScreenTemplateToPage, attachConnectorButtonNodes, autoPlaceFrame, badge, blockSchema, btn, buildFragment, buildScreenVariantTree, card, checkDesignTreeA11y, columnOrSplit, copy, countDesignNodes, createDefaultCommandContext, createEmptyProjectDocument, defaultNewId, designToNodes, deviceDimensions, devicesForPlatform, field, findPage, flowSpecFromDocument, getDevicePreset, getFlowTemplate, getScreenTemplate, h1, h2, inferScreenTemplateId, insertFlowTemplate, isEmptyFlow, journeySchema, layeredFlowLayout, layoutFramesInFlowRow, listFlowTemplates, listPageButtons, listScreenTemplates, listTemplateScreensForApi, pageToBlocks, parseProjectCommand, pickVariantId, platformForDevices, primaryActions, projectCommandSchema, readJourney, repairDesignSpec, repairFlowSpec, resolvePageTemplateId, row, screenKeyForPage, section, slugifyScreenId, stack, swapScreenVariant, templateDesignStatesForBrief, toOptions, variantsForPage };
+export { type A11yIssue, type Annotation, type AnnotationTarget, type ApplyFlowSpecOptions, type BlockTree, type BreakpointId, type CommandContext, CommandError, type CommandResult, type Connector, DEFAULT_DEVICE_PRESETS, DESIGN_COMPONENTS, DESIGN_DEVICES, DESIGN_LAYOUTS, DESIGN_LIMITS, DESIGN_SPEC_SCHEMA_HINT, type DesignComponent, type DesignDevice, type DesignLayout, type DesignNode, type DesignSpec, DesignSpecError, type DesignStateName, type DesignTreeNode, type DesignerProject, type DevicePreset, FLOW_CARD_GAP_X, FLOW_CARD_GAP_Y, FLOW_CARD_HEIGHT, FLOW_CARD_WIDTH, FLOW_DEVICES, FLOW_LABEL_HEIGHT, FLOW_LIMITS, FLOW_ORIGIN_X, FLOW_ORIGIN_Y, FLOW_PLATFORMS, FLOW_PLATFORM_PRESET, FLOW_SPEC_SCHEMA_HINT, FLOW_TEMPLATE_IDS, FLOW_THUMB_HEIGHT, type FlowConnection, type FlowDevice, type FlowPlatform, type FlowScreen, type FlowSpec, FlowSpecError, type FlowTemplateId, type FlowTemplateListItem, type FlowTemplateMeta, type Fragment, type Frame, type ImportScreenshotLink, type ImportScreenshotShot, type InsertFlowTemplateOptions, type InsertScreenTemplateOptions, JourneyError, type JourneyInput, type JourneyOutput, type LayoutMode, type LayoutModel, type LayoutPatch, PAGE_COMPONENTS, PAGE_PADDING, PAGE_THEMES, type Page, type PageTheme, type ProductBrief, type ProjectCommand, type ProjectDocument, SCREEN_STATES, SCREEN_TEMPLATE_IDS, type ScreenBrief, type ScreenState, type ScreenTemplateId, type ScreenTemplateListItem, type ScreenTemplateMeta, type ScreenTemplateVariantMeta, type ShowOn, type SizingMode, type StyleModel, type StyleTrial, TEMPLATE_CATEGORIES, TEMPLATE_LIBRARY_VERSION, type TemplateCategory, type ThemeId, alert, applyFlowSpec, applyImportScreenshots, applyJourney, applyProjectCommand, applyScreenTemplateToPage, attachConnectorButtonNodes, autoPlaceFrame, badge, blockSchema, btn, buildFragment, buildPage, buildScreenVariantTree, card, checkDesignTreeA11y, columnOrSplit, copy, countDesignNodes, createDefaultCommandContext, createEmptyProjectDocument, defaultNewId, designToNodes, deviceDimensions, devicesForPlatform, field, findPage, flowSpecFromDocument, getDevicePreset, getFlowTemplate, getScreenTemplate, h1, h2, inferScreenTemplateId, insertFlowTemplate, isEmptyFlow, journeySchema, layeredFlowLayout, layoutFramesInFlowRow, listFlowTemplates, listPageButtons, listScreenTemplates, listTemplateScreensForApi, pageToBlocks, parseProjectCommand, pickVariantId, platformForDevices, primaryActions, projectCommandSchema, readJourney, repairDesignSpec, repairFlowSpec, resolvePageTemplateId, row, screenKeyForPage, section, showOnOf, slugifyScreenId, stack, swapScreenVariant, templateDesignStatesForBrief, toOptions, toTable, variantsForPage, visibilityFor };

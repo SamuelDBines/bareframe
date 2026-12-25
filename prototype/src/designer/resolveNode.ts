@@ -10,11 +10,11 @@ export function resolveLayout(node: DesignNode, frameBreakpoint: BreakpointId): 
 	return layout;
 }
 
+/** Set at one size, it holds for wider ones until they say otherwise, like every other override. */
 export function isVisible(node: DesignNode, frameBreakpoint: BreakpointId): boolean {
-	for (const bp of breakpointsUpTo(frameBreakpoint)) {
-		if (node.visibility?.[bp] === false) return false;
-	}
-	return true;
+	let visible = true;
+	for (const bp of breakpointsUpTo(frameBreakpoint)) visible = node.visibility?.[bp] ?? visible;
+	return visible;
 }
 
 export function resolveVariant(

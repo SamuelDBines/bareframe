@@ -1,7 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useDesigner } from '../designer/store';
 import { CHECK_SAVED_EVENT } from '../designer/projectApi';
-import { DEMO_REVIEW_ISSUES, demoReviewProjectId } from '../designer/demoReviewProject';
 import { friendlyError, isAiUnavailable } from './apiError';
 import { getReviewRun, listReviewRuns, patchReviewIssue, startReview, type ReviewIssue } from './reviewApi';
 
@@ -34,9 +32,6 @@ export function useReview() {
 	return useContext(ReviewContext);
 }
 
-/** Demo issues reference screens by position in the Hookoh demo journey. */
-const DEMO_FRAME_INDEX: Record<string, number> = { iss_ux_1: 0, iss_drop_1: 1, iss_missing_1: 2 };
-
 export function ReviewProvider({
 	projectId,
 	demo = false,
@@ -45,12 +40,10 @@ export function ReviewProvider({
 }: {
 	projectId?: string;
 	demo?: boolean;
-	/** Sample findings for an example; without them the sign-in example's are used. */
+	/** Sample findings for an example. */
 	demoIssues?: ReviewIssue[];
 	children: ReactNode;
 }) {
-	const { state } = useDesigner();
-	const frames = state.project.frames;
 	const [issues, setIssues] = useState<ReviewIssue[]>(demoIssues ?? []);
 	const [runId, setRunId] = useState<string | null>(null);
 	const [status, setStatus] = useState<ReviewState['status']>(demoIssues ? 'ready' : 'idle');
@@ -58,20 +51,6 @@ export function ReviewProvider({
 	const [notice, setNotice] = useState<string | null>(null);
 	const [activeIssueId, setActiveIssue] = useState<string | null>(null);
 	const pollRef = useRef<number | null>(null);
-
-	// Demo: attach the fixed sample issues to the demo screens once they load.
-	useEffect(() => {
-		if (!demo || state.project.id !== demoReviewProjectId || issues.length > 0) return;
-		const flowFrames = frames.filter((f) => !f.ghost);
-		setIssues(
-			DEMO_REVIEW_ISSUES.map((i) => ({
-				...i,
-				frameId: flowFrames[DEMO_FRAME_INDEX[i.id] ?? 0]?.id,
-				annotationId: undefined,
-			})),
-		);
-		setStatus('ready');
-	}, [demo, frames, issues.length, state.project.id]);
 
 	// Real project: show the latest completed review on open.
 	useEffect(() => {

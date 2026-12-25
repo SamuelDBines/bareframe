@@ -1,6 +1,7 @@
 import { COMPONENT_REGISTRY } from '../../components/library/registry';
 import type { ComponentRegistryEntry, PropControl } from '../../components/library/types';
-import { buildFragment as buildBlocks, toOptions as options, type BlockTree, type Fragment, type LayoutPatch } from '@bareframe/designer-core';
+import { buildFragment as buildBlocks, toOptions as options, toTable, type BlockTree, type Fragment } from '@bareframe/designer-core';
+import { c, h, p, READY_PARTS } from './readyMade';
 
 const ENTRIES = new Map(COMPONENT_REGISTRY.map((c) => [c.slug, c]));
 
@@ -11,15 +12,6 @@ export function getComponentEntry(slug: string): ComponentRegistryEntry | undefi
 export type { BlockTree, Fragment };
 
 export type PaletteItem = { id: string; name: string; group: string; hint: string; tree: BlockTree };
-
-const h = (tag: 'h1' | 'h2' | 'h3', text: string): BlockTree => ({ kind: 'text', tag, text });
-const p = (text: string): BlockTree => ({ kind: 'text', tag: 'p', text });
-const c = (slug: string, props?: Record<string, unknown>, layout?: LayoutPatch): BlockTree => ({
-	kind: 'component',
-	slug,
-	props,
-	layout,
-});
 
 /** Starting copy that reads like a product, where the docs' defaults talk about the library. */
 const STARTER_PROPS: Record<string, Record<string, unknown>> = {
@@ -37,7 +29,7 @@ const STARTER_PROPS: Record<string, Record<string, unknown>> = {
 	card: { variant: 'outlined', title: 'Card title', children: 'A short description goes here.' },
 	checkbox: { label: 'Remember me', checked: false },
 	combobox: { label: 'Country', placeholder: 'Search…', options: options(['France', 'Spain', 'United Kingdom']) },
-	'dropdown-menu': { label: 'Actions' },
+	'dropdown-menu': { label: 'Actions', items: options(['Edit', 'Duplicate', 'Archive']).map(({ value, label }) => ({ id: value, label })) },
 	'empty-state': { title: 'Nothing here yet', description: 'Say what will appear here and how to add it.' },
 	field: { label: 'Email', hint: '' },
 	input: { placeholder: 'Search…', type: 'text' },
@@ -47,6 +39,10 @@ const STARTER_PROPS: Record<string, Record<string, unknown>> = {
 	select: { value: 'option-1', options: options(['Option 1', 'Option 2', 'Option 3']) },
 	slider: { value: 40, label: 'Amount' },
 	switch: { label: 'Notifications', checked: true },
+	table: {
+		caption: 'Team members',
+		...toTable(['Name', 'Role'], [['Ava Chen', 'Designer'], ['Jordan Lee', 'Engineer'], ['Priya Patel', 'Product']]),
+	},
 	tabs: {
 		variant: 'line',
 		items: [
@@ -65,94 +61,6 @@ export function starterProps(slug: string): Record<string, unknown> {
 	const entry = ENTRIES.get(slug);
 	return structuredClone(STARTER_PROPS[slug] ?? entry?.defaultProps ?? {});
 }
-
-const READY_MADE: PaletteItem[] = [
-	{
-		id: 'ready:header',
-		name: 'Header',
-		group: 'Ready-made',
-		hint: 'Name and navigation',
-		tree: {
-			kind: 'row',
-			name: 'Header',
-			layout: { justify: 'space-between', align: 'center' },
-			children: [
-				h('h3', 'Your product'),
-				{
-					kind: 'row',
-					name: 'Navigation',
-					layout: { widthMode: 'hug', align: 'center', gap: 8 },
-					children: [c('button', { variant: 'ghost', children: 'Features' }), c('button', { variant: 'secondary', children: 'Sign in' })],
-				},
-			],
-		},
-	},
-	{
-		id: 'ready:hero',
-		name: 'Hero',
-		group: 'Ready-made',
-		hint: 'Headline and main action',
-		tree: {
-			kind: 'stack',
-			name: 'Hero',
-			layout: { padding: [40, 0, 40, 0] },
-			children: [
-				h('h1', 'Say what this does for people'),
-				p('One or two sentences that explain it in plain words.'),
-				{ kind: 'row', name: 'Actions', children: [c('button', { variant: 'primary', children: 'Get started' }), c('button', { variant: 'secondary', children: 'See how it works' })] },
-			],
-		},
-	},
-	{
-		id: 'ready:sign-in',
-		name: 'Sign-in form',
-		group: 'Ready-made',
-		hint: 'Email, password, button',
-		tree: {
-			kind: 'section',
-			name: 'Sign-in form',
-			layout: { padding: [24, 24, 24, 24], maxWidth: 420 },
-			children: [
-				h('h2', 'Sign in'),
-				c('field', { label: 'Email' }),
-				c('field', { label: 'Password', type: 'password' }),
-				c('checkbox', { label: 'Remember me', checked: false }),
-				c('button', { variant: 'primary', children: 'Sign in' }),
-				c('button', { variant: 'ghost', children: 'Forgot password?' }),
-			],
-		},
-	},
-	{
-		id: 'ready:features',
-		name: 'Three cards',
-		group: 'Ready-made',
-		hint: 'Side by side, stacked on phones',
-		tree: {
-			kind: 'row',
-			name: 'Cards',
-			layout: { align: 'stretch' },
-			children: ['First thing', 'Second thing', 'Third thing'].map((title) =>
-				c('card', { variant: 'outlined', title, children: 'A short description goes here.' }),
-			),
-		},
-	},
-	{
-		id: 'ready:stats',
-		name: 'Stats row',
-		group: 'Ready-made',
-		hint: 'Three numbers',
-		tree: {
-			kind: 'row',
-			name: 'Stats',
-			layout: { align: 'stretch' },
-			children: [
-				c('stat-card', { label: 'Active users', value: '1,280', delta: '+12%', trend: 'up' }),
-				c('stat-card', { label: 'Orders', value: '342', delta: '+4%', trend: 'up' }),
-				c('stat-card', { label: 'Refunds', value: '9', delta: '-2%', trend: 'down' }),
-			],
-		},
-	},
-];
 
 const LAYOUT_ITEMS: PaletteItem[] = [
 	{ id: 'heading', name: 'Heading', group: 'Basics', hint: 'A title', tree: h('h2', 'Heading') },
@@ -183,7 +91,7 @@ const LAYOUT_ITEMS: PaletteItem[] = [
 
 export const PALETTE: PaletteItem[] = [
 	...LAYOUT_ITEMS,
-	...READY_MADE,
+	...READY_PARTS,
 	...COMPONENT_REGISTRY.filter((e) => e.status !== 'coming' && !NOT_ON_A_PAGE.has(e.slug)).map((e) => ({
 		id: `component:${e.slug}`,
 		name: e.name,
@@ -206,36 +114,56 @@ export function buildFragment(tree: BlockTree): Fragment {
 	return buildBlocks(tree, newNodeId, starterProps);
 }
 
+type Props = Record<string, unknown>;
+
 /** Lists people edit as one line per item. */
-export type ListControl = { prop: string; label: string; read: (v: unknown) => string[]; write: (lines: string[], prev: unknown) => unknown };
+export type ListControl = { label: string; hint?: string; read: (props: Props) => string[]; write: (lines: string[], prev: Props) => Props };
 
 type Labelled = { id?: string; value?: string; label?: string; title?: string; content?: unknown };
 const asList = (v: unknown): Labelled[] => (Array.isArray(v) ? (v as Labelled[]) : []);
 
 const OPTIONS_CONTROL: ListControl = {
-	prop: 'options',
 	label: 'Options, one per line',
-	read: (v) => asList(v).map((o) => o.label ?? ''),
-	write: (lines) => options(lines),
+	read: ({ options: v }) => asList(v).map((o) => o.label ?? ''),
+	write: (lines) => ({ options: options(lines) }),
 };
+
+type Column = { key: string; header: string };
+const splitCells = (line: string) => line.split(',').map((cell) => cell.trim());
 
 export const LIST_CONTROLS: Record<string, ListControl> = {
 	select: OPTIONS_CONTROL,
 	'radio-group': OPTIONS_CONTROL,
 	combobox: OPTIONS_CONTROL,
 	multiselect: OPTIONS_CONTROL,
+	'dropdown-menu': {
+		label: 'Items, one per line',
+		read: ({ items }) => asList(items).map((o) => o.label ?? ''),
+		write: (lines) => ({ items: options(lines).map(({ value, label }) => ({ id: value, label })) }),
+	},
 	tabs: {
-		prop: 'items',
 		label: 'Tabs, one per line',
-		read: (v) => asList(v).map((o) => o.label ?? ''),
-		write: (lines) => options(lines).map(({ value, label }) => ({ id: value, label, content: `${label} content` })),
+		read: ({ items }) => asList(items).map((o) => o.label ?? ''),
+		write: (lines, { items }) => ({
+			items: lines.map((label, i) => ({ id: String(i + 1), label, content: asList(items)[i]?.label === label ? asList(items)[i]!.content : `${label} content` })),
+		}),
 	},
 	accordion: {
-		prop: 'items',
 		label: 'Sections, one per line',
-		read: (v) => asList(v).map((o) => o.title ?? ''),
-		write: (lines, prev) =>
-			lines.map((title, i) => ({ id: String(i + 1), title, content: asList(prev)[i]?.content ?? 'Add your answer here.' })),
+		read: ({ items }) => asList(items).map((o) => o.title ?? ''),
+		write: (lines, { items }) => ({
+			items: lines.map((title, i) => ({ id: String(i + 1), title, content: asList(items)[i]?.content ?? 'Add your answer here.' })),
+		}),
+	},
+	table: {
+		label: 'Rows, one per line',
+		hint: 'The first line is the headings. Put a comma between columns.',
+		read: ({ columns, rows }) => {
+			if (!Array.isArray(columns)) return [];
+			const cols = columns as Column[];
+			return [cols.map((col) => col.header).join(', '), ...((rows ?? []) as Record<string, unknown>[]).map((r) => cols.map(({ key }) => String(r[key] ?? '')).join(', '))];
+		},
+		write: ([head = '', ...rows]) => toTable(splitCells(head), rows.map(splitCells)),
 	},
 };
 
@@ -246,6 +174,8 @@ const HIDDEN_PROPS: Record<string, string[]> = {
 	tabs: ['defaultValue'],
 	accordion: ['firstTitle', 'firstOpen'],
 	alert: ['dismissible'],
+	table: ['empty'],
+	'dropdown-menu': ['disableLast'],
 };
 
 /** Worth setting on a page, but not shown in the docs playground. */

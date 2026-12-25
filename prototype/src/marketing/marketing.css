@@ -78,7 +78,8 @@
 
 .story {
 	--story-height: calc(100svh - var(--story-top) - 2rem);
-	height: calc(var(--story-height) + var(--story-steps) * 65vh);
+	/* The extra is how far a fast scroll has been carried on for: see HomeStory. */
+	height: calc(var(--story-height) + var(--story-steps) * 65vh + var(--story-extra, 0px));
 }
 
 .story__stage {
@@ -580,48 +581,36 @@
 }
 
 .example-card__art {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	align-self: stretch;
-	height: 150px;
-	margin-bottom: 0.6rem;
-	border-radius: var(--bx-radius-lg);
-	background-color: var(--bx-surface-2);
-	background-image: radial-gradient(rgb(28 28 60 / 12%) 1px, transparent 1px);
-	background-size: 14px 14px;
-}
-
-.example-card__art i {
 	position: relative;
-	width: 46px;
-	height: 68px;
-	border-radius: 10px;
-	background: #fff;
-	box-shadow: var(--bx-shadow-sm);
+	align-self: stretch;
+	aspect-ratio: 16 / 10;
+	margin-bottom: 0.6rem;
+	overflow: hidden;
+	border: 1px solid var(--bx-border);
+	border-radius: var(--bx-radius-lg);
+	background: var(--bx-surface-2);
 }
 
-.example-card__art i.is-flag::after {
-	content: '!';
+.example-card__desktop,
+.example-card__phone {
 	position: absolute;
-	top: -8px;
-	right: -8px;
-	display: grid;
-	place-items: center;
-	width: 18px;
-	height: 18px;
-	border-radius: 50%;
-	border: 2px solid #fff;
-	background: var(--bx-critical);
-	color: #fff;
-	font-size: 10px;
-	font-weight: 800;
+	display: block;
+	text-align: left;
 }
 
-.example-card__art span {
-	width: 26px;
-	height: 2px;
-	background: var(--bx-accent);
+.example-card__desktop {
+	inset: 0 auto auto 0;
+	transform-origin: 0 0;
+}
+
+.example-card__phone {
+	right: 5%;
+	bottom: -8%;
+	height: 700px;
+	overflow: hidden;
+	border: 10px solid #17152b;
+	border-radius: 48px;
+	transform-origin: 100% 100%;
 }
 
 .example-card h2 {

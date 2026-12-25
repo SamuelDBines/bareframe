@@ -133,8 +133,20 @@ const CASES: Case[] = [
 		ready: '[data-testid="page-canvas"]',
 		api: 'signed-out',
 		act: async (page) => {
+			await page.locator('[data-group="Sign in and forms"] summary').click();
 			await page.locator('[data-block="ready:sign-in"]').first().click();
 			await expect(page.getByTestId('block-inspector')).toBeVisible();
+		},
+	},
+	{
+		name: 'page-designer-themes',
+		hash: 'app/project/local-new',
+		ready: '[data-testid="page-canvas"]',
+		api: 'signed-out',
+		act: async (page) => {
+			await page.getByTestId('blank-page').getByRole('button', { name: 'Dashboard' }).click();
+			await page.getByTestId('open-themes').click();
+			await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible();
 		},
 	},
 	{
@@ -204,7 +216,7 @@ test.describe('Route screenshots (1440×900)', () => {
 	});
 
 	for (const c of CASES.filter((x) =>
-		['home', 'examples', 'components-mcp', 'demo-find-a-walk', 'sign-in', 'app-signed-out', 'app-new-project', 'page-designer', 'page-designer-block', 'journey', 'flow-map-finding-open', 'prototype', 'share-unavailable'].includes(x.name),
+		['home', 'examples', 'components-mcp', 'demo-find-a-walk', 'sign-in', 'app-signed-out', 'app-new-project', 'page-designer', 'page-designer-block', 'page-designer-themes', 'journey', 'flow-map-finding-open', 'prototype', 'share-unavailable'].includes(x.name),
 	)) {
 		test(`WCAG AA: ${c.name}`, async ({ page }) => {
 			await mockApi(page, c.api ?? 'offline');

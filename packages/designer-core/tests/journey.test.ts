@@ -67,6 +67,23 @@ describe('journeys', () => {
 		expect(next.frames[2]!.y).toBeGreaterThan(next.frames[1]!.y);
 	});
 
+	it('keeps size-only blocks, table rows and the theme through a write and a read', () => {
+		const blocks: NonNullable<JourneyInput['pages']>[number]['blocks'] = [
+			{ kind: 'component', slug: 'dropdown-menu', props: { label: 'Menu', items: [{ id: '1', label: 'Walks' }] }, showOn: 'phone' },
+			{ kind: 'row', name: 'Links', showOn: 'larger', children: [button('Walks')] },
+			{ kind: 'component', slug: 'table', props: { columns: ['Walk', 'Length'], rows: [['Ridge loop', '9 km'], ['River path']] } },
+		];
+		const { document } = applyJourney(empty(), { pages: [{ name: 'Walks', blocks }], theme: 'nature' }, defaultNewId);
+		expect(document.project.defaultThemeId).toBe('nature');
+		const read = readJourney(document);
+		expect(read.theme).toBe('nature');
+		expect(read.pages[0]!.blocks.slice(0, 2)).toEqual(blocks.slice(0, 2));
+		expect(read.pages[0]!.blocks[2]).toMatchObject({
+			props: { columns: [{ key: 'c1', header: 'Walk' }, { key: 'c2', header: 'Length' }], rows: [{ c1: 'Ridge loop', c2: '9 km' }, { c1: 'River path', c2: '' }] },
+		});
+		expect(() => applyJourney(empty(), { theme: 'neon' as never }, defaultNewId)).toThrow();
+	});
+
 	it('removes links on request', () => {
 		const doc = applyJourney(empty(), WALKS, defaultNewId).document;
 		const next = applyJourney(doc, { removeLinks: [{ from: 'Find a walk', to: 'Results' }] }, defaultNewId).document;

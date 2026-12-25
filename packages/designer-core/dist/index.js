@@ -196,6 +196,33 @@ function layeredFlowLayout(frameIds, edges, startX = FLOW_ORIGIN_X, startY = FLO
 
 // src/pageBlocks.ts
 import { z } from "zod";
+var PAGE_THEMES = [
+  "light",
+  "dark",
+  "modern",
+  "simple",
+  "aurora",
+  "oceanic",
+  "nature",
+  "desert",
+  "sunrise",
+  "retro",
+  "sprint",
+  "noir",
+  "nebula",
+  "future",
+  "matrix"
+];
+function visibilityFor(showOn2) {
+  if (showOn2 === "phone") return { md: false };
+  if (showOn2 === "larger") return { base: false, md: true };
+  return void 0;
+}
+function showOnOf(node) {
+  const v = node.visibility;
+  if (v?.base === false && v.md) return "larger";
+  return v?.md === false && v.base !== false ? "phone" : void 0;
+}
 var PAGE_COMPONENTS = {
   button: { name: "Button", hugs: true, props: "children (label), variant: primary | secondary | ghost | destructive" },
   field: { name: "Field", props: "label, hint, error, type: text | email | password (a labelled text box)" },
@@ -221,8 +248,8 @@ var PAGE_COMPONENTS = {
   accordion: { name: "Accordion", props: "items: { title, content }[]" },
   breadcrumbs: { name: "Breadcrumbs", props: "section, current" },
   pagination: { name: "Pagination", hugs: true, props: "page, total" },
-  table: { name: "Table", props: "caption, striped (shows sample rows)" },
-  "dropdown-menu": { name: "DropdownMenu", hugs: true, props: "label" },
+  table: { name: "Table", props: "caption, striped, columns: string[], rows: string[][] (one list of cells per row)" },
+  "dropdown-menu": { name: "DropdownMenu", hugs: true, props: "label, items: { label }[]" },
   spinner: { name: "Spinner", hugs: true, props: "(none)" },
   skeleton: { name: "Skeleton", props: "(none)" }
 };
@@ -235,25 +262,28 @@ var layoutSchema = z.object({
   widthMode: z.enum(["fill", "hug"]),
   maxWidth: z.number().positive()
 }).partial().strict();
+var showOn = z.enum(["phone", "larger"]).optional();
 var blockSchema = z.lazy(
   () => z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("text"), tag: z.enum(["h1", "h2", "h3", "p"]), text: z.string().max(2e3) }).strict(),
+    z.object({ kind: z.literal("text"), tag: z.enum(["h1", "h2", "h3", "p"]), text: z.string().max(2e3), showOn }).strict(),
     z.object({
       kind: z.literal("component"),
       slug: z.string().refine((s) => Object.hasOwn(PAGE_COMPONENTS, s), (s) => ({
         message: `Unknown component "${s}". Use one of: ${Object.keys(PAGE_COMPONENTS).join(", ")}`
       })),
       props: z.record(z.unknown()).optional(),
-      layout: layoutSchema.optional()
+      layout: layoutSchema.optional(),
+      showOn
     }).strict(),
-    z.object({ kind: z.literal("image"), assetId: z.string(), alt: z.string().optional() }).strict(),
+    z.object({ kind: z.literal("image"), assetId: z.string(), alt: z.string().optional(), showOn }).strict(),
     ...["row", "stack", "section"].map(
       (kind) => z.object({
         kind: z.literal(kind),
         name: z.string().max(80).optional(),
         children: z.array(blockSchema).max(60),
         layout: layoutSchema.optional(),
-        stackOnPhone: z.boolean().optional()
+        stackOnPhone: z.boolean().optional(),
+        showOn
       }).strict()
     )
   ])
@@ -289,9 +319,15 @@ function toOptions(labels) {
     return { value, label };
   });
 }
+function toTable(headers, rows) {
+  const columns = headers.map((header, i) => ({ key: `c${i + 1}`, header }));
+  const cells = Array.isArray(rows) ? rows.filter((row2) => Array.isArray(row2)) : [];
+  return { columns, rows: cells.map((row2) => Object.fromEntries(columns.map(({ key }, i) => [key, String(row2[i] ?? "")]))) };
+}
 function normaliseProps(props) {
   const out = { ...props };
   if (Array.isArray(out.options) && out.options.every((o) => typeof o === "string")) out.options = toOptions(out.options);
+  if (Array.isArray(out.columns) && out.columns.every((c) => typeof c === "string")) Object.assign(out, toTable(out.columns, out.rows));
   if (Array.isArray(out.items)) {
     out.items = out.items.map(
       (item, i) => item && typeof item === "object" && !("id" in item) ? { id: String(i + 1), ...item } : item
@@ -303,7 +339,8 @@ function buildFragment(tree, newId, starterProps = () => ({})) {
   const nodes = {};
   const build = (t, parentId) => {
     const id = newId();
-    const base = { id, parentId, children: [] };
+    const visibility = visibilityFor(t.showOn);
+    const base = { id, parentId, children: [], ...visibility ? { visibility } : {} };
     if (t.kind === "text") {
       nodes[id] = {
         ...base,
@@ -333,6 +370,9 @@ function buildFragment(tree, newId, starterProps = () => ({})) {
   };
   return { rootId: build(tree, null), nodes };
 }
+function buildPage(blocks, newId, starterProps) {
+  return buildFragment({ kind: "stack", name: "Page root", children: blocks, layout: { gap: 24, padding: PAGE_PADDING } }, newId, starterProps);
+}
 var LAYOUT_KEYS = ["mode", "gap", "padding", "align", "justify", "widthMode", "maxWidth"];
 function layoutPatch(layout, usual) {
   const changed = LAYOUT_KEYS.filter((k) => layout[k] !== void 0 && JSON.stringify(layout[k]) !== JSON.stringify(usual[k]));
@@ -344,19 +384,22 @@ function pageToBlocks(page) {
     const node = page.nodes[id];
     if (!node || seen.has(id)) return [];
     seen.add(id);
-    if (node.type === "text") return [{ kind: "text", tag: node.content?.textTag ?? "p", text: node.content?.text ?? "" }];
-    if (node.type === "image") return node.image ? [{ kind: "image", assetId: node.image.assetId, alt: node.image.alt }] : [];
+    const only = showOnOf(node);
+    const shown = only ? { showOn: only } : {};
+    if (node.type === "text") return [{ ...shown, kind: "text", tag: node.content?.textTag ?? "p", text: node.content?.text ?? "" }];
+    if (node.type === "image") return node.image ? [{ ...shown, kind: "image", assetId: node.image.assetId, alt: node.image.alt }] : [];
     if (node.type === "instance") {
       if (!node.instance) return [];
       const { definitionId: slug, props, variantKey } = node.instance;
       const all = { ...props };
       if (all.variant === void 0 && variantKey && variantKey !== "default") all.variant = variantKey;
-      return [{ kind: "component", slug, props: all, ...layoutPatch(node.layout, defaultLayout("component", slug)) }];
+      return [{ ...shown, kind: "component", slug, props: all, ...layoutPatch(node.layout, defaultLayout("component", slug)) }];
     }
     const kind = node.type === "row" || node.type === "section" ? node.type : "stack";
     const phone = node.overrides?.base?.layout?.mode;
     return [
       {
+        ...shown,
         kind,
         ...node.name && node.name !== "Group" ? { name: node.name } : {},
         children: node.children.flatMap(read),
@@ -375,7 +418,8 @@ var journeySchema = z2.object({
   pages: z2.array(z2.object({ id: z2.string().optional(), name: z2.string().trim().min(1).max(80), blocks: z2.array(blockSchema).max(60) }).strict()).max(40).default([]),
   links: z2.array(z2.object({ ...linkEnds, button: z2.string().optional(), label: z2.string().max(80).optional() }).strict()).max(200).default([]),
   removeLinks: z2.array(z2.object(linkEnds).strict()).max(200).default([]),
-  start: z2.string().optional()
+  start: z2.string().optional(),
+  theme: z2.enum(PAGE_THEMES).optional()
 }).strict();
 var JourneyError = class extends Error {
 };
@@ -395,7 +439,7 @@ function applyJourney(document, input, newId) {
     if (p.id && !project.pages.some((x) => x.id === p.id)) throw new JourneyError(`There is no page with id "${p.id}". Leave id out to add a new page.`);
     const existing = findPage(project.pages, p.id ?? p.name);
     if (existing && touched.has(existing.id)) throw new JourneyError(`Two pages are called "${p.name}". Give each page its own name.`);
-    const { rootId, nodes } = buildFragment({ kind: "stack", name: "Page root", children: p.blocks, layout: { gap: 24, padding: PAGE_PADDING } }, () => newId("node"));
+    const { rootId, nodes } = buildPage(p.blocks, () => newId("node"));
     const id = existing?.id ?? newId("page");
     const page = { ...existing, id, name: p.name, routePath: existing?.routePath ?? `/${id.slice(-6)}`, rootNodeId: rootId, nodes, handEdited: true };
     if (existing) project.pages[project.pages.indexOf(existing)] = page;
@@ -447,6 +491,7 @@ function applyJourney(document, input, newId) {
   }
   const startY = firstLayout ? void 0 : bottom + dim.height + FLOW_CARD_GAP_Y;
   for (const [id, at] of layeredFlowLayout(added, project.connectors, void 0, startY)) Object.assign(frameById.get(id), at);
+  if (spec.theme) project.defaultThemeId = spec.theme;
   if (spec.start) project.prototypeEntryFrameId = frameOf(need(spec.start)).id;
   return { document: doc, notes };
 }
@@ -464,7 +509,8 @@ function readJourney({ project }) {
       const button = c.fromNodeId ? from.nodes[c.fromNodeId]?.instance?.props?.children : void 0;
       return [{ from: ref(from), to: ref(to), ...button ? { button: String(button) } : {}, ...c.label ? { label: c.label } : {} }];
     }),
-    ...start ? { start: ref(start) } : {}
+    ...start ? { start: ref(start) } : {},
+    theme: project.defaultThemeId
   };
 }
 
@@ -7193,6 +7239,7 @@ export {
   JourneyError,
   PAGE_COMPONENTS,
   PAGE_PADDING,
+  PAGE_THEMES,
   SCREEN_STATES,
   SCREEN_TEMPLATE_IDS,
   TEMPLATE_CATEGORIES,
@@ -7209,6 +7256,7 @@ export {
   blockSchema,
   btn,
   buildFragment,
+  buildPage,
   buildScreenVariantTree,
   card,
   checkDesignTreeA11y,
@@ -7252,10 +7300,13 @@ export {
   row,
   screenKeyForPage,
   section,
+  showOnOf,
   slugifyScreenId,
   stack,
   swapScreenVariant,
   templateDesignStatesForBrief,
   toOptions,
-  variantsForPage
+  toTable,
+  variantsForPage,
+  visibilityFor
 };

@@ -16,6 +16,11 @@ function addStyle(id: string, css: string) {
 	return el;
 }
 
+/** A page looks the same to everyone it is shared with, whatever their own dark mode setting. */
+function withoutDarkMode(css: string) {
+	return css.replace(/@media \(prefers-color-scheme: dark\) \{[\s\S]*?\n\}/g, '');
+}
+
 /** Loads a theme's tokens for page previews, scoped so the app around them keeps its own look. */
 export function usePreviewTheme(themeId: string) {
 	useEffect(() => {
@@ -26,7 +31,7 @@ export function usePreviewTheme(themeId: string) {
 		fetch(`${import.meta.env.BASE_URL}themes/${themeId}.css`)
 			.then((res) => (res.ok ? res.text() : Promise.reject(new Error('theme'))))
 			.then((text) => {
-				el.textContent = scopeThemeCss(text, themeId);
+				el.textContent = scopeThemeCss(withoutDarkMode(text), themeId);
 			})
 			// Offline or missing: the page keeps the app's theme, and the next preview tries again.
 			.catch(() => el.remove());

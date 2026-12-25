@@ -51,6 +51,17 @@ export async function deleteProject(projectId: string): Promise<void> {
 	);
 }
 
+export async function renameProject(projectId: string, name: string): Promise<{ name: string }> {
+	return parseJson(
+		await fetch(`/api/projects/${projectId}`, {
+			method: 'PATCH',
+			credentials: 'include',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ name }),
+		}),
+	);
+}
+
 export async function createProject(name: string): Promise<{
 	id: string;
 	name: string;

@@ -72,13 +72,20 @@ async function open(page: Page) {
 	await expect(page.getByTestId('page-canvas')).toBeVisible({ timeout: 30_000 });
 }
 
-const addBlock = (page: Page, name: string) => page.getByTestId('palette').getByRole('button', { name, exact: true }).click();
+/** Finds a block by name, as people do when they don't know which group it's in. */
+async function addBlock(page: Page, name: string) {
+	const palette = page.getByTestId('palette');
+	await palette.getByLabel('Find a block').fill(name);
+	await palette.getByRole('button', { name, exact: true }).click();
+	await palette.getByLabel('Find a block').fill('');
+}
+const group = (page: Page, name: string) => page.getByTestId('palette').locator(`[data-group="${name}"]`);
 const canvas = (page: Page) => page.getByTestId('page-canvas').getByTestId('page-view');
 const device = (page: Page, name: RegExp) => page.getByTestId('device-viewport-switch').getByRole('button', { name });
 
 async function newPage(page: Page, name: string) {
 	await page.getByTestId('new-page').click();
-	await page.getByLabel('Name').fill(name);
+	await page.getByLabel('Name', { exact: true }).fill(name);
 	await page.getByTestId('create-page').click();
 	await expect(page.getByTestId('page-item').filter({ hasText: name })).toBeVisible();
 }
@@ -94,10 +101,132 @@ test('starting a project takes just a name', async ({ page }) => {
 	await mockServer(page);
 	await page.goto('/#/app');
 	await page.getByTestId('new-project').click();
+	// Every project needs a name.
+	await page.getByTestId('save-project-name').click();
+	await expect(page.getByRole('alert')).toHaveText('Give the project a name.');
 	await page.getByTestId('project-name').fill('Walks');
-	await page.getByTestId('create-project').click();
+	await page.getByTestId('save-project-name').click();
 	await expect(page).toHaveURL(new RegExp(`/app/project/${PROJECT_ID}`));
 	await expect(page.getByTestId('page-canvas')).toBeVisible({ timeout: 30_000 });
+});
+
+test('rename a project by typing over its name', async ({ page }) => {
+	const server = await mockServer(page);
+	await open(page);
+	const name = page.getByTestId('rename-project');
+	await expect(name).toHaveValue('Walks');
+	await name.fill('Weekend walks');
+	await name.press('Enter');
+	await expect.poll(() => server.document.project.name).toBe('Weekend walks');
+
+	// A blank name, or Escape, leaves it alone.
+	await name.fill('  ');
+	await name.press('Enter');
+	await expect(name).toHaveValue('Weekend walks');
+	await name.fill('Oops');
+	await name.press('Escape');
+	await expect(name).toHaveValue('Weekend walks');
+
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(name).toHaveValue('Walks');
+});
+
+test('rename a project from the list', async ({ page }) => {
+	await mockServer(page);
+	let renamed = '';
+	await page.route('**/api/projects', (route) =>
+		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ projects: [{ id: PROJECT_ID, name: 'Untitled project', version: 1, updatedAt: '2026-01-01T00:00:00Z' }] }) }),
+	);
+	await page.route(`**/api/projects/${PROJECT_ID}`, (route) => {
+		if (route.request().method() !== 'PATCH') return route.fallback();
+		renamed = (route.request().postDataJSON() as { name: string }).name;
+		return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: renamed, version: 2 }) });
+	});
+	await page.goto('/#/app');
+	await page.getByTestId(`project-menu-${PROJECT_ID}`).click();
+	await page.getByRole('menuitem', { name: 'Rename' }).click();
+	await page.getByTestId('project-name').fill('Walks');
+	await page.getByTestId('save-project-name').click();
+	await expect(page.locator('.project-card__name')).toHaveText('Walks');
+	expect(renamed).toBe('Walks');
+	await expect(page).toHaveURL(/#\/app$/);
+});
+
+test('blocks sit in groups that open, close and stay that way', async ({ page }) => {
+	await mockServer(page);
+	await open(page);
+	await expect(group(page, 'Basics')).toHaveAttribute('open', '');
+	const nav = group(page, 'Navigation bars');
+	await expect(nav).not.toHaveAttribute('open', '');
+	await nav.locator('summary').focus();
+	await page.keyboard.press('Enter');
+	await expect(nav.getByRole('button', { name: 'Left side menu' })).toBeVisible();
+	await page.reload();
+	await expect(nav).toHaveAttribute('open', '', { timeout: 30_000 });
+	await nav.locator('summary').click();
+	await expect(nav.getByRole('button')).toHaveCount(0);
+});
+
+test('a whole page fills an empty page, then adds new ones', async ({ page }) => {
+	const server = await mockServer(page);
+	await open(page);
+	await page.getByTestId('blank-page').getByRole('button', { name: 'Dashboard' }).click();
+	await expect(canvas(page).getByRole('heading', { name: 'Good morning, Ava' })).toBeVisible();
+	await expect(page.getByTestId('page-item')).toHaveCount(1);
+
+	// The side menu folds into one button on a phone.
+	await device(page, /Desktop/).click();
+	await expect(canvas(page).getByText('Reports')).toBeVisible();
+	await device(page, /Mobile/).click();
+	await expect(canvas(page).getByText('Reports')).toHaveCount(0);
+	await expect(canvas(page).getByText('Menu')).toBeVisible();
+
+	await group(page, 'Whole pages').locator('summary').click();
+	await group(page, 'Whole pages').getByRole('button', { name: 'Forgot password' }).click();
+	await expect(canvas(page).getByRole('heading', { name: 'Forgot your password?' })).toBeVisible();
+	await expect(page.getByTestId('page-item')).toHaveCount(2);
+	await expect.poll(() => server.document.project.pages.length).toBe(2);
+	expect(JSON.stringify(server.document.project.pages[0])).toContain('Good morning, Ava');
+});
+
+test('a theme changes every page', async ({ page }) => {
+	const server = await mockServer(page);
+	await open(page);
+	await addBlock(page, 'Button');
+	await page.getByTestId('open-themes').click();
+	await page.getByRole('button', { name: 'Noir' }).click();
+	const primary = canvas(page).locator('.bf-btn--primary');
+	await expect(primary).toHaveCSS('background-color', 'rgb(245, 158, 11)');
+	await expect.poll(() => server.document.project.defaultThemeId).toBe('noir');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('group', { name: 'Theme' })).toHaveCount(0);
+	await page.getByTestId('view-journey').click();
+	await page.getByTestId('place-page').first().click();
+	await expect(page.locator('.flow-map-card .bf-btn--primary')).toHaveCSS('background-color', 'rgb(245, 158, 11)');
+});
+
+test('the page keeps still when it only just fits the window', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'Phones have no scroll bars that take up room');
+	await page.setViewportSize({ width: 1440, height: 700 });
+	await mockServer(page);
+	await open(page);
+	await device(page, /Desktop/).click();
+	// The scroll bar used to come and go, resizing the page each time. Mac hides scroll bars, so show one.
+	await page.addStyleTag({ content: '::-webkit-scrollbar{width:15px;height:15px}' });
+	for (let height = 600; height <= 1000; height += 25) {
+		await page.setViewportSize({ width: 1440, height });
+		const widths = await page.evaluate(async () => {
+			const pane = document.querySelector('.page-designer__pane')!;
+			const seen = new Set<number>();
+			await new Promise((r) => setTimeout(r, 80));
+			for (let i = 0; i < 8; i++) {
+				await new Promise((r) => requestAnimationFrame(r));
+				seen.add(pane.clientWidth);
+			}
+			return [...seen];
+		});
+		expect(widths, `window ${height}px high`).toHaveLength(1);
+	}
 });
 
 test('design a page from Bareframe components, edit it, and it saves', async ({ page }) => {

@@ -414,6 +414,7 @@
 	box-shadow: var(--bx-shadow);
 }
 
+.project-card__menu-item,
 .project-card__menu-danger {
 	display: block;
 	width: 100%;
@@ -425,6 +426,14 @@
 	font: inherit;
 	text-align: left;
 	cursor: pointer;
+}
+
+.project-card__menu-item {
+	color: var(--bx-text);
+}
+
+.project-card__menu-item:hover {
+	background: var(--bx-surface-2);
 }
 
 .project-card__menu-danger:hover {
@@ -511,6 +520,14 @@
 	}
 
 	.flow-map-toolbar__title strong {
+		display: none;
+	}
+
+	.project-name {
+		max-width: 150px;
+	}
+
+	.theme-picker__label {
 		display: none;
 	}
 }

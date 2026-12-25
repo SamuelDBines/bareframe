@@ -307,6 +307,30 @@ export async function applyImportScreenshotsTx(
 	}
 }
 
+/** A name worth saving, or null for a blank one. */
+export function cleanProjectName(name: unknown): string | null {
+	return (typeof name === 'string' && name.trim().slice(0, 80)) || null;
+}
+
+/** Rename from the list of projects. Counts as an edit, so an open designer picks it up. */
+export async function renameProject(pool: pg.Pool, projectId: string, userId: number, name: string): Promise<number> {
+	const { rows } = await pool.query<{ version: number }>(
+		`WITH renamed AS (
+       UPDATE projects
+       SET name = $3, document = jsonb_set(document, '{project,name}', to_jsonb($3::text)), version = version + 1, updated_at = NOW()
+       WHERE id = $1 AND owner_user_id = $2
+       RETURNING id, version
+     ), revision AS (
+       INSERT INTO project_revisions (project_id, version, command, actor_type, actor_ref)
+       SELECT id, version, jsonb_build_object('type', 'rename_project', 'name', $3::text), 'user', $2::text FROM renamed
+     )
+     SELECT version FROM renamed`,
+		[projectId, userId, name],
+	);
+	if (!rows[0]) throw new ProjectAccessError('Project not found', 404);
+	return rows[0].version;
+}
+
 export async function replaceProjectDocument(
 	pool: pg.Pool,
 	projectId: string,
@@ -327,12 +351,13 @@ export async function replaceProjectDocument(
 			throw new VersionConflictError(row.version);
 		}
 		document.project.id = row.id;
-		document.project.name = row.name;
+		// The name is edited in the designer and saved with everything else.
+		document.project.name = cleanProjectName(document.project.name) ?? row.name;
 		assertScreenCount(document);
 		const nextVersion = row.version + 1;
 		await client.query(
-			`UPDATE projects SET document = $2, version = $3, updated_at = NOW() WHERE id = $1`,
-			[projectId, document, nextVersion],
+			`UPDATE projects SET document = $2, version = $3, name = $4, updated_at = NOW() WHERE id = $1`,
+			[projectId, document, nextVersion, document.project.name],
 		);
 		await client.query(
 			`INSERT INTO project_revisions (project_id, version, command, actor_type, actor_ref)

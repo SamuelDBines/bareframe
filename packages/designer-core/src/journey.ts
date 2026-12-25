@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { listPageButtons } from './connectorLinks.js';
 import { deviceDimensions, getDevicePreset } from './devicePresets.js';
 import { FLOW_CARD_GAP_Y, layeredFlowLayout } from './flowLayout.js';
-import { blockSchema, buildFragment, PAGE_PADDING, pageToBlocks, type BlockTree } from './pageBlocks.js';
+import { blockSchema, buildPage, PAGE_THEMES, pageToBlocks, type BlockTree } from './pageBlocks.js';
 import type { Page, ProjectDocument } from './types.js';
 
 /** Several pages and the links between them, written in one go. */
@@ -18,6 +18,7 @@ export const journeySchema = z
 		links: z.array(z.object({ ...linkEnds, button: z.string().optional(), label: z.string().max(80).optional() }).strict()).max(200).default([]),
 		removeLinks: z.array(z.object(linkEnds).strict()).max(200).default([]),
 		start: z.string().optional(),
+		theme: z.enum(PAGE_THEMES).optional(),
 	})
 	.strict();
 
@@ -27,6 +28,7 @@ export type JourneyOutput = {
 	pages: { id: string; name: string; blocks: BlockTree[]; onJourney: boolean }[];
 	links: { from: string; to: string; button?: string; label?: string }[];
 	start?: string;
+	theme: string;
 };
 
 export class JourneyError extends Error {}
@@ -62,7 +64,7 @@ export function applyJourney(
 		if (p.id && !project.pages.some((x) => x.id === p.id)) throw new JourneyError(`There is no page with id "${p.id}". Leave id out to add a new page.`);
 		const existing = findPage(project.pages, p.id ?? p.name);
 		if (existing && touched.has(existing.id)) throw new JourneyError(`Two pages are called "${p.name}". Give each page its own name.`);
-		const { rootId, nodes } = buildFragment({ kind: 'stack', name: 'Page root', children: p.blocks, layout: { gap: 24, padding: PAGE_PADDING } }, () => newId('node'));
+		const { rootId, nodes } = buildPage(p.blocks, () => newId('node'));
 		const id = existing?.id ?? newId('page');
 		const page: Page = { ...existing, id, name: p.name, routePath: existing?.routePath ?? `/${id.slice(-6)}`, rootNodeId: rootId, nodes, handEdited: true };
 		if (existing) project.pages[project.pages.indexOf(existing)] = page;
@@ -122,6 +124,7 @@ export function applyJourney(
 	const startY = firstLayout ? undefined : bottom + dim.height + FLOW_CARD_GAP_Y;
 	for (const [id, at] of layeredFlowLayout(added, project.connectors, undefined, startY)) Object.assign(frameById.get(id)!, at);
 
+	if (spec.theme) project.defaultThemeId = spec.theme;
 	if (spec.start) project.prototypeEntryFrameId = frameOf(need(spec.start)).id;
 	return { document: doc, notes };
 }
@@ -142,5 +145,6 @@ export function readJourney({ project }: ProjectDocument): JourneyOutput {
 			return [{ from: ref(from), to: ref(to), ...(button ? { button: String(button) } : {}), ...(c.label ? { label: c.label } : {}) }];
 		}),
 		...(start ? { start: ref(start) } : {}),
+		theme: project.defaultThemeId,
 	};
 }

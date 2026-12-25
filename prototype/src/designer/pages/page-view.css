@@ -196,9 +196,13 @@
 	border-radius: 0;
 }
 
-.page-node--group.is-editable:not(.page-view > .page-node) {
+/* A group shows its edges while you point at it. An empty one always does, so it can be found. */
+.page-node--group.is-editable:not(.page-view > .page-node):is(:hover, :has(> .page-node__empty)) {
 	outline: 1px dashed var(--bx-border-strong, #d4d4e0);
 	outline-offset: 2px;
+}
+
+.page-node--group.is-editable:has(> .page-node__empty) {
 	min-height: 48px;
 }
 

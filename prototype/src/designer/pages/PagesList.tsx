@@ -1,21 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { getScreenTemplate, type DesignDevice, type ScreenTemplateId } from '@bareframe/designer-core';
 import { useDesigner } from '../store';
 import type { Page } from '../types';
+import { READY_PAGES, readyPage } from './readyMade';
 
 /** What a page dragged from this list carries onto the journey. */
 export const PAGE_DRAG_TYPE = 'application/x-bareframe-page';
 
-const STARTERS: ScreenTemplateId[] = ['login', 'register', 'dashboard', 'list', 'record-detail', 'checkout', 'settings'];
-
 type Props = {
 	view: 'design' | 'journey';
-	device: DesignDevice;
 	onOpenPage: (pageId: string) => void;
 };
 
 /** Every page in the project: open one to design it, or drag it onto the journey. */
-export function PagesList({ view, device, onOpenPage }: Props) {
+export function PagesList({ view, onOpenPage }: Props) {
 	const { state, dispatch } = useDesigner();
 	const { project, ui } = state;
 	const [adding, setAdding] = useState(false);
@@ -41,9 +38,9 @@ export function PagesList({ view, device, onOpenPage }: Props) {
 				<NewPageForm
 					existing={project.pages}
 					onCancel={() => setAdding(false)}
-					onCreate={(name, template) => {
+					onCreate={(name, startId) => {
 						const pageId = `page-${Math.random().toString(36).slice(2, 10)}`;
-						dispatch({ type: 'addPage', pageId, name, template: template ? { id: template, device } : undefined });
+						dispatch({ type: 'addPage', pageId, name, blocks: readyPage(startId)?.blocks });
 						setAdding(false);
 						onOpenPage(pageId);
 					}}
@@ -112,34 +109,34 @@ function NewPageForm({
 	onCancel,
 }: {
 	existing: Page[];
-	onCreate: (name: string, template: ScreenTemplateId | null) => void;
+	onCreate: (name: string, startId: string) => void;
 	onCancel: () => void;
 }) {
 	const [name, setName] = useState('');
-	const [template, setTemplate] = useState<ScreenTemplateId | ''>('');
+	const [start, setStart] = useState('');
 	const nameId = useId();
 	const startId = useId();
 	const input = useRef<HTMLInputElement>(null);
 	useEffect(() => input.current?.focus(), []);
 
-	const fallback = template ? getScreenTemplate(template).title : `Page ${existing.length + 1}`;
+	const fallback = readyPage(start)?.name ?? `Page ${existing.length + 1}`;
 	return (
 		<form
 			className="pages-list__form"
 			onSubmit={(e) => {
 				e.preventDefault();
-				onCreate(name.trim() || fallback, template || null);
+				onCreate(name.trim() || fallback, start);
 			}}
 			onKeyDown={(e) => e.key === 'Escape' && onCancel()}
 		>
 			<label htmlFor={nameId}>Name</label>
 			<input ref={input} id={nameId} value={name} placeholder={fallback} maxLength={60} onChange={(e) => setName(e.target.value)} />
 			<label htmlFor={startId}>Start with</label>
-			<select id={startId} value={template} onChange={(e) => setTemplate(e.target.value as ScreenTemplateId | '')}>
+			<select id={startId} value={start} onChange={(e) => setStart(e.target.value)}>
 				<option value="">A blank page</option>
-				{STARTERS.map((id) => (
-					<option key={id} value={id}>
-						{getScreenTemplate(id).title}
+				{READY_PAGES.map((page) => (
+					<option key={page.id} value={page.id}>
+						{page.name}
 					</option>
 				))}
 			</select>

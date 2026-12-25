@@ -1,70 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DesignDevice, DesignSpec } from '@bareframe/designer-core';
+import { buildPage, type DesignDevice, type DesignSpec } from '@bareframe/designer-core';
 import { PROTOTYPE_VIEWPORT_PRESETS } from '../prototypeDeviceViewport';
 import { resolveMapPreviewPage } from '../flowmap/resolveMapPreviewPage';
 import { useDesigner } from '../store';
 import type { Page } from '../types';
 import { BlockInspector } from './BlockInspector';
 import { PageView, type DropMark } from './PageView';
-import { buildFragment, PALETTE, paletteItem } from './blocks';
+import { buildFragment, newNodeId, paletteItem, starterProps } from './blocks';
+import { Palette } from './Palette';
 import { insertFragment, moveNode, removeNode, slotAfter, slotForDrop } from './pageEditing';
 import { isContainer } from './pageLayout';
+import { READY_PAGES, readyPage } from './readyMade';
 
 type Dragging = { kind: 'new'; itemId: string } | { kind: 'move'; nodeId: string };
 
 const NO_OUTGOING: string[] = [];
-const FIRST = ['Basics', 'Ready-made', 'Actions', 'Forms', 'Layout'];
-const GROUPS = [...new Set([...FIRST, ...PALETTE.map((i) => i.group)])];
-
-function Palette({ onAdd, onDragStart }: { onAdd: (id: string) => void; onDragStart: (id: string) => void }) {
-	const [query, setQuery] = useState('');
-	const q = query.trim().toLowerCase();
-	const items = q ? PALETTE.filter((i) => `${i.name} ${i.hint}`.toLowerCase().includes(q)) : PALETTE;
-	return (
-		<section className="palette" aria-label="Blocks" data-testid="palette">
-			<h2>Blocks</h2>
-			<input
-				type="search"
-				className="palette__search"
-				placeholder="Find a block"
-				aria-label="Find a block"
-				value={query}
-				onChange={(e) => setQuery(e.target.value)}
-			/>
-			{GROUPS.map((group) => {
-				const inGroup = items.filter((i) => i.group === group);
-				if (!inGroup.length) return null;
-				return (
-					<div key={group} className="palette__group">
-						<h3>{group}</h3>
-						<div className="palette__items">
-							{inGroup.map((item) => (
-								<button
-									key={item.id}
-									type="button"
-									className="palette__item"
-									title={item.hint}
-									draggable
-									data-block={item.id}
-									onDragStart={(e) => {
-										e.dataTransfer.setData('text/plain', item.name);
-										e.dataTransfer.effectAllowed = 'copy';
-										onDragStart(item.id);
-									}}
-									onClick={() => onAdd(item.id)}
-								>
-									{item.name}
-								</button>
-							))}
-						</div>
-					</div>
-				);
-			})}
-			{items.length === 0 ? <p className="palette__none">No blocks match “{query}”.</p> : null}
-		</section>
-	);
-}
-
 type Props = {
 	device: DesignDevice;
 	/** Screens made with the old AI writer: opening one here starts from what it looked like. */
@@ -118,6 +68,23 @@ export function PageDesigner({ device, designs, projectId, pagesList }: Props) {
 		const fragment = buildFragment(item.tree);
 		commit(insertFragment(page, fragment, slotAfter(page, selectedId)), { select: fragment.rootId });
 	};
+
+	/** A whole page fills an empty page; anywhere else it becomes a new one, so nothing is overwritten. */
+	const addReadyPage = (id: string) => {
+		const ready = readyPage(id);
+		if (!ready || !page) return;
+		if (page.nodes[page.rootNodeId]!.children.length > 0) {
+			dispatch({ type: 'addPage', pageId: `page-${newNodeId()}`, name: ready.name, blocks: ready.blocks });
+			return;
+		}
+		const { rootId, nodes } = buildPage(ready.blocks, newNodeId, starterProps);
+		commit({ ...page, rootNodeId: rootId, nodes, handEdited: true }, { select: null });
+	};
+
+	// A new page is read from the top.
+	useEffect(() => {
+		paneRef.current?.scrollTo({ top: 0 });
+	}, [page?.id]);
 
 	// Bring a block added off screen into view.
 	useEffect(() => {
@@ -179,7 +146,7 @@ export function PageDesigner({ device, designs, projectId, pagesList }: Props) {
 		<div className="page-designer">
 			<div className="workspace-side">
 				{pagesList}
-				<Palette onAdd={add} onDragStart={(itemId) => (drag.current = { kind: 'new', itemId })} />
+				<Palette onAdd={add} onAddPage={addReadyPage} onDragStart={(itemId) => (drag.current = { kind: 'new', itemId })} />
 			</div>
 			<div
 				className="page-designer__pane"
@@ -237,16 +204,41 @@ export function PageDesigner({ device, designs, projectId, pagesList }: Props) {
 						editing={editing}
 					/>
 					{root.children.length === 0 ? (
-						<p className="page-designer__blank">
-							<strong>This page is empty</strong>
-							Drag a block here, or press one in the list to add it.
-						</p>
+						<BlankPage zoom={zoom} onPick={addReadyPage} />
 					) : null}
 				</div>
 			</div>
 			<aside className="workspace-inspector" aria-label="Block settings">
 				<BlockInspector key={selected.id} page={page} node={selected} commit={commit} />
 			</aside>
+		</div>
+	);
+}
+
+const STARTERS = ['landing', 'sign-in', 'register', 'dashboard', 'shop', 'checkout'];
+
+/** Shown on an empty page, at the same size however far the page is zoomed out. */
+function BlankPage({ zoom, onPick }: { zoom: number; onPick: (id: string) => void }) {
+	const starters = READY_PAGES.filter((page) => STARTERS.includes(page.id));
+	return (
+		<div className="page-designer__blank" style={{ zoom: 1 / zoom }} data-testid="blank-page">
+			<strong>This page is empty</strong>
+			<p>Drag a block here, or start from a whole page:</p>
+			<div className="page-designer__starters">
+				{starters.map((page) => (
+					<button
+						key={page.id}
+						type="button"
+						className="btn btn-secondary btn-sm"
+						onClick={(e) => {
+							e.stopPropagation();
+							onPick(page.id);
+						}}
+					>
+						{page.name}
+					</button>
+				))}
+			</div>
 		</div>
 	);
 }

@@ -106,7 +106,7 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 	}
 
 	const canCheck = !readOnly && Boolean(cloudProjectId) && Boolean(review);
-	const pagesList = <PagesList view={view} device={device} onOpenPage={openPage} />;
+	const pagesList = <PagesList view={view} onOpenPage={openPage} />;
 
 	const canvas = (
 		<FlowMapCanvas

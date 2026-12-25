@@ -16,6 +16,8 @@ import {
 	listProjectTokens,
 	listProjectsForUser,
 	ProjectAccessError,
+	cleanProjectName,
+	renameProject,
 	replaceProjectDocument,
 	revokeProjectToken,
 	VersionConflictError,
@@ -69,7 +71,8 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 			name: undefined,
 			themeId: undefined,
 		}))) as { name?: string; themeId?: string };
-		const name = body.name?.trim() || 'Untitled project';
+		const name = cleanProjectName(body.name);
+		if (!name) return c.json({ error: 'name_required', message: 'Give the project a name.' }, 400);
 		const created = await createProject(pool, actor.userId, name, body.themeId ?? 'light');
 		telemetry.trackEvent('project_created', { source: 'api' }, '/app');
 		publishProjectUpdate(created.id, created.version);
@@ -82,6 +85,23 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 			},
 			201,
 		);
+	});
+
+	router.patch('/projects/:projectId', async (c) => {
+		try {
+			const actor = getActor(c);
+			if (actor.kind === 'token') return c.json({ error: 'Forbidden' }, 403);
+			const projectId = c.req.param('projectId');
+			await assertProjectAccess(pool, projectId, actor, 'projects:write');
+			const body = await c.req.json<{ name?: unknown }>().catch(() => ({ name: undefined }));
+			const name = cleanProjectName(body?.name);
+			if (!name) return c.json({ error: 'name_required', message: 'Give the project a name.' }, 400);
+			const version = await renameProject(pool, projectId, actor.userId, name);
+			publishProjectUpdate(projectId, version);
+			return c.json({ name, version });
+		} catch (err) {
+			return handleProjectError(c, err);
+		}
 	});
 
 	router.delete('/projects/:projectId', async (c) => {

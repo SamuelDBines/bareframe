@@ -6,6 +6,8 @@ import { useAppCanvasChrome } from '../AppCanvasChrome';
 import { DeviceViewportSwitcher } from '../components/DeviceViewportSwitcher';
 import { useDesigner } from '../store';
 import { IconPlay, IconRedo, IconShare, IconUndo } from './FlowMapIcons';
+import { ProjectName } from './ProjectName';
+import { ThemePicker } from './ThemePicker';
 import { copyShareLink } from './shareLink';
 
 export type WorkspaceView = 'design' | 'journey';
@@ -58,7 +60,7 @@ export function FlowMapToolbar({ view, onViewChange, device, onDeviceChange, onP
 		<div className="flow-map-toolbar">
 			<div className="flow-map-toolbar__left">
 				<div className="flow-map-toolbar__title">
-					<strong>{state.project.name}</strong>
+					{readOnly ? <strong>{state.project.name}</strong> : <ProjectName />}
 					{!readOnly && save && SAVE_TEXT[save] ? (
 						<span role="status" data-testid="save-state" className={save === 'failed' || save === 'conflict' ? 'is-warning' : undefined}>
 							{SAVE_TEXT[save]}
@@ -94,6 +96,7 @@ export function FlowMapToolbar({ view, onViewChange, device, onDeviceChange, onP
 				) : null}
 				{readOnly ? null : (
 					<>
+						<ThemePicker />
 						<button
 							type="button"
 							className="btn btn-ghost btn-sm btn-icon"

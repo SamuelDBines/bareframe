@@ -73,3 +73,11 @@ export function IconRedo(props: IconProps) {
 		</Base>
 	);
 }
+
+export function IconPencil(props: IconProps) {
+	return (
+		<Base {...props}>
+			<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20Z" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+		</Base>
+	);
+}

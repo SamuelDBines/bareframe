@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { showOnOf, visibilityFor, type ShowOn } from '@bareframe/designer-core';
 import type { PropControl } from '../../components/library/types';
 import { useDesigner } from '../store';
 import type { DesignNode, LayoutModel, Page } from '../types';
@@ -66,25 +67,33 @@ function PropField({ control, value, onChange }: { control: PropControl; value: 
 }
 
 /** Keeps the text as typed (blank lines and all) while the block gets the tidy list. */
-function ListField({ label, lines, onChange }: { label: string; lines: string[]; onChange: (lines: string[]) => void }) {
+function ListField({ label, hint, lines, onChange }: { label: string; hint?: string; lines: string[]; onChange: (lines: string[]) => void }) {
 	const [text, setText] = useState(lines.join('\n'));
 	return (
 		<Row label={label}>
 			{(id) => (
-				<textarea
-					id={id}
-					rows={4}
-					value={text}
-					onChange={(e) => {
-						setText(e.target.value);
-						onChange(
-							e.target.value
-								.split('\n')
-								.map((l) => l.trim())
-								.filter(Boolean),
-						);
-					}}
-				/>
+				<>
+					<textarea
+						id={id}
+						rows={4}
+						value={text}
+						aria-describedby={hint ? `${id}-hint` : undefined}
+						onChange={(e) => {
+							setText(e.target.value);
+							onChange(
+								e.target.value
+									.split('\n')
+									.map((l) => l.trim())
+									.filter(Boolean),
+							);
+						}}
+					/>
+					{hint ? (
+						<p className="inspector__hint" id={`${id}-hint`}>
+							{hint}
+						</p>
+					) : null}
+				</>
 			)}
 		</Row>
 	);
@@ -233,17 +242,17 @@ export function BlockInspector({ page, node, commit }: Props) {
 	const slug = node.instance?.definitionId;
 	const list = slug ? LIST_CONTROLS[slug] : undefined;
 
-	const setProp = (prop: string, value: unknown) =>
+	const setProps = (patch: Record<string, unknown>) =>
 		commit(
 			updateNode(page, node.id, (n) => ({
 				...n,
 				instance: {
 					...n.instance!,
-					variantKey: prop === 'variant' ? String(value) : n.instance!.variantKey,
-					props: { ...n.instance!.props, [prop]: value },
+					variantKey: patch.variant === undefined ? n.instance!.variantKey : String(patch.variant),
+					props: { ...n.instance!.props, ...patch },
 				},
 			})),
-			{ mergeKey: `prop:${node.id}:${prop}` },
+			{ mergeKey: `prop:${node.id}:${Object.keys(patch).join()}` },
 		);
 
 	return (
@@ -307,7 +316,7 @@ export function BlockInspector({ page, node, commit }: Props) {
 							value={
 								node.instance?.props?.[control.prop] ?? (control.prop === 'variant' ? node.instance?.variantKey : undefined)
 							}
-							onChange={(v) => setProp(control.prop, v)}
+							onChange={(v) => setProps({ [control.prop]: v })}
 						/>
 					))
 				: null}
@@ -315,12 +324,31 @@ export function BlockInspector({ page, node, commit }: Props) {
 				<ListField
 					key={node.id}
 					label={list.label}
-					lines={list.read(node.instance?.props?.[list.prop])}
-					onChange={(lines) => lines.length && setProp(list.prop, list.write(lines, node.instance?.props?.[list.prop]))}
+					hint={list.hint}
+					lines={list.read(node.instance?.props ?? {})}
+					onChange={(lines) => lines.length && setProps(list.write(lines, node.instance?.props ?? {}))}
 				/>
 			) : null}
 			{slug === 'button' || slug === 'card' ? <LinkField page={page} node={node} /> : null}
 			{isContainer(node) ? <GroupFields page={page} node={node} commit={commit} /> : null}
+
+			{isRoot ? null : (
+				<Row label="Show on">
+					{(id) => (
+						<select
+							id={id}
+							value={showOnOf(node) ?? ''}
+							onChange={(e) =>
+								commit(updateNode(page, node.id, (n) => ({ ...n, visibility: visibilityFor((e.target.value || undefined) as ShowOn | undefined) })))
+							}
+						>
+							<option value="">Every size</option>
+							<option value="phone">Phones only</option>
+							<option value="larger">Tablet and desktop only</option>
+						</select>
+					)}
+				</Row>
+			)}
 
 			{isRoot ? null : (
 				<div className="inspector__actions">

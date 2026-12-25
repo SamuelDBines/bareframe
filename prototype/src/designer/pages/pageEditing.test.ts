@@ -4,6 +4,9 @@ import { cameraToFitBounds } from '../frameLayout';
 import { clearSpot, FLOW_CARD_SIZES } from '../flowmap/flowMapLayout';
 import { buildFragment, LIST_CONTROLS, PALETTE, paletteItem } from './blocks';
 import { duplicateNode, insertFragment, moveNode, nudgeNode, removeNode, slotAfter, slotForDrop } from './pageEditing';
+import { READY_PAGES, READY_PARTS, readyPage } from './readyMade';
+import { buildPage } from '@bareframe/designer-core';
+import { isVisible } from '../resolveNode';
 import { layoutAtWidth, stacksOnPhone } from './pageLayout';
 
 function emptyPage(): Page {
@@ -116,9 +119,35 @@ describe('responsive layout', () => {
 
 describe('list controls', () => {
 	it('keeps repeated options distinct', () => {
-		const written = LIST_CONTROLS.select!.write(['Red', 'Red', '!!'], []) as { value: string; label: string }[];
+		const written = LIST_CONTROLS.select!.write(['Red', 'Red', '!!'], {}).options as { value: string; label: string }[];
 		expect(new Set(written.map((o) => o.value)).size).toBe(3);
-		expect(LIST_CONTROLS.select!.read(written)).toEqual(['Red', 'Red', '!!']);
+		expect(LIST_CONTROLS.select!.read({ options: written })).toEqual(['Red', 'Red', '!!']);
+	});
+});
+
+describe('tables', () => {
+	it('turns lines into columns and rows, and back', () => {
+		const lines = ['Name, Role', 'Ava, Owner', 'Jordan'];
+		const props = LIST_CONTROLS.table!.write(lines, {});
+		expect(props).toEqual({ columns: [{ key: 'c1', header: 'Name' }, { key: 'c2', header: 'Role' }], rows: [{ c1: 'Ava', c2: 'Owner' }, { c1: 'Jordan', c2: '' }] });
+		expect(LIST_CONTROLS.table!.read(props)).toEqual(['Name, Role', 'Ava, Owner', 'Jordan, ']);
+	});
+});
+
+describe('ready-made blocks and pages', () => {
+	it('have their own names and ids', () => {
+		for (const list of [READY_PARTS, READY_PAGES]) {
+			expect(new Set(list.map((i) => i.id)).size).toBe(list.length);
+			expect(new Set(list.map((i) => i.name)).size).toBe(list.length);
+		}
+	});
+
+	it('fold the side menu into one button on phones', () => {
+		const { nodes } = buildPage(readyPage('dashboard')!.blocks, () => `n${Math.random()}`);
+		const shown = (name: string, bp: 'base' | 'md' | 'lg') => isVisible(Object.values(nodes).find((n) => n.name === name)!, bp);
+		expect([shown('Side menu', 'base'), shown('Phone header', 'base')]).toEqual([false, true]);
+		expect([shown('Side menu', 'md'), shown('Phone header', 'md')]).toEqual([true, false]);
+		expect([shown('Side menu', 'lg'), shown('Phone header', 'lg')]).toEqual([true, false]);
 	});
 });
 

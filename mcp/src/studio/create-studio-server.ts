@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import * as z from 'zod';
 import { getComponent, listComponents, loadCatalog } from '../catalog.js';
-import { PAGE_COMPONENTS } from '@bareframe/designer-core';
+import { PAGE_COMPONENTS, PAGE_THEMES } from '@bareframe/designer-core';
 import { createStudioApiClient, type StudioApiClient } from './api-client.js';
 
 export const STUDIO_TOOL_NAMES = [
@@ -61,6 +61,7 @@ const BLOCK_GUIDE = `Blocks, top to bottom:
 - { "kind": "stack", "children": [blocks] } one above the other
 - { "kind": "section", "children": [blocks] } a bordered box
 Groups and components also take "layout": { "gap", "padding": [top, right, bottom, left], "align": "start" | "center" | "end" | "stretch", "justify": "start" | "center" | "end" | "space-between", "widthMode": "fill" | "hug", "maxWidth" }. Pages have margins already.
+Any block takes "showOn": "phone" | "larger" to appear only at that size, such as a row of links on larger screens and a dropdown-menu called "Menu" on phones.
 
 Components and their props:
 ${PAGE_COMPONENT_GUIDE}`;
@@ -183,6 +184,7 @@ ${BLOCK_GUIDE}`,
 					.optional(),
 				removeLinks: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
 				start: z.string().optional().describe('The page the prototype starts on'),
+				theme: z.enum(PAGE_THEMES).optional().describe('The look of every page'),
 			},
 		},
 		async ({ projectId, ...journey }) => {

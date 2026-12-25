@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install
-        run: npm ci
+        run: npx -y pnpm@10.8.0 install --frozen-lockfile
       - name: Typecheck
         run: npm run --if-present typecheck
       - name: Lint
@@ -46,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install
-        run: npm ci
+        run: npx -y pnpm@10.8.0 install --frozen-lockfile
         working-directory: extension
       - name: Typecheck
         run: npm run --if-present typecheck
@@ -84,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install
-        run: npm ci
+        run: npx -y pnpm@10.8.0 install --frozen-lockfile
         working-directory: packages/design-handoff
       - name: Typecheck
         run: npm run --if-present typecheck

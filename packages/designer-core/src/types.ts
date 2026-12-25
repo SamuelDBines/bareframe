@@ -6,6 +6,11 @@ export type LayoutMode = 'free' | 'stack' | 'row' | 'column' | 'grid';
 
 export type SizingMode = 'fixed' | 'fill' | 'hug' | 'percent';
 
+export type ImageShape = 'wide' | 'square' | 'tall' | 'banner' | 'video';
+
+/** The columns blocks line up to when they are dragged or resized. */
+export type GridSettings = { columns: number; gap: number };
+
 export type LayoutModel = {
 	mode: LayoutMode;
 	gap: number;
@@ -18,6 +23,11 @@ export type LayoutModel = {
 	height?: number;
 	minWidth?: number;
 	maxWidth?: number;
+	/** Rows only: a grid with this many columns, which its blocks sit on. */
+	columns?: number;
+	/** In a grid: how many columns wide, and which one to start at (left out, the next free one). */
+	span?: number;
+	start?: number;
 };
 
 export type StyleModel = {
@@ -46,8 +56,10 @@ export type DesignNode = {
 		props?: Record<string, unknown>;
 	};
 	image?: {
-		assetId: string;
+		/** Left out, a placeholder is drawn. */
+		assetId?: string;
 		alt?: string;
+		shape?: ImageShape;
 	};
 	content?: { text?: string; textTag?: 'h1' | 'h2' | 'h3' | 'p' };
 	layout: LayoutModel;
@@ -142,6 +154,7 @@ export type DesignerProject = {
 	id: string;
 	name: string;
 	defaultThemeId: ThemeId;
+	grid?: GridSettings;
 	pages: Page[];
 	frames: Frame[];
 	trials: StyleTrial[];

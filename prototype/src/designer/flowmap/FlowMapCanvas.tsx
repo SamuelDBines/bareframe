@@ -562,7 +562,7 @@ export function FlowMapCanvas({
 			dispatch({ type: 'connectToPage', fromFrameId, toPageId: choice.pageId, x, y });
 			return;
 		}
-		const name = choice.kind === 'blank' ? 'New page' : choice.title;
+		const name = choice.kind === 'blank' ? 'New page' : choice.page.name;
 		dispatch({
 			type: 'addScreen',
 			frameId: defaultNewId('frame'),
@@ -572,7 +572,7 @@ export function FlowMapCanvas({
 			x,
 			y,
 			connectFrom: { frameId: fromFrameId, label: 'Continue' },
-			template: choice.kind === 'template' ? { id: choice.id, device: previewDevice } : undefined,
+			blocks: choice.kind === 'ready' ? choice.page.blocks : undefined,
 		});
 	};
 

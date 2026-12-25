@@ -1,5 +1,5 @@
-import { applyJourney, createEmptyProjectDocument, defaultNewId, findPage, type BlockTree } from '@bareframe/designer-core';
-import type { ReviewIssue } from '../../app/reviewApi';
+import type { BlockTree } from '@bareframe/designer-core';
+import { buildExample } from './buildExample';
 
 /** One small journey, used on the homepage and as the first example. */
 
@@ -121,23 +121,15 @@ const FINDINGS = [
 	},
 ];
 
-function build() {
-	const empty = createEmptyProjectDocument('demo-trailhead', 'Trailhead', 'light', { newId: defaultNewId });
-	const { document } = applyJourney(empty, { pages: PAGES, links: LINKS, start: 'Find a walk' }, defaultNewId);
-	const { pages, frames } = document.project;
-	const findings = FINDINGS.map(({ page: name, leave, ...f }, i): ReviewIssue => {
-		const pageId = findPage(pages, name)!.id;
-		return {
-			...f,
-			id: `trailhead-${i + 1}`,
-			category: leave ? 'drop_off_estimate' : 'ux_problem',
-			severity: leave ? 'major' : 'minor',
-			status: 'open',
-			pageId,
-			frameId: frames.find((frame) => frame.pageId === pageId)?.id,
-		};
-	});
-	return { document, pages, findings, links: LINKS };
-}
-
-export const TRAILHEAD = build();
+export const TRAILHEAD = buildExample({
+	slug: 'find-a-walk',
+	project: 'Trailhead',
+	theme: 'light',
+	pages: PAGES,
+	links: LINKS,
+	map: [
+		['Find a walk', 'Pick a walk', 'Ridge loop', 'Sign up', 'Booked'],
+		['No walks found'],
+	],
+	findings: FINDINGS,
+});

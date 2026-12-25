@@ -6,6 +6,7 @@ import { AppReviewPanel } from '../../pages/app/AppReviewPanel';
 import { useAppCanvasChrome } from '../AppCanvasChrome';
 import { PageDesigner } from '../pages/PageDesigner';
 import { PagesList } from '../pages/PagesList';
+import { PanelTabs, type PanelName } from '../pages/PanelTabs';
 import { useDesigner } from '../store';
 import { FlowMapCanvas } from './FlowMapCanvas';
 import { FlowMapContextMenu, type ContextMenuState } from './FlowMapContextMenu';
@@ -34,6 +35,7 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 	const [device, setDevice] = useState<DesignDevice>(() => (readOnly || window.innerWidth <= 820 ? 'phone' : 'desktop'));
 	const [playing, setPlaying] = useState(Boolean(openPrototypeOnMount));
 	const [checkOpen, setCheckOpen] = useState(false);
+	const [panel, setPanel] = useState<PanelName | null>(() => (window.innerWidth <= 700 ? 'add' : null));
 	const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
 	const { designsByKey } = useScreenDesigns(readOnly ? undefined : chrome.projectId);
 	const cloudProjectId = !readOnly && authStatus === 'authenticated' ? chrome.projectId : undefined;
@@ -106,7 +108,18 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 	}
 
 	const canCheck = !readOnly && Boolean(cloudProjectId) && Boolean(review);
-	const pagesList = <PagesList view={view} device={device} onOpenPage={openPage} />;
+	const pagesList = <PagesList view={view} onOpenPage={openPage} />;
+
+	const tabs = (
+		<PanelTabs
+			panel={panel}
+			addLabel={view === 'design' ? 'Blocks' : 'Pages'}
+			onChange={(next) => {
+				setPanel(next);
+				if (next) setCheckOpen(false);
+			}}
+		/>
+	);
 
 	const canvas = (
 		<FlowMapCanvas
@@ -129,16 +142,20 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 				onDeviceChange={setDevice}
 				onPlay={() => setPlaying(true)}
 				readOnly={readOnly}
-				onCheck={canCheck ? () => setCheckOpen((v) => !v) : undefined}
+				onCheck={canCheck ? () => {
+					setPanel(null);
+					setCheckOpen((v) => !v);
+				} : undefined}
 				checkOpen={checkOpen}
 			/>
 			<div className={`workspace-body${canCheck && checkOpen ? ' workspace-body--check' : ''}`}>
 				{readOnly ? (
 					<div className="flow-map-stage">{canvas}</div>
 				) : view === 'design' ? (
-					<PageDesigner device={device} designs={designsByKey} projectId={cloudProjectId} pagesList={pagesList} />
+					<PageDesigner device={device} designs={designsByKey} projectId={cloudProjectId} pagesList={pagesList} panel={panel} onPanelChange={setPanel} tabs={tabs} />
 				) : (
-					<div className="journey">
+					<div className="journey" data-panel={panel ?? undefined}>
+						{tabs}
 						<div className="workspace-side">{pagesList}</div>
 						<div className="flow-map-stage">{canvas}</div>
 						<aside className="workspace-inspector" aria-label="Page on the journey">

@@ -1,15 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ProjectNameDialog } from './ProjectNameDialog';
 
 type Props = {
 	projectId: string;
 	projectName: string;
 	onDeleted: () => void;
 	onDelete: (projectId: string) => Promise<void>;
+	onRename: (name: string) => Promise<void>;
 };
 
-export function ProjectCardMenu({ projectId, projectName, onDeleted, onDelete }: Props) {
+export function ProjectCardMenu({ projectId, projectName, onDeleted, onDelete, onRename }: Props) {
 	const [open, setOpen] = useState(false);
+	const [renameOpen, setRenameOpen] = useState(false);
 	const [confirmOpen, setConfirmOpen] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -71,6 +74,19 @@ export function ProjectCardMenu({ projectId, projectName, onDeleted, onDelete }:
 						<button
 							type="button"
 							role="menuitem"
+							className="project-card__menu-item"
+							onClick={(e) => {
+								e.preventDefault();
+								e.stopPropagation();
+								setOpen(false);
+								setRenameOpen(true);
+							}}
+						>
+							Rename
+						</button>
+						<button
+							type="button"
+							role="menuitem"
 							className="project-card__menu-danger"
 							onClick={(e) => {
 								e.preventDefault();
@@ -84,6 +100,27 @@ export function ProjectCardMenu({ projectId, projectName, onDeleted, onDelete }:
 					</div>
 				) : null}
 			</div>
+			{renameOpen
+				? createPortal(
+						// React events bubble out of a portal into the card, which is a link.
+						<div onClick={(e) => e.stopPropagation()}>
+							<ProjectNameDialog
+								title="Rename project"
+								action="Save name"
+								busyAction="Saving…"
+								initialName={projectName}
+								failed="We couldn’t rename that project. Please try again."
+								testId="rename-project-dialog"
+								onClose={() => setRenameOpen(false)}
+								onSave={async (name) => {
+									await onRename(name);
+									setRenameOpen(false);
+								}}
+							/>
+						</div>,
+						document.body,
+					)
+				: null}
 			{confirmOpen
 				? createPortal(
 						<div className="bx-dialog-backdrop" role="presentation" onMouseDown={() => !busy && setConfirmOpen(false)}>

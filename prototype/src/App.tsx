@@ -11,6 +11,7 @@ import { MigratingToReactPage } from './pages/components/MigratingToReactPage';
 import { McpPage } from './pages/components/McpPage';
 import { TokensPage } from './pages/components/TokensPage';
 import { LandingPage } from './pages/site/Landing';
+import { ExamplePage, SharedExamplePage } from './pages/site/ExamplePage';
 import { ExamplesPage } from './pages/site/ExamplesPage';
 import { SignInPage } from './pages/site/SignIn';
 import { SignUpPage } from './pages/site/SignUp';
@@ -21,12 +22,6 @@ import { AccountSettingsPage } from './pages/app/AccountSettingsPage';
 import { AppHomePage } from './pages/app/AppHomePage';
 import { AppProjectPage, ProjectRedirect } from './pages/app/AppProjectPage';
 import { ShareCanvasPage } from './pages/app/ShareCanvasPage';
-import { DemoFindAWalkPage, DemoJourneyReviewPage, DemoShareCanvasPage } from './pages/app/DemoJourneyReviewPage';
-import { DemoSaasOnboardingPage } from './pages/designer/DemoSaasOnboardingPage';
-import { DemoCommerceBookingPage } from './pages/designer/DemoCommerceBookingPage';
-import { DemoB2bWorkspacePage } from './pages/designer/DemoB2bWorkspacePage';
-import { DemoMarketplaceFulfilmentPage } from './pages/designer/DemoMarketplaceFulfilmentPage';
-import { DemoMedSchedulePage } from './pages/designer/DemoMedSchedulePage';
 
 function DocsRedirect() {
 	const { pathname } = useLocation();
@@ -71,15 +66,9 @@ export default function App() {
 						<Route path="app/product/*" element={<Navigate to="/app" replace />} />
 
 						<Route path="share/:token" element={<ShareCanvasPage />} />
-						<Route path="demo/find-a-walk" element={<DemoFindAWalkPage />} />
-						<Route path="demo/journey-review" element={<DemoJourneyReviewPage />} />
-						<Route path="demo/share-canvas" element={<DemoShareCanvasPage />} />
+						<Route path="demo/share-canvas" element={<SharedExamplePage />} />
 						<Route path="demo/flow-map" element={<Navigate to="/demo/journey-review" replace />} />
-						<Route path="demo/saas-onboarding" element={<DemoSaasOnboardingPage />} />
-						<Route path="demo/commerce-booking" element={<DemoCommerceBookingPage />} />
-						<Route path="demo/b2b-workspace" element={<DemoB2bWorkspacePage />} />
-						<Route path="demo/marketplace-fulfilment" element={<DemoMarketplaceFulfilmentPage />} />
-						<Route path="demo/med-schedule" element={<DemoMedSchedulePage />} />
+						<Route path="demo/:slug" element={<ExamplePage />} />
 
 						<Route path="designer/*" element={<Navigate to="/app" replace />} />
 

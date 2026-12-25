@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { buildDemoReviewProject } from './demoReviewProject';
 import {
 	fetchProject,
 	fromProjectDocument,
@@ -17,14 +16,12 @@ import type { ProjectDocument } from '@bareframe/designer-core';
 type Props = {
 	projectId?: string;
 	readOnly?: boolean;
-	demoReview?: boolean;
 	initialDocument?: ProjectDocument | null;
 };
 
 export function DesignerCloudSync({
 	projectId,
 	readOnly,
-	demoReview,
 	initialDocument,
 }: Props) {
 	const { status } = useAuth();
@@ -36,7 +33,7 @@ export function DesignerCloudSync({
 	const projectRef = useRef(state.project);
 	projectRef.current = state.project;
 	const mode =
-		readOnly || demoReview
+		readOnly
 			? 'static'
 			: status === 'loading' && projectId
 				? 'waiting'
@@ -47,13 +44,6 @@ export function DesignerCloudSync({
 	useEffect(() => {
 		let cancelled = false;
 		(async () => {
-			if (demoReview) {
-				const demo = buildDemoReviewProject();
-				if (!cancelled) {
-					dispatch({ type: 'hydrateProject', project: demo });
-				}
-				return;
-			}
 			if (initialDocument) {
 				if (!cancelled) {
 					dispatch({ type: 'hydrateProject', project: fromProjectDocument(initialDocument) });
@@ -88,7 +78,7 @@ export function DesignerCloudSync({
 		return () => {
 			cancelled = true;
 		};
-	}, [dispatch, demoReview, initialDocument, mode, projectId]);
+	}, [dispatch, initialDocument, mode, projectId]);
 
 	useEffect(() => {
 		if (mode !== 'cloud' || !projectId || readOnly) return;
@@ -137,7 +127,7 @@ export function DesignerCloudSync({
 	}, [dispatch, projectId]);
 
 	useEffect(() => {
-		if (readOnly || demoReview || mode === 'static' || mode === 'waiting') return;
+		if (readOnly || mode === 'static' || mode === 'waiting') return;
 		if (state.remote?.project === state.project) return;
 		const timer = window.setTimeout(() => {
 			if (mode === 'cloud') {
@@ -147,7 +137,7 @@ export function DesignerCloudSync({
 			saveLocalProject(toProjectDocument(state.project), versionRef.current);
 		}, 800);
 		return () => window.clearTimeout(timer);
-	}, [demoReview, mode, readOnly, saveToCloud, state.project, state.remote]);
+	}, [mode, readOnly, saveToCloud, state.project, state.remote]);
 
 	return null;
 }

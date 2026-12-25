@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { friendlyError } from '../../app/apiError';
 import { githubSignInUrl, useAuth } from '../../auth/AuthContext';
-import { deleteProject, listProjects, type ApiProjectSummary } from '../../designer/projectApi';
+import { deleteProject, listProjects, renameProject, type ApiProjectSummary } from '../../designer/projectApi';
 import { ProjectCardMenu } from './ProjectCardMenu';
 import { githubAuthReturnTo } from '../../sites/urls';
 import { NewProjectDialog } from './NewProjectDialog';
@@ -136,6 +136,10 @@ export function AppHomePage() {
 									projectId={p.id}
 									projectName={p.name}
 									onDelete={deleteProject}
+									onRename={async (name) => {
+										const saved = await renameProject(p.id, name);
+										setProjects((rows) => (rows ?? []).map((row) => (row.id === p.id ? { ...row, name: saved.name } : row)));
+									}}
 									onDeleted={() => setProjects((rows) => (rows ?? []).filter((row) => row.id !== p.id))}
 								/>
 								<span className="project-card__thumb" aria-hidden>

@@ -1,23 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { getScreenTemplate, listScreenTemplates, type ScreenTemplateId } from '@bareframe/designer-core';
+import { useEffect, useId, useRef, useState } from 'react';
+import { READY_PAGES, type ReadyPage } from '../pages/readyMade';
 
-export type AddScreenChoice = { kind: 'blank' } | { kind: 'page'; pageId: string } | { kind: 'template'; id: ScreenTemplateId; title: string };
-
-/** The screens people add most often, shown before they search. */
-const QUICK_PICKS: ScreenTemplateId[] = [
-	'login',
-	'register',
-	'onboarding',
-	'generic-form',
-	'list',
-	'record-detail',
-	'search',
-	'dashboard',
-	'checkout',
-	'order-confirmation',
-	'settings',
-	'error-404',
-];
+export type AddScreenChoice = { kind: 'blank' } | { kind: 'page'; pageId: string } | { kind: 'ready'; page: ReadyPage };
 
 type Props = {
 	/** Viewport position (relative to the flow map) to open at. */
@@ -36,15 +20,8 @@ export function AddNextScreenMenu({ x, y, fromName, pages, onPick, onClose }: Pr
 	const inputRef = useRef<HTMLInputElement>(null);
 	const titleId = useId();
 
-	const templates = useMemo(() => {
-		const q = query.trim().toLowerCase();
-		if (!q) return QUICK_PICKS.map((id) => getScreenTemplate(id));
-		return listScreenTemplates()
-			.filter((t) => `${t.title} ${t.description} ${t.category}`.toLowerCase().includes(q))
-			.slice(0, 12);
-	}, [query]);
-
 	const q = query.trim().toLowerCase();
+	const ready = READY_PAGES.filter((page) => `${page.name} ${page.hint}`.toLowerCase().includes(q));
 	const matchingPages = pages.filter((p) => !q || p.name.toLowerCase().includes(q));
 
 	useEffect(() => {
@@ -86,7 +63,7 @@ export function AddNextScreenMenu({ x, y, fromName, pages, onPick, onClose }: Pr
 				onKeyDown={(e) => {
 					if (e.key !== 'Enter') return;
 					if (q && matchingPages[0]) onPick({ kind: 'page', pageId: matchingPages[0].id });
-					else if (templates[0]) onPick({ kind: 'template', id: templates[0].id, title: templates[0].title });
+					else if (ready[0]) onPick({ kind: 'ready', page: ready[0] });
 				}}
 			/>
 			<div className="add-next-menu__scroll">
@@ -108,20 +85,20 @@ export function AddNextScreenMenu({ x, y, fromName, pages, onPick, onClose }: Pr
 					</div>
 				</>
 			) : null}
-			<p className="add-next-menu__label">New page from a template</p>
+			<p className="add-next-menu__label">New page</p>
 			<div className="add-next-menu__grid">
-				{templates.map((t) => (
+				{ready.map((page) => (
 					<button
-						key={t.id}
+						key={page.id}
 						type="button"
 						className="add-next-menu__item"
-						title={t.description}
-						onClick={() => onPick({ kind: 'template', id: t.id, title: t.title })}
+						title={page.hint}
+						onClick={() => onPick({ kind: 'ready', page })}
 					>
-						{t.title}
+						{page.name}
 					</button>
 				))}
-				{templates.length === 0 ? <p className="add-next-menu__empty">No templates match “{query}”.</p> : null}
+				{ready.length === 0 ? <p className="add-next-menu__empty">No pages match “{query}”.</p> : null}
 			</div>
 			</div>
 			<button type="button" className="add-next-menu__blank" onClick={() => onPick({ kind: 'blank' })}>

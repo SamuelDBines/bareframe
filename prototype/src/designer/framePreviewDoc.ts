@@ -40,7 +40,11 @@ function renderNode(
 		return `<${tag} class="bf-node" data-node-id="${node.id}"${sel}${hotspot} style="${layoutCss(layout)}margin:0;">${escapeHtml(node.content?.text ?? '')}</${tag}>`;
 	}
 
-	if (node.type === 'image' && node.image) {
+	if (node.type === 'image' && !node.image?.assetId) {
+		return `<div class="bf-node" data-node-id="${node.id}"${sel}${hotspot} role="img" aria-label="${escapeHtml(node.image?.alt ?? 'Picture')}" style="${layoutCss(layout)};aspect-ratio:16/9;background:#e2e8f0;"></div>`;
+	}
+
+	if (node.type === 'image' && node.image?.assetId) {
 		const src = projectAssetUrl
 			? projectAssetUrl(node.image.assetId)
 			: `asset://${node.image.assetId}`;

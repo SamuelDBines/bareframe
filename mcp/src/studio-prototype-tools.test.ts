@@ -122,7 +122,7 @@ describe.skipIf(!databaseUrl)('Studio MCP prototype tools', () => {
 
 		const read = JSON.parse((await call('read_journey', { projectId })).text);
 		expect(read.pages[0].blocks).toHaveLength(2);
-		expect(read.links).toEqual([{ from: 'Find a walk', to: 'Results', button: 'Show walks', label: 'Show walks' }]);
+		expect(read.links).toEqual([{ from: 'Find a walk', to: 'Results', button: 'Show walks' }]);
 
 		// Mistakes come back in words the AI can act on.
 		const wrong = await call('design_pages', { projectId, pages: [{ name: 'X', blocks: [{ kind: 'component', slug: 'carousel' }] }] });

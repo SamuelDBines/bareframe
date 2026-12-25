@@ -30,7 +30,7 @@ export const Tooltip = forwardRef<
 				delay={0}
 				closeDelay={0}
 			>
-				<RACButton className="btn btn-secondary" onPress={() => onOpenChange?.(true)}>
+				<RACButton className="btn bf-btn bf-btn--secondary bf-btn--md" onPress={() => onOpenChange?.(true)}>
 					{children}
 				</RACButton>
 				<RACTooltip className="bf-tooltip">{content}</RACTooltip>
@@ -62,7 +62,7 @@ export function PopoverPanel({
 	return (
 		<div className={cn('bf-popover-anchor', className)}>
 			<DialogTrigger isOpen={isOpen} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-				<RACButton className="btn btn-secondary">{trigger}</RACButton>
+				<RACButton className="btn bf-btn bf-btn--secondary bf-btn--md">{trigger}</RACButton>
 				<RACPopover
 					className={cn('bf-popover', (contained || portalContainer) && 'bf-popover--contained')}
 					UNSTABLE_portalContainer={portalContainer ?? undefined}
@@ -97,7 +97,7 @@ export function DropdownMenu({
 	return (
 		<div className={cn('bf-dropdown', className)}>
 			<MenuTrigger>
-				<RACButton className="btn btn-secondary" aria-haspopup="menu">
+				<RACButton className="btn bf-btn bf-btn--secondary bf-btn--md" aria-haspopup="menu">
 					{label} ▾
 				</RACButton>
 				<RACPopover className="bf-dropdown__popover">

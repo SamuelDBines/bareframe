@@ -19,17 +19,16 @@ import {
 	relayoutFrameSet,
 } from './frameLayout';
 import {
-	buildScreenVariantTree,
-	designToNodes,
+	buildPage,
 	FLOW_CARD_GAP_X,
 	FLOW_CARD_WIDTH,
 	FLOW_ORIGIN_X,
 	FLOW_ORIGIN_Y,
-	getScreenTemplate,
+	type BlockTree,
 	type DesignDevice,
-	type ScreenTemplateId,
 } from '@bareframe/designer-core';
 import { FLOW_CARD_SIZES, boundsForFlowMapFrames, displayFrames } from './flowmap/flowMapLayout';
+import { starterProps } from './pages/blocks';
 import { duplicatePageTree } from './flowmap/duplicatePage';
 import { createEmptyDesignerProject, createInitialProject, PAGE_ID } from './initialProject';
 import type {
@@ -44,6 +43,8 @@ import type {
 	SaveState,
 	StyleTrial,
 } from './types';
+import type { GridSettings } from './types';
+import { gridOf, regridPage } from './pages/grid';
 
 function cloneProject(p: DesignerProject): DesignerProject {
 	return JSON.parse(JSON.stringify(p)) as DesignerProject;
@@ -135,6 +136,20 @@ function blankPage(id: string, name: string): Page {
 	};
 }
 
+/** "Sign in", then "Sign in 2": links and the AI tools tell pages apart by name. */
+function uniqueName(pages: Page[], name: string) {
+	const taken = new Set(pages.map((p) => p.name.toLowerCase()));
+	if (!taken.has(name.toLowerCase())) return name;
+	let n = 2;
+	while (taken.has(`${name} ${n}`.toLowerCase())) n += 1;
+	return `${name} ${n}`;
+}
+
+function fillPage(page: Page, blocks: BlockTree[]) {
+	const { rootId, nodes } = buildPage(blocks, () => newId('node'), starterProps);
+	Object.assign(page, { rootNodeId: rootId, nodes, handEdited: true });
+}
+
 function newId(prefix: string) {
 	return `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
 }
@@ -146,7 +161,8 @@ type Action =
 	| { type: 'selectNode'; nodeId: string | null }
 	| { type: 'selectPage'; pageId: string }
 	| { type: 'setSaveState'; save: SaveState }
-	| { type: 'addPage'; pageId: string; name: string; template?: { id: ScreenTemplateId; device: DesignDevice } }
+	| { type: 'renameProject'; name: string }
+	| { type: 'addPage'; pageId: string; name: string; blocks?: BlockTree[] }
 	/** Replace a page after an edit in the page designer. */
 	| { type: 'setPage'; page: Page; selectedNodeId?: string | null; mergeKey?: string }
 	| { type: 'renamePage'; pageId: string; name: string }
@@ -186,8 +202,8 @@ type Action =
 			x: number;
 			y: number;
 			connectFrom?: { frameId: string; label: string };
-			/** Lay the screen out from a template instead of a heading and body. */
-			template?: { id: ScreenTemplateId; device: DesignDevice };
+			/** What is on it, instead of a heading and body. */
+			blocks?: BlockTree[];
 	  }
 	| { type: 'addAnnotation'; annotation: Omit<Annotation, 'id'> & { id?: string } }
 	| { type: 'deleteConnector'; connectorId: string }
@@ -200,6 +216,8 @@ type Action =
 			label?: string;
 	  }
 	| { type: 'setDefaultTheme'; themeId: ThemeId }
+	/** The columns pages are laid out on. Grids made with the old number follow. */
+	| { type: 'setGrid'; grid: GridSettings }
 	| { type: 'updateNodeLayout'; nodeId: string; layout: Partial<LayoutModel> }
 	| { type: 'updateNodeContent'; nodeId: string; text: string }
 	| { type: 'updateNodeVariant'; nodeId: string; variantKey: string }
@@ -292,13 +310,12 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 		pushHistory({ ...state, ui: u }, p, mergeKey);
 
 	switch (action.type) {
+		case 'renameProject':
+			project.name = action.name;
+			return commit(project);
 		case 'addPage': {
-			let page = blankPage(action.pageId, action.name);
-			if (action.template) {
-				const tpl = getScreenTemplate(action.template.id);
-				const tree = buildScreenVariantTree(tpl.id, tpl.variants[0]!.id, action.template.device);
-				page = designToNodes(page, tree, newId);
-			}
+			const page = blankPage(action.pageId, uniqueName(project.pages, action.name));
+			if (action.blocks) fillPage(page, action.blocks);
 			project.pages.push(page);
 			return commit(project, { ...ui, activePageId: page.id, selectedNodeId: null });
 		}
@@ -416,6 +433,12 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 		case 'setDefaultTheme':
 			project.defaultThemeId = action.themeId;
 			return commit(project);
+		case 'setGrid': {
+			const from = gridOf(project);
+			project.grid = action.grid;
+			project.pages = project.pages.map((p) => regridPage(p, from, action.grid));
+			return commit(project, ui, 'grid');
+		}
 		case 'setCustomToken':
 			project.customTokenOverrides[action.token] = action.value;
 			return commit(project);
@@ -500,6 +523,7 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 			return commit(project);
 		}
 		case 'addScreen': {
+			const name = uniqueName(project.pages, action.name);
 			const pageId = newId('page');
 			const rootId = newId('node');
 			const headingId = newId('node');
@@ -516,8 +540,8 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 			const textLayout = { ...stack, padding: [0, 0, 0, 0] as [number, number, number, number] };
 			project.pages.push({
 				id: pageId,
-				name: action.name,
-				routePath: `/${action.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+				name,
+				routePath: routeFor(name),
 				rootNodeId: rootId,
 				nodes: {
 					[rootId]: { id: rootId, name: 'Page root', type: 'stack', parentId: null, children: [headingId, bodyId], layout: stack },
@@ -525,28 +549,12 @@ function reducer(state: DesignerState, action: Action): DesignerState {
 					[bodyId]: { id: bodyId, name: 'Body', type: 'text', parentId: rootId, children: [], content: { text: action.body ?? '', textTag: 'p' }, layout: textLayout },
 				},
 			});
-			if (action.template) {
-				const tpl = getScreenTemplate(action.template.id);
-				const variantId = tpl.variants[0]!.id;
-				const page = project.pages[project.pages.length - 1]!;
-				const tree = buildScreenVariantTree(tpl.id, variantId, action.template.device);
-				project.pages[project.pages.length - 1] = {
-					...designToNodes({ ...page, nodes: { [rootId]: { ...page.nodes[rootId]!, children: [] } } }, tree, newId),
-					brief: {
-						key: pageId,
-						purpose: tpl.description,
-						keyContent: [],
-						states: ['default'],
-						templateId: tpl.id,
-						templateVariant: variantId,
-					},
-				};
-			}
+			if (action.blocks) fillPage(project.pages[project.pages.length - 1]!, action.blocks);
 			const preset = getDevicePreset('iphone-15')!;
 			const dim = deviceDimensions(preset);
 			project.frames.push({
 				id: action.frameId,
-				name: action.name,
+				name,
 				pageId,
 				x: action.x,
 				y: action.y,

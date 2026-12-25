@@ -7,7 +7,8 @@ import { PageView } from '../designer/pages/PageView';
 /**
  * The homepage's story, told by scrolling: one page at three sizes, then the journey it belongs to,
  * then where people leave. The stage stays put while the page scrolls past; nothing takes over the
- * scroll itself.
+ * scroll itself. A flick can cover the whole story in a moment, so after one the steps play in turn
+ * and the story grows to stay on screen until the last has been seen.
  */
 
 const STEPS = [
@@ -20,6 +21,11 @@ const STEPS = [
 
 const JOURNEY = 3;
 const CHECK = 4;
+
+/** After a flick: how long each step shows for, how long the last one is held, and the most the story grows. */
+const STEP_MS = 400;
+const HOLD_MS = 1000;
+const MAX_EXTRA_SCREENS = 6;
 
 /** Page sizes on the stage. The desktop is narrower than the app's so its text stays readable. */
 const SIZE: Record<DesignDevice, { w: number; h: number }> = {
@@ -63,6 +69,9 @@ function useStage() {
 	const story = useRef<HTMLDivElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
 	const [step, setStep] = useState(0);
+	const seen = useRef(false);
+	const play = useRef({ shown: 0, shownAt: -Infinity, target: 0, last: -Infinity, flicked: false, movedAt: 0, stillFrames: 0 });
+	const extra = useRef(0);
 	const [size, setSize] = useState({ w: 0, h: 0 });
 	const [headerHeight, setHeaderHeight] = useState(64);
 
@@ -80,18 +89,80 @@ function useStage() {
 	}, []);
 
 	useEffect(() => {
+		// Kept between runs: showing a step can change the stage's size, which runs this again.
+		const now = play.current;
+		let timer = 0;
+		let frame = 0;
+
+		const show = (next: number) => {
+			now.shown = next;
+			now.shownAt = performance.now();
+			setStep(next);
+			follow();
+		};
+		/** After a flick, moves on one step at a time, giving each its moment. */
+		const follow = () => {
+			window.clearTimeout(timer);
+			const left = (ms: number) => Math.max(0, now.shownAt + ms - performance.now());
+			if (now.shown === STEPS.length - 1) timer = window.setTimeout(() => (seen.current = true), left(HOLD_MS));
+			else if (now.shown < now.target) timer = window.setTimeout(() => show(now.shown + 1), left(STEP_MS));
+		};
+		const moved = () => {
+			now.movedAt = performance.now();
+			now.stillFrames = 0;
+		};
+		/** A flick goes on scrolling after the finger lifts, so it lasts until the page is still. Frames are
+		    counted too: a page that stutters has not stopped. */
+		const waitForStill = () => {
+			now.stillFrames += 1;
+			if (now.stillFrames > 12 && performance.now() - now.movedAt > 250) now.flicked = false;
+			frame = now.flicked ? requestAnimationFrame(waitForStill) : 0;
+		};
 		const read = () => {
 			const el = story.current;
 			if (!el) return;
-			const { travelled, distance } = progress(el);
-			setStep(Math.min(STEPS.length - 1, Math.max(0, Math.floor((travelled / distance) * STEPS.length))));
+			let { travelled, distance } = progress(el);
+			moved();
+
+			const forward = travelled > now.last;
+			if (now.flicked && forward && !seen.current && now.last < distance && travelled > 0) {
+				const more = travelled + window.innerHeight * 0.65 - distance;
+				if (more > 0) {
+					extra.current = Math.min(extra.current + more, window.innerHeight * MAX_EXTRA_SCREENS);
+					el.style.setProperty('--story-extra', `${extra.current}px`);
+					({ travelled, distance } = progress(el));
+				}
+			}
+			now.last = travelled;
+			now.target = Math.min(STEPS.length - 1, Math.max(0, Math.floor((travelled / distance) * STEPS.length)));
+			if (now.target === now.shown || (now.flicked && forward && now.target > now.shown)) follow();
+			else show(now.target);
+		};
+		const flick = () => {
+			now.flicked = true;
+			moved();
+			if (!frame) frame = requestAnimationFrame(waitForStill);
+		};
+		const direct = () => {
+			now.flicked = false;
 		};
 		read();
+		if (now.flicked) frame = requestAnimationFrame(waitForStill);
 		window.addEventListener('scroll', read, { passive: true });
 		window.addEventListener('resize', read);
+		window.addEventListener('wheel', flick, { passive: true });
+		window.addEventListener('touchmove', flick, { passive: true });
+		window.addEventListener('keydown', direct);
+		window.addEventListener('mousedown', direct);
 		return () => {
+			window.clearTimeout(timer);
+			cancelAnimationFrame(frame);
 			window.removeEventListener('scroll', read);
 			window.removeEventListener('resize', read);
+			window.removeEventListener('wheel', flick);
+			window.removeEventListener('touchmove', flick);
+			window.removeEventListener('keydown', direct);
+			window.removeEventListener('mousedown', direct);
 		};
 		// A new stage or header size moves the steps, so read again.
 	}, [size.h, headerHeight]);

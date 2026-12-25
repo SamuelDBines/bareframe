@@ -14,6 +14,7 @@ import { createInitialProject } from '../../designer/initialProject';
 import { designerPath } from '../../sites/urls';
 import { DsCard, DsHero, DsPage } from '../../designer/DesignerUiPrimitives';
 import { friendlyError } from '../../app/apiError';
+import { ProjectNameDialog } from '../app/ProjectNameDialog';
 
 export function DesignerDashboard() {
   const { status } = useAuth();
@@ -22,6 +23,7 @@ export function DesignerDashboard() {
   const [packages, setPackages] = useState<PackageSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [naming, setNaming] = useState(false);
 
   useEffect(() => {
     if (status !== 'authenticated') return;
@@ -33,17 +35,9 @@ export function DesignerDashboard() {
       .catch(() => setPackages([]));
   }, [status]);
 
-  async function handleCreate() {
-    setBusy(true);
-    setError(null);
-    try {
-      const created = await createProject('Untitled project');
-      navigate(designerPath(`/editor/${created.id}`));
-    } catch (err) {
-      setError(friendlyError(err, 'Could not create project'));
-    } finally {
-      setBusy(false);
-    }
+  async function handleCreate(name: string) {
+    const created = await createProject(name);
+    navigate(designerPath(`/editor/${created.id}`));
   }
 
   async function handleMigrateLocal() {
@@ -121,7 +115,7 @@ export function DesignerDashboard() {
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleMigrateLocal}>
                 Migrate local
               </button>
-              <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleCreate}>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setNaming(true)}>
                 New project
               </button>
             </div>
@@ -154,6 +148,17 @@ export function DesignerDashboard() {
           )}
         </div>
       </section>
+      {naming ? (
+        <ProjectNameDialog
+          title="New project"
+          action="Create project"
+          busyAction="Creating…"
+          failed="We couldn’t create that project. Please try again."
+          testId="new-project-dialog"
+          onClose={() => setNaming(false)}
+          onSave={handleCreate}
+        />
+      ) : null}
     </DsPage>
   );
 }

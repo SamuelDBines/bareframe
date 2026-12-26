@@ -455,6 +455,41 @@ button.pages-list__name:not([draggable='true'] *) {
 	margin-top: 0.2rem;
 }
 
+.journey-link > select,
+.block-rule > select {
+	width: 100%;
+	margin-top: 0.35rem;
+}
+
+.journey-link__rule {
+	margin-left: auto;
+}
+
+.link-rule {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 0.35rem;
+	margin-top: 0.35rem;
+	font-size: 0.85rem;
+}
+
+.link-rule input {
+	grid-row: 2;
+	min-width: 0;
+	width: 100%;
+	box-sizing: border-box;
+	padding-inline: 0.5rem 0.25rem;
+}
+
+.link-rule > button {
+	justify-self: end;
+}
+
+.block-rule .btn-link {
+	justify-self: start;
+}
+
 .journey-from {
 	list-style: none;
 	margin: 0;

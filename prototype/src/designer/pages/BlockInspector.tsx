@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
-import { IMAGE_SHAPES, MAX_COLUMNS, showOnOf, visibilityFor, type GridSettings, type ImageShape, type ShowOn } from '@bareframe/designer-core';
+import { exampleText, IMAGE_SHAPES, MAX_COLUMNS, sampleOf, showOnOf, visibilityFor, type GridSettings, type ImageShape, type ShowOn } from '@bareframe/designer-core';
 import type { PropControl } from '../../components/library/types';
 import { useDesigner } from '../store';
-import type { DesignNode, LayoutModel, Page } from '../types';
+import { nextRule, RuleFields } from '../flowmap/RuleFields';
+import type { Connector, DesignNode, LayoutModel, Page } from '../types';
 import { LIST_CONTROLS, controlsFor } from './blocks';
 import { gridOf, isGrid, regridPage } from './grid';
 import { duplicateNode, nudgeNode, removeNode, setWidth, startOnGrid, updateNode, widthOnGrid } from './pageEditing';
@@ -328,39 +329,90 @@ function LinkField({ page, node }: { page: Page; node: DesignNode }) {
 	const { state, dispatch } = useDesigner();
 	const { project } = state;
 	const frames = new Map(project.frames.map((f) => [f.id, f]));
-	const link = project.connectors.find((c) => c.fromNodeId === node.id && frames.get(c.fromFrameId)?.pageId === page.id);
+	const links = project.connectors.filter((c) => c.fromNodeId === node.id && frames.get(c.fromFrameId)?.pageId === page.id);
+	const main = links.find((c) => !c.when);
+	const ruled = links.filter((c) => c.when);
 	const others = project.pages.filter((p) => p.id !== page.id);
 	const label = String(node.instance?.props?.children ?? node.instance?.props?.title ?? node.name) || 'Next';
+	const pageIdOf = (c?: Connector) => (c ? (frames.get(c.toFrameId)?.pageId ?? '') : '');
+	const nameOf = (c: Connector) => frames.get(c.toFrameId)?.name ?? 'that page';
+	const options = others.map((p) => (
+		<option key={p.id} value={p.id}>
+			{p.name}
+		</option>
+	));
+	const linked = new Set(links.map(pageIdOf));
 	return (
-		<Row label="Goes to">
-			{(id) => (
-				<>
-					<select
-						id={id}
-						data-testid="block-link"
-						value={link ? (frames.get(link.toFrameId)?.pageId ?? '') : ''}
-						disabled={others.length === 0}
-						onChange={(e) =>
-							dispatch({
-								type: 'linkBlockToPage',
-								pageId: page.id,
-								nodeId: node.id,
-								label,
-								toPageId: e.target.value || null,
-							})
-						}
-					>
-						<option value="">Nowhere yet</option>
-						{others.map((p) => (
-							<option key={p.id} value={p.id}>
-								{p.name}
-							</option>
-						))}
+		<>
+			{ruled.map((c) => (
+				<div key={c.id} className="inspector__row block-rule" data-testid="block-rule">
+					<RuleFields link={c} to={nameOf(c)} />
+					<select aria-label={`Where the rule for ${nameOf(c)} goes`} value={pageIdOf(c)} onChange={(e) => dispatch({ type: 'setConnectorTarget', connectorId: c.id, toPageId: e.target.value })}>
+						{options}
 					</select>
-					<p className="inspector__hint">
-						{others.length ? 'Links the two pages on the journey.' : 'Add another page to link to it.'}
-					</p>
-				</>
+					<button type="button" className="btn-link" onClick={() => dispatch({ type: 'deleteConnector', connectorId: c.id })}>
+						Remove this path
+					</button>
+				</div>
+			))}
+			<Row label={ruled.length ? 'Otherwise goes to' : 'Goes to'}>
+				{(id) => (
+					<>
+						<select
+							id={id}
+							data-testid="block-link"
+							value={pageIdOf(main)}
+							disabled={others.length === 0}
+							onChange={(e) => dispatch({ type: 'linkBlockToPage', pageId: page.id, nodeId: node.id, label, toPageId: e.target.value || null })}
+						>
+							<option value="">Nowhere yet</option>
+							{options}
+						</select>
+						<p className="inspector__hint">{others.length ? 'Links the two pages on the journey.' : 'Add another page to link to it.'}</p>
+					</>
+				)}
+			</Row>
+			{others.length ? (
+				<button
+					type="button"
+					className="btn btn-secondary btn-sm"
+					data-testid="add-rule"
+					onClick={() =>
+						dispatch({
+							type: 'addLinkRule',
+							pageId: page.id,
+							nodeId: node.id,
+							label,
+							toPageId: (others.find((p) => !linked.has(p.id)) ?? others[0]!).id,
+							when: nextRule(links),
+						})
+					}
+				>
+					Go somewhere else if…
+				</button>
+			) : null}
+		</>
+	);
+}
+
+const TYPED = new Set(['field', 'input', 'textarea']);
+
+/** What the prototype types into this field. */
+function ExampleField({ page, node, commit }: Props) {
+	const { state } = useDesigner();
+	return (
+		<Row label="Prototype fills in">
+			{(id) => (
+				<input
+					id={id}
+					data-testid="field-example"
+					value={node.instance?.example ?? ''}
+					maxLength={300}
+					placeholder={exampleText({ ...node, instance: { ...node.instance!, example: undefined } }, sampleOf(state.project))}
+					onChange={(e) =>
+						commit(updateNode(page, node.id, (n) => ({ ...n, instance: { ...n.instance!, example: e.target.value || undefined } })), { mergeKey: `example:${node.id}` })
+					}
+				/>
 			)}
 		</Row>
 	);
@@ -466,6 +518,7 @@ export function BlockInspector({ page, node, commit, showGrid, onShowGrid }: Pro
 						/>
 					))
 				: null}
+			{slug && TYPED.has(slug) ? <ExampleField page={page} node={node} commit={commit} /> : null}
 			{list ? (
 				<ListField
 					key={node.id}

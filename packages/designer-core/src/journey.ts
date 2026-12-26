@@ -3,11 +3,16 @@ import { listPageButtons } from './connectorLinks.js';
 import { deviceDimensions, getDevicePreset } from './devicePresets.js';
 import { FLOW_CARD_GAP_Y, layeredFlowLayout } from './flowLayout.js';
 import { blockSchema, buildPage, DEFAULT_GRID, MAX_COLUMNS, PAGE_THEMES, pageToBlocks, type BlockTree } from './pageBlocks.js';
-import type { GridSettings, Page, ProjectDocument } from './types.js';
+import { questionKey, SAMPLE_FIELDS } from './prototype.js';
+import type { GridSettings, LinkRule, Page, ProjectDocument, SampleDetails } from './types.js';
 
 /** Several pages and the links between them, written in one go. */
 
 const linkEnds = { from: z.string(), to: z.string() };
+
+const ruleSchema = z.object({ question: z.string().trim().min(1).max(80), answer: z.string().trim().min(1).max(40) }).strict();
+const sampleKeys = Object.keys(SAMPLE_FIELDS) as (keyof SampleDetails)[];
+const sampleSchema = z.object(Object.fromEntries(sampleKeys.map((k) => [k, z.string().max(120).optional()])) as Record<keyof SampleDetails, z.ZodOptional<z.ZodString>>).strict();
 
 export const journeySchema = z
 	.object({
@@ -15,10 +20,11 @@ export const journeySchema = z
 			.array(z.object({ id: z.string().optional(), name: z.string().trim().min(1).max(80), blocks: z.array(blockSchema).max(60) }).strict())
 			.max(40)
 			.default([]),
-		links: z.array(z.object({ ...linkEnds, button: z.string().optional(), label: z.string().max(80).optional() }).strict()).max(200).default([]),
+		links: z.array(z.object({ ...linkEnds, button: z.string().optional(), label: z.string().max(80).optional(), when: ruleSchema.optional() }).strict()).max(200).default([]),
 		removeLinks: z.array(z.object(linkEnds).strict()).max(200).default([]),
 		start: z.string().optional(),
 		theme: z.enum(PAGE_THEMES).optional(),
+		sample: sampleSchema.optional(),
 		grid: z.object({ columns: z.number().int().min(1).max(MAX_COLUMNS), gap: z.number().min(0).max(80).default(DEFAULT_GRID.gap) }).strict().optional(),
 	})
 	.strict();
@@ -27,10 +33,11 @@ export type JourneyInput = z.input<typeof journeySchema>;
 
 export type JourneyOutput = {
 	pages: { id: string; name: string; blocks: BlockTree[]; onJourney: boolean }[];
-	links: { from: string; to: string; button?: string; label?: string }[];
+	links: { from: string; to: string; button?: string; label?: string; when?: LinkRule }[];
 	start?: string;
 	theme: string;
 	grid: GridSettings;
+	sample?: SampleDetails;
 };
 
 export class JourneyError extends Error {}
@@ -41,6 +48,8 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export function findPage(pages: Page[], ref: string): Page | undefined {
 	return pages.find((p) => p.id === ref) ?? pages.find((p) => same(p.name, ref));
 }
+
+const sameRule = (a?: LinkRule, b?: LinkRule) => (a && b ? questionKey(a.question) === questionKey(b.question) && same(a.answer, b.answer) : !a && !b);
 
 const isBlank = (page: Page) => (page.nodes[page.rootNodeId]?.children.length ?? 0) === 0;
 
@@ -58,6 +67,7 @@ export function applyJourney(
 	const { project } = doc;
 	const notes: string[] = [];
 	if (spec.grid) project.grid = spec.grid;
+	if (spec.sample) project.sample = { ...project.sample, ...spec.sample };
 
 	// A new project's empty first page makes way for the real ones.
 	const placeholder = project.pages.length === 1 && project.frames.length === 0 && isBlank(project.pages[0]!) ? project.pages[0]!.id : null;
@@ -103,6 +113,7 @@ export function applyJourney(
 		const to = frameOf(need(l.to)).id;
 		project.connectors = project.connectors.filter((c) => c.fromFrameId !== from || c.toFrameId !== to);
 	}
+	const written = new Set<string>();
 	for (const l of spec.links) {
 		const from = need(l.from);
 		const to = need(l.to);
@@ -111,9 +122,14 @@ export function applyJourney(
 		const label = l.label ?? l.button;
 		const button = l.button ? listPageButtons(from).find((b) => same(b.label, l.button!)) : undefined;
 		if (l.button && !button) notes.push(`"${from.name}" has no button called "${l.button}", so the link to "${to.name}" isn't tied to one.`);
-		const existing = project.connectors.find((c) => c.fromFrameId === ends.fromFrameId && c.toFrameId === ends.toFrameId && (c.label ?? '') === (label ?? ''));
-		if (existing) existing.fromNodeId = button?.nodeId;
-		else project.connectors.push({ id: newId('conn'), ...ends, label, trigger: 'click', fromNodeId: button?.nodeId });
+		// The same link written again is updated; two that differ only by their rule are both kept.
+		const alike = project.connectors.filter((c) => c.fromFrameId === ends.fromFrameId && c.toFrameId === ends.toFrameId && (c.label ?? '') === (label ?? ''));
+		const link = alike.find((c) => sameRule(c.when, l.when)) ?? alike.find((c) => !written.has(c.id)) ?? { id: newId('conn'), ...ends, label, trigger: 'click' };
+		if (!alike.includes(link)) project.connectors.push(link);
+		link.fromNodeId = button?.nodeId;
+		if (l.when) link.when = l.when;
+		else delete link.when;
+		written.add(link.id);
 	}
 
 	// Replaced pages have new blocks: tie their older links back to the button with the same words.
@@ -145,10 +161,11 @@ export function readJourney({ project }: ProjectDocument): JourneyOutput {
 			const to = pageOf.get(c.toFrameId);
 			if (!from || !to) return [];
 			const button = c.fromNodeId ? from.nodes[c.fromNodeId]?.instance?.props?.children : undefined;
-			return [{ from: ref(from), to: ref(to), ...(button ? { button: String(button) } : {}), ...(c.label && c.label !== button ? { label: c.label } : {}) }];
+			return [{ from: ref(from), to: ref(to), ...(button ? { button: String(button) } : {}), ...(c.label && c.label !== button ? { label: c.label } : {}), ...(c.when ? { when: c.when } : {}) }];
 		}),
 		...(start ? { start: ref(start) } : {}),
 		theme: project.defaultThemeId,
 		grid: project.grid ?? DEFAULT_GRID,
+		...(project.sample ? { sample: project.sample } : {}),
 	};
 }

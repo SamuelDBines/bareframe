@@ -462,6 +462,49 @@ test('link pages into a journey and click through it', async ({ page }) => {
 	await expect(player.getByText(/Results · step 2/)).toBeVisible();
 });
 
+test('give a button a rule, and the prototype follows it', async ({ page }) => {
+	const server = await mockServer(page);
+	await open(page);
+	await addBlock(page, 'Field');
+	await showPanel(page, 'settings');
+	await page.getByTestId('field-example').fill('someone@example.net');
+	await addBlock(page, 'Button');
+	await newPage(page, 'Account');
+	await newPage(page, 'Sign in');
+
+	await page.getByTestId('page-item').first().click();
+	await canvas(page).locator('.page-node--button').click();
+	await showPanel(page, 'settings');
+	await page.getByTestId('block-link').selectOption({ label: 'Sign in' });
+	await page.getByTestId('add-rule').click();
+	const rule = page.getByTestId('block-rule');
+	await expect(rule.getByRole('combobox', { name: 'Question' })).toHaveValue('Signed in?');
+	await rule.getByRole('combobox', { name: 'Question' }).fill('Been here before?');
+	await expect.poll(() => server.document.project.connectors.map((c) => c.when)).toEqual([undefined, { question: 'Been here before?', answer: 'Yes' }]);
+
+	await page.getByTestId('view-journey').click();
+	await page.getByTestId('flow-mode-prototype').click();
+	const player = page.getByTestId('prototype-player');
+	const screen = player.getByTestId('proto-screen');
+	await screen.getByRole('textbox').click();
+	await expect(screen.getByRole('textbox')).toHaveValue('someone@example.net');
+	await screen.getByRole('button', { name: 'Continue' }).click();
+	await player.getByTestId('proto-ask').getByRole('button', { name: 'Yes' }).click();
+	await expect(player.getByText(/Account · step 2/)).toBeVisible();
+
+	// The other answer goes the usual way.
+	await player.getByRole('button', { name: 'Back', exact: true }).click();
+	await screen.getByRole('button', { name: 'Continue' }).click();
+	await player.getByTestId('proto-ask').getByRole('button', { name: 'No' }).click();
+	await expect(player.getByText(/Sign in · step 2/)).toBeVisible();
+
+	// Details changed here are the project's, so they're saved with it.
+	await player.getByRole('button', { name: 'Back', exact: true }).click();
+	await player.getByRole('button', { name: 'Example details' }).click();
+	await player.getByTestId('proto-sample').getByLabel('Full name').fill('Kim Lee');
+	await expect.poll(() => server.document.project.sample).toEqual({ name: 'Kim Lee' });
+});
+
 test('the + on a page adds the next one, linked and clear of the others', async ({ page }) => {
 	const server = await mockServer(page);
 	await open(page);

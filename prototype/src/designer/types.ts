@@ -1,8 +1,8 @@
 import type { ThemeId } from '../theme/themes';
-import type { ProductBrief, ScreenBrief } from '@bareframe/designer-core';
+import type { LinkRule, ProductBrief, SampleDetails, ScreenBrief } from '@bareframe/designer-core';
 import type { MatrixLayout } from './frameLayout';
 
-export type { ProductBrief, ScreenBrief };
+export type { LinkRule, ProductBrief, SampleDetails, ScreenBrief };
 
 export type BreakpointId = 'base' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -69,6 +69,8 @@ export type DesignNode = {
 		definitionId: string;
 		variantKey: string;
 		props?: Record<string, unknown>;
+		/** What the prototype types into this field. Left out, it is guessed from the label. */
+		example?: string;
 	};
 	image?: {
 		/** Left out, a placeholder is drawn. */
@@ -143,6 +145,8 @@ export type Connector = {
 	label?: string;
 	trigger?: string;
 	fromNodeId?: string;
+	/** Several links can leave one button, each with its own rule. */
+	when?: LinkRule;
 };
 
 export type Annotation = {
@@ -172,6 +176,8 @@ export type DesignerProject = {
 	prototypeEntryFrameId?: string | null;
 	/** The description the flow was generated from. */
 	productBrief?: ProductBrief;
+	/** Details the prototype fills fields in with. */
+	sample?: SampleDetails;
 };
 
 export type EditScope = 'base' | 'breakpoint';

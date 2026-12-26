@@ -1,4 +1,4 @@
-import { applyJourney, createEmptyProjectDocument, defaultNewId, findPage, FLOW_CARD_GAP_X, FLOW_CARD_GAP_Y, FLOW_CARD_HEIGHT, FLOW_CARD_WIDTH, type BlockTree, type PageTheme } from '@bareframe/designer-core';
+import { applyJourney, createEmptyProjectDocument, defaultNewId, findPage, FLOW_CARD_GAP_X, FLOW_CARD_GAP_Y, FLOW_CARD_HEIGHT, FLOW_CARD_WIDTH, type BlockTree, type LinkRule, type PageTheme } from '@bareframe/designer-core';
 import type { ReviewIssue } from '../../app/reviewApi';
 
 export type ExampleSpec = {
@@ -7,7 +7,7 @@ export type ExampleSpec = {
 	theme: PageTheme;
 	/** The first page is where the prototype starts. */
 	pages: { name: string; blocks: BlockTree[] }[];
-	links: { from: string; to: string; button?: string; label?: string }[];
+	links: { from: string; to: string; button?: string; label?: string; when?: LinkRule }[];
 	/** Where pages sit: the main path along the top, and what goes wrong right under where it happens. */
 	map: (string | null)[][];
 	findings: { page: string; leave: boolean; title: string; explanation: string; fix: string }[];

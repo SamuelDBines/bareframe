@@ -7,6 +7,7 @@ import type { DesignNode, GridSettings, Page } from '../types';
 import type { DropMark } from './dropTarget';
 import { Placeholder } from './Placeholder';
 import { childStyle, containerStyle, isContainer, layoutAtWidth, PAGE_CONTENT_MAX, type DrawnLayout } from './pageLayout';
+import type { PrototypeFields } from './prototypeFields';
 import { usePreviewTheme } from './usePreviewTheme';
 import './page-view.css';
 
@@ -47,6 +48,8 @@ type Shared = {
 	/** Prototype: blocks that lead to another page. */
 	links?: Map<string, string>;
 	onFollow?: (nodeId: string) => void;
+	/** Prototype: what has been filled in so far. */
+	fields?: PrototypeFields;
 };
 
 /** One bad prop must not blank the whole canvas. */
@@ -80,8 +83,38 @@ const LEFT_BLANK: Record<string, Record<string, string>> = {
 	'stat-card': { delta: '' },
 };
 
+/** Hand a field's value to the prototype, so it can be filled in and remembered. */
+function bindField(node: DesignNode, all: Record<string, unknown>, fields: PrototypeFields) {
+	const { id } = node;
+	const value = fields.values[id];
+	const set = (v: unknown) => fields.change(id, v);
+	const popup = { isOpen: fields.open === id, onOpenChange: (open: boolean) => fields.setOpen(open ? id : null) };
+	switch (node.instance!.definitionId) {
+		case 'field':
+		case 'input':
+			return Object.assign(all, { value: value ?? all.value ?? '', onChange: set });
+		case 'textarea':
+			return Object.assign(all, { value: value ?? all.value ?? '', onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => set(e.target.value) });
+		case 'checkbox':
+			return Object.assign(all, { checked: value ?? all.defaultChecked ?? false, defaultChecked: undefined, onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(e.target.checked) });
+		case 'select':
+			return Object.assign(all, { value: value ?? all.defaultSelectedKey ?? null, defaultSelectedKey: undefined, onSelectionChange: (key: unknown) => set(key), ...popup });
+		case 'datepicker':
+			return Object.assign(all, { value: value ?? null, onChange: set, ...popup });
+		case 'calendar':
+			return Object.assign(all, { value: value ?? null, onChange: set });
+		case 'combobox':
+			// Clearing the box reports the word "null".
+			return Object.assign(all, { value: value ?? null, onChange: (key: string) => set(key === 'null' ? null : key) });
+		case 'multiselect':
+			return Object.assign(all, { value: value ?? [], onChange: set });
+		case 'radio-group':
+			return Object.assign(all, { value: value ?? all.defaultValue ?? '', defaultValue: undefined, onChange: set });
+	}
+}
+
 /** The real @bareframe/react component for a block, with the props saved on it. */
-function renderComponent(node: DesignNode, live: boolean): ReactNode {
+function renderComponent(node: DesignNode, live: boolean, fields?: PrototypeFields): ReactNode {
 	const { definitionId, variantKey, props = {} } = node.instance!;
 	const entry = getComponentEntry(definitionId);
 	if (!entry) return <p className="page-view__broken">{node.name}</p>;
@@ -97,12 +130,18 @@ function renderComponent(node: DesignNode, live: boolean): ReactNode {
 		delete all[saved];
 	}
 
+	if (definitionId === 'datepicker') {
+		if (all.time) all.granularity = 'minute';
+		delete all.time;
+	}
+	if (fields) bindField(node, all, fields);
+
 	if (definitionId === 'input') {
 		// Older screens keep the field's name in `children`, or as a separate label.
-		const { children, label, ...rest } = all;
+		const { children, label, value, onChange, ...rest } = all;
 		const placeholder = rest.placeholder ?? children;
-		if (label) return <Bf.Field label={String(label)} />;
-		return entry.render({ ...rest, placeholder });
+		if (label) return <Bf.Field label={String(label)} value={value as string} onChange={onChange as (v: string) => void} />;
+		return entry.render({ ...rest, ...(onChange ? { value, onChange } : {}), placeholder });
 	}
 	return entry.render(all);
 }
@@ -116,7 +155,7 @@ export function describeNode(node: DesignNode): string {
 }
 
 function PageNode({ id, parent, atRoot, shared }: { id: string; parent: DrawnLayout | null; atRoot: boolean; shared: Shared }) {
-	const { page, width, editing, links, onFollow, projectId, live } = shared;
+	const { page, width, editing, links, onFollow, projectId, live, fields } = shared;
 	const node = page.nodes[id];
 	if (!node || !isVisible(node, breakpointForWidth(width))) return null;
 
@@ -211,7 +250,7 @@ function PageNode({ id, parent, atRoot, shared }: { id: string; parent: DrawnLay
 	} else if (node.type === 'instance' && node.instance) {
 		content = (
 			<BlockBoundary name={node.name} resetKey={node.instance}>
-				{renderComponent(node, live)}
+				{renderComponent(node, live, fields)}
 			</BlockBoundary>
 		);
 	}
@@ -265,8 +304,9 @@ function PageNode({ id, parent, atRoot, shared }: { id: string; parent: DrawnLay
 			</div>
 		);
 	}
+	const filling = fields?.filling === id;
 	return (
-		<div {...common} className={className} style={style}>
+		<div {...common} {...fields?.clickToFill(node)} className={`${className}${filling ? ' is-filling' : ''}`} style={style}>
 			{content}
 		</div>
 	);

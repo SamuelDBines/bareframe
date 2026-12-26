@@ -82,7 +82,7 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 
 	if (prototypeOnly) {
 		return playing ? (
-			<PrototypePlayer onExit={() => setPlaying(false)} />
+			<PrototypePlayer onExit={() => setPlaying(false)} readOnly />
 		) : (
 			<div className="share-loading" role="status" data-testid="share-play-loading">
 				Opening prototype…
@@ -165,7 +165,7 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 				)}
 				{canCheck && checkOpen ? <AppReviewPanel onClose={() => setCheckOpen(false)} onOpenPage={openPage} /> : null}
 			</div>
-			{playing ? <PrototypePlayer onExit={() => setPlaying(false)} viewportKind={device} onViewportKindChange={setDevice} previewDesigns={designsByKey} /> : null}
+			{playing ? <PrototypePlayer onExit={() => setPlaying(false)} viewportKind={device} onViewportKindChange={setDevice} previewDesigns={designsByKey} readOnly={readOnly} /> : null}
 			<FlowMapContextMenu
 				menu={contextMenu}
 				onClose={() => setContextMenu(null)}

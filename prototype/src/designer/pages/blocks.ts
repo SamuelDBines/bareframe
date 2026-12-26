@@ -176,6 +176,7 @@ const HIDDEN_PROPS: Record<string, string[]> = {
 /** Worth setting on a page, but not shown in the docs playground. */
 const EXTRA_CONTROLS: Record<string, PropControl[]> = {
 	'empty-state': [{ prop: 'actionLabel', label: 'Button', kind: 'text' }],
+	datepicker: [{ prop: 'time', label: 'Ask for a time too', kind: 'boolean' }],
 };
 
 export function controlsFor(slug: string): PropControl[] {

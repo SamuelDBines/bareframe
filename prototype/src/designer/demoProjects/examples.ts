@@ -10,6 +10,15 @@ const title = (text: string, ...actions: BlockTree[]) =>
 const cards = (children: BlockTree[], name = 'Cards') => row(children, { name, layout: { align: 'stretch' } });
 const form = (name: string, children: BlockTree[]) => box(children, { name, layout: { padding: [24, 24, 24, 24], maxWidth: 440 } });
 const notice = (variant: string, heading: string, children: string) => c('alert', { variant, title: heading, children });
+/** Asks for a day, and a time as well when `time` is set. */
+const datePicker = (label: string, time = false) => c('datepicker', time ? { label, time } : { label });
+/** Two ways on from one button. */
+const either = (question: string, from: string, button: string, yes: string, no: string): ExampleSpec['links'] => [
+	{ from, to: yes, button, when: { question, answer: 'Yes' } },
+	{ from, to: no, button, when: { question, answer: 'No' } },
+];
+/** A field, and what the prototype types into it. */
+const filled = (block: BlockTree, example: string) => ({ ...block, example }) as BlockTree;
 const simpleHeader = (name: string) => topBar([h('h3', name)]);
 
 /* ---------- Hookoh: a queue for social posts ---------- */
@@ -45,9 +54,9 @@ const SOCIAL_QUEUE: ExampleSpec = {
 			name: 'Write a post',
 			blocks: hookoh('Drafts', [
 				h('h2', 'Write a post'),
-				c('textarea', { placeholder: 'What do you want to say?', rows: 5 }),
+				filled(c('textarea', { placeholder: 'What do you want to say?', rows: 5 }), 'Three things we learned this month'),
 				row([c('checkbox', { label: 'Instagram', checked: true }), c('checkbox', { label: 'LinkedIn', checked: true })], { name: 'Where', stackOnPhone: false }),
-				row([field('Day'), field('Time')], { name: 'When', layout: { align: 'end' } }),
+				datePicker('When should it go out?', true),
 				button('Add to queue'),
 			]),
 		},
@@ -55,15 +64,15 @@ const SOCIAL_QUEUE: ExampleSpec = {
 			name: 'Queue with a post',
 			blocks: hookoh('Queue', [
 				title('This week', button('Write another', 'secondary')),
-				notice('success', 'It’s in the queue', 'Going out Tuesday at 9:00.'),
-				table('Next up', ['When', 'Post', 'Where'], [['Tue 9:00', 'Three things we learned this month', 'Instagram, LinkedIn']]),
+				notice('success', 'It’s in the queue', 'Going out tomorrow at 10:00.'),
+				table('Next up', ['When', 'Post', 'Where'], [['Tomorrow 10:00', 'Three things we learned this month', 'Instagram, LinkedIn']]),
 			]),
 		},
 	],
 	links: [
 		{ from: 'Welcome', to: 'Your email', button: 'Start with your email' },
 		{ from: 'Your email', to: 'Enter the code', button: 'Email me a code' },
-		{ from: 'Enter the code', to: 'Queue', button: 'Continue' },
+		...either('First time here?', 'Enter the code', 'Continue', 'Queue', 'Queue with a post'),
 		{ from: 'Queue', to: 'Write a post', button: 'Write a post' },
 		{ from: 'Write a post', to: 'Queue with a post', button: 'Add to queue' },
 	],
@@ -88,7 +97,7 @@ const SOCIAL_QUEUE: ExampleSpec = {
 		{
 			page: 'Write a post',
 			leave: false,
-			title: 'Day and time start empty',
+			title: 'The day and time start empty',
 			explanation: 'Everyone has to think of a time for their first post.',
 			fix: 'Suggest the next good time and let people change it.',
 		},
@@ -118,7 +127,7 @@ const APPROVALS: ExampleSpec = {
 			blocks: lattice('Requests', [
 				h('h2', 'What do you need?'),
 				box(
-					[field('Item'), row([field('Cost'), c('select', { options: ['Design budget', 'Team budget', 'Training budget'] })], { name: 'Cost and budget', layout: { align: 'end' } }), c('textarea', { placeholder: 'Why do you need it?', rows: 3 }), button('Send for approval')],
+					[filled(field('Item'), 'Laptop for a new starter'), row([filled(field('Cost'), '£1,240'), c('select', { options: ['Design budget', 'Team budget', 'Training budget'] })], { name: 'Cost and budget', layout: { align: 'end' } }), filled(c('textarea', { placeholder: 'Why do you need it?', rows: 3 }), 'Priya starts on Monday and needs one.'), button('Send for approval')],
 					{ name: 'Request form', layout: { padding: [24, 24, 24, 24] } },
 				),
 			]),
@@ -248,7 +257,7 @@ const MARKET: ExampleSpec = {
 				arbor('Basket (0)'),
 				h('h2', 'What’s wrong with it?'),
 				c('select', { options: ['It’s damaged', 'It’s not what I ordered', 'I changed my mind'] }),
-				c('textarea', { placeholder: 'Tell Fern & Finch what happened', rows: 3 }),
+				filled(c('textarea', { placeholder: 'Tell Fern & Finch what happened', rows: 3 }), 'One leg arrived with a crack in it.'),
 				button('Get a return label'),
 			],
 		},
@@ -256,8 +265,7 @@ const MARKET: ExampleSpec = {
 	],
 	links: [
 		{ from: 'Oak stool', to: 'Checkout', button: 'Buy it' },
-		{ from: 'Checkout', to: 'Order placed', button: 'Pay £70.00' },
-		{ from: 'Checkout', to: 'Card declined', label: 'Card declined' },
+		...either('Card accepted?', 'Checkout', 'Pay £70.00', 'Order placed', 'Card declined'),
 		{ from: 'Card declined', to: 'Order placed', button: 'Try again' },
 		{ from: 'Order placed', to: 'On its way', button: 'Track my order' },
 		{ from: 'On its way', to: 'Send it back', button: 'Something’s wrong' },
@@ -340,11 +348,9 @@ const CLINIC: ExampleSpec = {
 	],
 	links: [
 		{ from: 'Why are you coming in?', to: 'Pick a time', button: 'Find a time' },
-		{ from: 'Pick a time', to: 'Your details', button: 'Book 10:20' },
-		{ from: 'Pick a time', to: 'That time has gone', label: 'Someone else got there first' },
+		...either('Still free?', 'Pick a time', 'Book 10:20', 'Your details', 'That time has gone'),
 		{ from: 'That time has gone', to: 'Your details', button: 'Take 11:40' },
-		{ from: 'Your details', to: 'You’re booked', button: 'Book this visit' },
-		{ from: 'Your details', to: 'We can’t find your insurance', label: 'Number not found' },
+		...either('Insurance found?', 'Your details', 'Book this visit', 'You’re booked', 'We can’t find your insurance'),
 		{ from: 'We can’t find your insurance', to: 'You’re booked', button: 'Sort it out at the clinic' },
 		{ from: 'You’re booked', to: 'You’re checked in', button: 'Check in' },
 		{ from: 'You’re booked', to: 'Change or cancel', button: 'Change or cancel' },
@@ -399,9 +405,9 @@ const ONBOARDING: ExampleSpec = {
 		{ name: 'Email already used', blocks: [simpleHeader('Northstar'), form('Email taken', [notice('warning', 'You already have an account', 'sofia@example.com is signed up.'), button('Sign in instead'), button('Forgot password?', 'ghost')])] },
 		{
 			name: 'Your first goal',
-			blocks: [simpleHeader('Northstar'), c('progress', { value: 50, label: 'Step 1 of 2' }), form('Goal form', [h('h2', 'What do you want to reach?'), field('Goal', 'text', 'For example: 100 paying customers'), field('By when'), button('Next')])],
+			blocks: [simpleHeader('Northstar'), c('progress', { value: 50, label: 'Step 1 of 2' }), form('Goal form', [h('h2', 'What do you want to reach?'), filled(field('Goal', 'text', 'For example: 100 paying customers'), '100 paying customers'), datePicker('By when'), button('Next')])],
 		},
-		{ name: 'Invite your team', blocks: [simpleHeader('Northstar'), c('progress', { value: 90, label: 'Step 2 of 2' }), form('Invite form', [h('h2', 'Who’s helping?'), c('textarea', { placeholder: 'Emails, one per line', rows: 3 }), button('Send invites')])] },
+		{ name: 'Invite your team', blocks: [simpleHeader('Northstar'), c('progress', { value: 90, label: 'Step 2 of 2' }), form('Invite form', [h('h2', 'Who’s helping?'), filled(c('textarea', { placeholder: 'Emails, one per line', rows: 3 }), 'leo@example.com'), button('Send invites')])] },
 		{
 			name: 'Overview',
 			blocks: north('Overview', [
@@ -413,8 +419,7 @@ const ONBOARDING: ExampleSpec = {
 	],
 	links: [
 		{ from: 'Homepage', to: 'Create account', button: 'Start free' },
-		{ from: 'Create account', to: 'Your first goal', button: 'Create account' },
-		{ from: 'Create account', to: 'Email already used', label: 'Email already used' },
+		...either('Already has an account?', 'Create account', 'Create account', 'Email already used', 'Your first goal'),
 		{ from: 'Email already used', to: 'Overview', button: 'Sign in instead' },
 		{ from: 'Your first goal', to: 'Invite your team', button: 'Next' },
 		{ from: 'Invite your team', to: 'Overview', button: 'Send invites' },
@@ -444,7 +449,7 @@ const ONBOARDING: ExampleSpec = {
 /* ---------- ReserveKit: booking a studio ---------- */
 
 const studio = topBar([h('h3', 'ReserveKit'), button('My bookings', 'secondary')]);
-const slot = box([h('h3', 'Studio B'), p('Saturday 16 May, 13:00 to 15:00'), h('h3', '£48.00')], { name: 'Booking', layout: { gap: 8, padding: [24, 24, 24, 24] } });
+const slot = box([h('h3', 'Studio B'), p('Tomorrow, 10:00 to 12:00'), h('h3', '£48.00')], { name: 'Booking', layout: { gap: 8, padding: [24, 24, 24, 24] } });
 
 const BOOKING: ExampleSpec = {
 	slug: 'commerce-booking',
@@ -466,15 +471,14 @@ const BOOKING: ExampleSpec = {
 				),
 			],
 		},
-		{ name: 'Studio B', blocks: [studio, h('h2', 'Studio B'), p('A piano, good light, and room for six people.'), row([field('Day'), field('From'), field('Hours')], { name: 'When', layout: { align: 'end' } }), button('Hold this time')] },
-		{ name: 'Time taken', blocks: [studio, notice('warning', 'Someone has 13:00 on Saturday', 'Studio B is free from 16:00, or try another room.'), button('Pick another time')] },
+		{ name: 'Studio B', blocks: [studio, h('h2', 'Studio B'), p('A piano, good light, and room for six people.'), row([datePicker('Day and start time', true), filled(c('combobox', { label: 'How long', placeholder: 'Pick one', options: ['1 hour', '2 hours', '3 hours'] }), '2 hours')], { name: 'When', layout: { align: 'end' } }), button('Hold this time')] },
+		{ name: 'Time taken', blocks: [studio, notice('warning', 'Someone just took that time', 'Studio B is free from 16:00 that day, or try another room.'), button('Pick another time')] },
 		{ name: 'Pay', blocks: [studio, notice('info', 'We’re holding it for 10 minutes', 'Pay before 14:32 to keep it.'), slot, field('Email', 'email', 'For your door code'), field('Card number'), button('Pay £48.00')] },
 		{ name: 'Booked', blocks: [studio, notice('success', 'Studio B is yours', 'Your door code is in your email.'), slot, card('Good to know', 'The door is on Mill Lane, next to the bakery.')] },
 	],
 	links: [
 		{ from: 'Studios', to: 'Studio B', button: 'See Studio B' },
-		{ from: 'Studio B', to: 'Pay', button: 'Hold this time' },
-		{ from: 'Studio B', to: 'Time taken', label: 'Already booked' },
+		...either('Is it free?', 'Studio B', 'Hold this time', 'Pay', 'Time taken'),
 		{ from: 'Time taken', to: 'Studio B', button: 'Pick another time' },
 		{ from: 'Pay', to: 'Booked', button: 'Pay £48.00' },
 	],
@@ -487,7 +491,7 @@ const BOOKING: ExampleSpec = {
 			page: 'Studio B',
 			leave: true,
 			title: 'You have to guess when it’s free',
-			explanation: 'People type a time, then find out it’s taken, then try again.',
+			explanation: 'People pick a time, then find out it’s taken, then try again.',
 			fix: 'Show the free times for the day and let people tap one.',
 		},
 		{

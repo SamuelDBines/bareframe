@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react';
+import { listPageButtons } from '@bareframe/designer-core';
 import { useDesigner } from '../store';
+import { nextRule, RuleFields } from './RuleFields';
 
 /** The selected page's place on the journey: its name, where it leads, and what leads to it. */
 export function JourneyPanel({ onOpenPage }: { onOpenPage: (pageId: string) => void }) {
@@ -29,6 +31,8 @@ export function JourneyPanel({ onOpenPage }: { onOpenPage: (pageId: string) => v
 	const incoming = project.connectors.filter((c) => c.toFrameId === frame.id);
 	const linked = new Set(outgoing.map((c) => c.toFrameId));
 	const canLink = project.frames.filter((f) => !f.ghost && f.id !== frame.id && !linked.has(f.id));
+	const page = project.pages.find((p) => p.id === frame.pageId);
+	const buttons = page ? listPageButtons(page) : [];
 	const saveName = () => {
 		const next = name.trim();
 		if (next && next !== frame.name) dispatch({ type: 'renameFrame', frameId: frame.id, name: next });
@@ -63,10 +67,43 @@ export function JourneyPanel({ onOpenPage }: { onOpenPage: (pageId: string) => v
 							maxLength={60}
 							onChange={(e) => dispatch({ type: 'setConnectorLabel', connectorId: c.id, label: e.target.value })}
 						/>
+						{buttons.length ? (
+							<select
+								aria-label={`Button that leads to ${nameOf(c.toFrameId)}`}
+								data-testid="link-button"
+								value={buttons.some((b) => b.nodeId === c.fromNodeId) ? c.fromNodeId : ''}
+								onChange={(e) =>
+									dispatch({
+										type: 'setConnectorButton',
+										connectorId: c.id,
+										nodeId: e.target.value || null,
+										label: buttons.find((b) => b.nodeId === e.target.value)?.label,
+									})
+								}
+							>
+								<option value="">Not tied to a button</option>
+								{buttons.map((b) => (
+									<option key={b.nodeId} value={b.nodeId}>
+										Pressing “{b.label}”
+									</option>
+								))}
+							</select>
+						) : null}
+						{c.when ? <RuleFields link={c} to={nameOf(c.toFrameId)} /> : null}
 						<div className="journey-link__to">
 							<button type="button" className="btn-link" onClick={() => dispatch({ type: 'selectFrame', frameId: c.toFrameId })}>
 								{nameOf(c.toFrameId)}
 							</button>
+							{c.when ? null : (
+								<button
+									type="button"
+									className="btn btn-ghost btn-sm journey-link__rule"
+									aria-label={`Add a rule for ${nameOf(c.toFrameId)}`}
+									onClick={() => dispatch({ type: 'setConnectorRule', connectorId: c.id, when: nextRule(outgoing.filter((o) => o !== c)) })}
+								>
+									Only if…
+								</button>
+							)}
 							<button
 								type="button"
 								className="btn btn-ghost btn-sm"

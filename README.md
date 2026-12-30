@@ -1,8 +1,8 @@
 # Bareframe
 
-Rough out your pages and the journey between them
+Ask your AI for a user journey. Get pages you can click through.
 
-Bareframe is a free design canvas built on real React components. Sketch responsive pages, link them into a journey and share a clickable prototype.
+Bareframe is a free design canvas built on real React components. Claude, Cursor and other AI tools can lay out responsive pages on it and link them into a journey, or you can do it by hand. Share the result as a clickable prototype.
 
 - **Use it:** [bareframe.org](https://bareframe.org)
 - **Design with your own AI:** connect it over MCP, see [`mcp/README.md`](mcp/README.md)

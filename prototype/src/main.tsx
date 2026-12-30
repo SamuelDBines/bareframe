@@ -7,9 +7,6 @@ import './index.css';
 import './designer/designer-ui.css';
 import './app-ui.css';
 import './styles/product.css';
-import { initTelemetryScript } from './telemetry/initTelemetry';
-
-initTelemetryScript();
 
 createRoot(document.getElementById('root')!).render(
 	<StrictMode>

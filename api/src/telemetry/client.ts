@@ -86,6 +86,8 @@ export function createTelemetryClient(
 			const body = {
 				name: String(name).slice(0, 64),
 				path,
+				// Without this Telemetry reads our own server as a desktop visitor.
+				device: 'server',
 				props: sanitizeTelemetryProps(props),
 			};
 			enqueue(() => postJson(`${base}/v1/events`, secret, body, timeoutMs, fetchImpl));

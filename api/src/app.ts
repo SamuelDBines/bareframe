@@ -68,7 +68,7 @@ export function createApp(deps: AppDeps): Hono {
 	app.get('/api/auth/github', (c) => {
 		const returnTo = normalizeReturnTo(c.req.query('returnTo'), config.designerPublicUrl, config.publicUrl);
 		const state = randomToken(16);
-		setOAuthStateCookie(c, { state, returnTo, purpose: 'signin' }, config.sessionSecret, cookieSettings);
+		setOAuthStateCookie(c, { state, returnTo, purpose: 'signin', test: c.req.query('test') === '1' }, config.sessionSecret, cookieSettings);
 
 		const redirectUri = `${config.publicUrl}/api/auth/github/callback`;
 		const url = githubAuthorizeUrl(config.githubClientId, redirectUri, state, GITHUB_SIGNIN_SCOPES);
@@ -116,12 +116,6 @@ export function createApp(deps: AppDeps): Hono {
 				email: ghUser.email,
 			});
 
-			if (created) {
-				telemetry.trackSignup('github', { path: '/signup', plan: 'free' });
-			} else {
-				telemetry.trackEvent('login', { method: 'github' }, '/sign-in');
-			}
-
 			if (stored.purpose === 'install') {
 				await pool.query(
 					`UPDATE users SET github_oauth_access_token = $2, github_oauth_scopes = $3, github_oauth_updated_at = NOW() WHERE id = $1`,
@@ -135,6 +129,14 @@ export function createApp(deps: AppDeps): Hono {
 			await deleteExpiredSessions(pool);
 			clearOAuthStateCookie(c, cookieSettings);
 			setSessionCookie(c, sessionToken, config.sessionSecret, cookieSettings, true);
+
+			// Counted only once the person is signed in. Connecting GitHub from the app is not a login.
+			const props = stored.test ? { test: true, own: true } : {};
+			if (created) {
+				telemetry.trackSignup('github', { path: '/signup', plan: 'free', props });
+			} else if (stored.purpose !== 'install') {
+				telemetry.trackEvent('login', { method: 'github', ...props }, '/sign-in');
+			}
 
 			return c.redirect(resolvePostAuthRedirect(config.publicUrl, returnTo), 302);
 		} catch (err) {

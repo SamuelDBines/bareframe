@@ -62,7 +62,7 @@ kubectl create secret generic bareframe-api-env -n bareframe \
 | `ANTHROPIC_API_KEY` | (Optional) Claude API key. Turns on the AI check in the app (Claude Haiku 5.5, 50 checks a month per person). Without it the button is hidden |
 | `STRIPE_SECRET_KEY` | (Optional) Only so past subscribers can open Stripe's portal to cancel. Bareframe is free and has no checkout |
 | `STRIPE_WEBHOOK_SECRET` | (Optional) Signing secret for `POST /api/billing/webhook` (starts with `whsec_`) |
-| `TELEMETRY_URL` | (Optional) Product analytics ingest base URL, e.g. `https://t.bishop-co-tech.co.uk`. When unset, server telemetry is a no-op. |
+| `TELEMETRY_URL` | (Optional) Product analytics ingest base URL, e.g. `https://t.bishop-co-tech.co.uk`. When unset, server telemetry is a no-op. Page visits come from the browser snippet, which loads only on `bareframe.org`. Sign-ups and logins come from the API, once each, after they succeed. To test, sign in at `/api/auth/github?test=1`: the event carries `test` and `own`, and Telemetry leaves `own` out of its totals. |
 | `TELEMETRY_SECRET` | (Optional) Site secret key (`sk_...`) for `POST /v1/signup`, `/v1/events`, and `/v1/logs`. Never commit; load from the same `bareframe-api-env` secret. |
 
 `PUBLIC_URL` and `DESIGNER_PUBLIC_URL` are set on the Deployment manifest (`https://bareframe.org` and `https://designer.bareframe.org`), not in the secret.

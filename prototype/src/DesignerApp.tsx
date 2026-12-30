@@ -1,6 +1,7 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { DesignerAppShell } from './components/DesignerAppShell';
 import { AuthProvider } from './auth/AuthContext';
+import { Telemetry } from './telemetry/Telemetry';
 import { ThemeProvider } from './theme/ThemeContext';
 import { AgentSettingsPage } from './pages/designer/AgentSettings';
 import { DesignerDashboard } from './pages/designer/Dashboard';
@@ -22,6 +23,7 @@ export default function DesignerApp() {
 		<ThemeProvider>
 			<AuthProvider>
 				<HashRouter>
+					<Telemetry />
 					<Routes>
 						<Route element={<DesignerAppShell />}>
 							<Route path="editor" element={<DesignerEditor />} />

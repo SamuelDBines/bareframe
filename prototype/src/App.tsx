@@ -16,6 +16,7 @@ import { ExamplesPage } from './pages/site/ExamplesPage';
 import { SignInPage } from './pages/site/SignIn';
 import { SignUpPage } from './pages/site/SignUp';
 import { AuthProvider } from './auth/AuthContext';
+import { Telemetry } from './telemetry/Telemetry';
 import { ThemeProvider } from './theme/ThemeContext';
 import { LegacyDesignerRedirect } from './LegacyDesignerRedirect';
 import { AccountSettingsPage } from './pages/app/AccountSettingsPage';
@@ -35,6 +36,7 @@ export default function App() {
 			<AuthProvider>
 			<LegacyDesignerRedirect />
 			<HashRouter>
+				<Telemetry />
 				<Routes>
 					<Route element={<AppShell />}>
 						<Route index element={<LandingPage />} />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthContext';
+import { githubSignInUrl, useAuth } from '../../auth/AuthContext';
 import { ThemeSwitcher } from '../../components/ThemeSwitcher';
 import {
 	createAccountToken,
@@ -39,9 +39,10 @@ export function AccountSettingsPage() {
 		return (
 			<div className="bx-page app-home">
 				<h1>Account settings</h1>
-				<p>
-					<Link to="/sign-in">Sign in</Link> to view account settings.
-				</p>
+				<p>Sign in to connect your AI and see your account. It’s free.</p>
+				<a href={githubSignInUrl()} className="btn btn-primary">
+					Sign in with GitHub
+				</a>
 			</div>
 		);
 	}

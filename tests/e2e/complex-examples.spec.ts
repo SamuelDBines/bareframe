@@ -108,7 +108,7 @@ test.describe('homepage', () => {
 
 	test('scrolling tells the story: three sizes, the journey, where people leave', async ({ page }) => {
 		await page.goto('/#/');
-		await expect(page.locator('.hero__title')).toHaveText(/pages and the journey between them/);
+		await expect(page.locator('.hero__title')).toHaveText(/Ask your AI for a user journey/);
 		const demo = page.getByTestId('page-demo');
 		const width = () => demo.getByTestId('page-view').first().evaluate((el) => parseInt((el as HTMLElement).style.width, 10));
 		const notes = demo.getByRole('complementary', { name: 'Where people leave' });

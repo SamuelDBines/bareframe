@@ -13,19 +13,19 @@ export function LandingPage() {
 	return (
 		<div className="landing">
 			<section className="hero bx-container">
-				<h1 className="hero__title">Rough out your pages and the journey between them</h1>
+				<h1 className="hero__title">Ask your AI for a user journey. Get pages you can click through.</h1>
 				<p className="hero__lead">
-					Bareframe is a free design canvas built on real React components. Sketch responsive pages, link them into a
-					journey and see where people would leave.
+					Connect Claude, Cursor or another AI that supports MCP. It lays out responsive pages on a free canvas and links
+					them up, so you can try the journey before you build it.
 				</p>
 				<div className="hero__cta">
-					<Link to="/app" className="btn btn-primary btn-lg">
-						Start designing
-					</Link>
-					<Link to="/demo/find-a-walk" className="btn btn-secondary btn-lg">
-						Explore the example
+					<Link to="/components/mcp" className="btn btn-primary btn-lg">
+						Connect your AI
 					</Link>
 				</div>
+				<p className="hero__aside">
+					or <Link to="/demo/find-a-walk">click through an example</Link>, no account needed
+				</p>
 				<div className="hero__demo">
 					<HomeStory />
 				</div>
@@ -34,14 +34,15 @@ export function LandingPage() {
 			<section className="bx-section" aria-labelledby="ai-title">
 				<div className="bx-container ai-build">
 					<div>
-						<h2 id="ai-title">Let your AI build it</h2>
+						<h2 id="ai-title">Connect once, then ask</h2>
+						<ol className="ai-build__steps">
+							<li>Sign in with GitHub and make a token. It’s free.</li>
+							<li>Add Bareframe to your AI tool with that token.</li>
+							<li>Ask for a journey. The pages appear on your canvas as they’re made.</li>
+						</ol>
 						<p>
-							Connect Claude, Cursor or any AI that supports MCP. It uses the same blocks you do, and its pages appear on
-							your canvas, linked up and ready to click through. It can check the journey too.
+							Prefer to do it by hand? <Link to="/app">Start with a blank canvas</Link>. It uses the same blocks.
 						</p>
-						<Link to="/components/mcp" className="btn btn-secondary">
-							Connect your AI
-						</Link>
 					</div>
 					<div>
 						<h3>Things to ask for</h3>

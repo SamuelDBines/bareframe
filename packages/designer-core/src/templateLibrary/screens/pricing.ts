@@ -13,13 +13,10 @@ export default defineScreen({
 			'Classic',
 			'Standard layout',
 			["Choose plan","Contact sales"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Pricing'),
 					n.copy('Plans and tiers'),
-					...(device !== 'phone' && 'classic' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Pricing.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('pricing')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -33,13 +30,10 @@ export default defineScreen({
 			'Compact',
 			'Tighter spacing',
 			["Choose plan","Contact sales"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Pricing'),
 					n.copy('Plans and tiers'),
-					...(device !== 'phone' && 'compact' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Pricing.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('pricing')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -57,9 +51,7 @@ export default defineScreen({
 				n.stack([
 					n.h1('Pricing'),
 					n.copy('Plans and tiers'),
-					...(device !== 'phone' && 'split' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Pricing.', 'elevated')]
-						: []),
+					...(device !== 'phone' ? [n.card('Highlight', 'Visual or summary for Pricing.', 'elevated')] : []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('pricing')
 						? [n.field('Email'), n.field('Password')]
 						: []),

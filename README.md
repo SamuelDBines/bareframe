@@ -2,6 +2,19 @@
 
 Lightweight, dependency-free Web Components for building reusable UI across applications.
 
+## Shipping with Kuboh
+
+This repository ships through [Kuboh](https://kuboh.dev), which runs its pipelines on Kubernetes. The GitHub Actions workflows still run here as well.
+
+1. Push a branch and open a pull request. Kuboh runs the pipelines in `.kuboh/pipelines/`.
+2. Check the result in Kuboh, under Runs, then merge.
+3. Kuboh runs again on `main`, and pushes the new image to GitHub's registry (ghcr.io), tagged with the commit.
+
+| Pipeline | What it does | When it runs |
+| --- | --- | --- |
+| [`container-image.yml`](.kuboh/pipelines/container-image.yml) | Build the images | Pull requests and pushes |
+| [`node-tests.yml`](.kuboh/pipelines/node-tests.yml) | Node tests | Pull requests and pushes |
+
 ## Install
 
 ```bash

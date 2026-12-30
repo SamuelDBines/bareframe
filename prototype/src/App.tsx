@@ -20,6 +20,7 @@ import { Telemetry } from './telemetry/Telemetry';
 import { ThemeProvider } from './theme/ThemeContext';
 import { LegacyDesignerRedirect } from './LegacyDesignerRedirect';
 import { AccountSettingsPage } from './pages/app/AccountSettingsPage';
+import { AdminPage } from './pages/app/AdminPage';
 import { AppHomePage } from './pages/app/AppHomePage';
 import { AppProjectPage, ProjectRedirect } from './pages/app/AppProjectPage';
 import { ShareCanvasPage } from './pages/app/ShareCanvasPage';
@@ -61,6 +62,7 @@ export default function App() {
 							} />
 						</Route>
 
+						<Route path="admin" element={<AdminPage />} />
 						<Route path="app/settings" element={<AccountSettingsPage />} />
 						<Route path="app" element={<AppHomePage />} />
 						<Route path="app/project/:projectId" element={<AppProjectPage />} />

@@ -12,6 +12,8 @@ export type UserRow = {
 	email: string | null;
 	created_at: Date;
 	updated_at: Date;
+	last_seen_at: Date | null;
+	suspended_at: Date | null;
 };
 
 export function createPool(config: Config): pg.Pool {
@@ -82,12 +84,23 @@ export async function findUserBySessionToken(
     SELECT u.*
     FROM users u
     INNER JOIN sessions s ON s.user_id = u.id
-    WHERE s.token_hash = $1 AND s.expires_at > NOW()
+    WHERE s.token_hash = $1 AND s.expires_at > NOW() AND u.suspended_at IS NULL
     `,
 		[tokenHash],
 	);
 	const row = rows[0];
-	return row ? mapUserRow(row) : null;
+	if (!row) return null;
+	await touchLastSeen(pool, row.id);
+	return mapUserRow(row);
+}
+
+/** Written at most every five minutes, so reading a page doesn't mean a write each time. */
+export async function touchLastSeen(pool: pg.Pool, userId: number): Promise<void> {
+	await pool.query(
+		`UPDATE users SET last_seen_at = NOW()
+     WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL '5 minutes')`,
+		[userId],
+	);
 }
 
 export function toPublicUser(row: UserRow) {

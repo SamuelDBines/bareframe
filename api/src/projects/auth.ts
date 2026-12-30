@@ -3,7 +3,7 @@ import type pg from 'pg';
 import type { Config } from '../config.js';
 import { readSignedCookie, SESSION_COOKIE } from '../auth/cookies.js';
 import { hashToken } from '../auth/crypto.js';
-import { findUserBySessionToken } from '../db/index.js';
+import { findUserBySessionToken, touchLastSeen } from '../db/index.js';
 import { findAccountToken, touchAccountToken } from '../db/accountTokens.js';
 import {
 	findProjectToken,
@@ -26,6 +26,7 @@ export function createProjectAuthMiddleware(pool: pg.Pool, config: Config) {
 				const row = await findAccountToken(pool, token);
 				if (!row) return c.json({ error: 'Invalid token' }, 401);
 				await touchAccountToken(pool, row.id);
+				await touchLastSeen(pool, row.owner_user_id);
 				const actor: AuthActor = {
 					kind: 'account_token',
 					userId: row.owner_user_id,

@@ -43,6 +43,7 @@ import { createCaptureRouter } from './capture/routes.js';
 import { createWebsiteCaptureRouter } from './capture/setup-routes.js';
 import { createSitemapRouter } from './sitemap/routes.js';
 import { createAccountRouter } from './account/routes.js';
+import { createAdminRouter } from './admin/routes.js';
 import { createNotesRouter } from './notes/routes.js';
 import { createCaptureFlowRouter } from './capture/flow-routes.js';
 import { createTelemetryClient } from './telemetry/client.js';
@@ -116,6 +117,11 @@ export function createApp(deps: AppDeps): Hono {
 				email: ghUser.email,
 			});
 
+			if (user.suspended_at) {
+				clearOAuthStateCookie(c, cookieSettings);
+				return c.text('This account is suspended.', 403);
+			}
+
 			if (stored.purpose === 'install') {
 				await pool.query(
 					`UPDATE users SET github_oauth_access_token = $2, github_oauth_scopes = $3, github_oauth_updated_at = NOW() WHERE id = $1`,
@@ -170,6 +176,7 @@ export function createApp(deps: AppDeps): Hono {
 		return c.json({ ok: true });
 	});
 
+	app.route('/api', createAdminRouter(pool, config));
 	app.route('/api', createPublicShareRouter(pool));
 	app.route('/api', createPublicToolsRouter(pool));
 	app.route('/api', createInternalWorkerRouter(pool, config));

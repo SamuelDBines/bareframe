@@ -1,8 +1,8 @@
 /** The one site that is counted. Local runs, forks and self-hosted copies send nothing. */
 const HOSTED_SITE = 'bareframe.org';
 
-/** The link is the only key to a shared project, and the snippet sends the address of each page. */
-const isPrivate = (path: string) => /^\/share\//.test(path);
+/** A shared link is the only key to its project, and the snippet sends each address. The admin panel shows people's details. */
+const isPrivate = (path: string) => /^\/(share\/|admin(\/|$))/.test(path);
 
 const hashPath = () => window.location.hash.replace(/^#/, '');
 

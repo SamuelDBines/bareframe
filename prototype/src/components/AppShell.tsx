@@ -13,7 +13,7 @@ const MARKETING_NAV = [
 
 function routeKind(pathname: string) {
 	if (pathname.startsWith('/components')) return 'docs' as const;
-	if (pathname.startsWith('/app') || pathname.startsWith('/share') || pathname.startsWith('/demo/')) {
+	if (pathname.startsWith('/app') || pathname === '/admin' || pathname.startsWith('/share') || pathname.startsWith('/demo/')) {
 		return 'app' as const;
 	}
 	return 'site' as const;

@@ -22,6 +22,8 @@ export type Config = {
 	githubInstallAppSlug: string | null;
 	telemetryUrl: string | null;
 	telemetrySecret: string | null;
+	/** Accounts that can open the admin panel, in lower case. Nobody can when it is empty. */
+	adminEmails: string[];
 };
 
 function required(name: string): string {
@@ -67,6 +69,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 		githubInstallAppSlug: env.GITHUB_INSTALL_APP_SLUG?.trim() ?? null,
 		telemetryUrl: env.TELEMETRY_URL?.trim() ?? null,
 		telemetrySecret: env.TELEMETRY_SECRET?.trim() ?? null,
+		adminEmails: (env.ADMIN_EMAILS ?? '')
+			.split(',')
+			.map((e) => e.trim().toLowerCase())
+			.filter(Boolean),
 	};
 }
 

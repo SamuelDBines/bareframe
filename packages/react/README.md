@@ -1,12 +1,11 @@
 # @bareframe/react
 
-Accessible React components for [Bareframe](https://bareframe.org) design systems. Components use **CSS theme tokens** (`--bf-theme-*`). **`@bareframe/react/styles.css`** also defines legacy **Repkit `--rk-*` aliases** that point at the same tokens.
+Accessible React components for app screens, with 16 themes. They are the blocks behind [Bareframe](https://bareframe.org), a free canvas for roughing out pages and the journey between them.
 
-Docs and live examples: [bareframe.org](https://bareframe.org)
+- **Rough out your pages first:** design with these same components at [bareframe.org](https://bareframe.org)
+- **Component docs and live examples:** [bareframe.org/#/components](https://bareframe.org/#/components)
 
 ## Install
-
-After the package is published to npm:
 
 ```bash
 npm install @bareframe/react react react-dom
@@ -97,61 +96,6 @@ export function Example() {
 ```
 
 See the [Bareframe prototype](https://github.com/SamuelDBines/bareframe/tree/main/prototype) for fuller patterns (DatePicker, Combobox, Modal, etc.).
-
-## Use locally before npm publish
-
-The package is not on the public registry until the `@bareframe` npm org is claimed and CI publishes with `NPM_TOKEN`. Until then, point your app at a built copy of this package.
-
-### Option A, `file:` tarball (closest to npm)
-
-From your **bareframe** checkout:
-
-```bash
-cd /path/to/bareframe/packages/react
-pnpm install
-pnpm build
-pnpm pack --pack-destination /tmp
-```
-
-In **niproround** (or any Vite app), install the tarball (version in the filename matches `package.json`):
-
-```bash
-cd /path/to/niproround/frontend
-npm install /tmp/bareframe-react-0.1.0.tgz
-```
-
-In the app:
-
-```tsx
-import '@bareframe/react/styles.css';
-import '@bareframe/react/themes/light.css';
-import { Button } from '@bareframe/react';
-```
-
-Re-run `pnpm pack` in bareframe after you pull library changes.
-
-### Option B, `pnpm link`
-
-```bash
-# bareframe checkout
-cd /path/to/bareframe/packages/react
-pnpm install && pnpm build
-pnpm link --global
-
-# niproround frontend
-cd /path/to/niproround/frontend
-pnpm link --global @bareframe/react
-```
-
-### Option C, path dependency
-
-In niproround `package.json`:
-
-```json
-"@bareframe/react": "file:/path/to/bareframe/packages/react"
-```
-
-Run `pnpm install`, then ensure `packages/react` is built (`pnpm --filter @bareframe/react build`) before starting the app.
 
 ## Development (this repo)
 

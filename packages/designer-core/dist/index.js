@@ -1771,10 +1771,9 @@ var about_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("About"),
         copy("Company story"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for About.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("about") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("about") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1787,10 +1786,9 @@ var about_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("About"),
         copy("Company story"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for About.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("about") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("about") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1812,10 +1810,9 @@ var api_keys_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("API keys"),
         copy("Tokens for integrations"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for API keys.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("api-keys") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("api-keys") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1828,10 +1825,9 @@ var api_keys_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("API keys"),
         copy("Tokens for integrations"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for API keys.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("api-keys") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("api-keys") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1853,10 +1849,9 @@ var blog_list_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Blog"),
         copy("Article index"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Blog.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("blog-list") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("blog-list") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1869,10 +1864,9 @@ var blog_list_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Blog"),
         copy("Article index"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Blog.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("blog-list") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("blog-list") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1894,10 +1888,9 @@ var blog_post_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Blog post"),
         copy("One article"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Blog post.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("blog-post") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("blog-post") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1910,10 +1903,9 @@ var blog_post_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Blog post"),
         copy("One article"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Blog post.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("blog-post") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("blog-post") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1935,10 +1927,9 @@ var booking_confirm_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Confirm booking"),
         copy("Review and pay"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Confirm booking.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-confirm") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-confirm") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1951,10 +1942,9 @@ var booking_confirm_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Confirm booking"),
         copy("Review and pay"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Confirm booking.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-confirm") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-confirm") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1976,10 +1966,9 @@ var booking_details_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Your details"),
         copy("Contact for booking"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Your details.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-details") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-details") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -1992,10 +1981,9 @@ var booking_details_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Your details"),
         copy("Contact for booking"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Your details.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-details") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-details") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2017,10 +2005,9 @@ var booking_reschedule_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Reschedule"),
         copy("Change appointment"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Reschedule.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-reschedule") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-reschedule") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2033,10 +2020,9 @@ var booking_reschedule_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Reschedule"),
         copy("Change appointment"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Reschedule.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-reschedule") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-reschedule") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2058,10 +2044,9 @@ var booking_search_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Find availability"),
         copy("Pick service and date"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Find availability.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-search") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-search") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2074,10 +2059,9 @@ var booking_search_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Find availability"),
         copy("Pick service and date"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Find availability.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-search") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-search") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2099,10 +2083,9 @@ var booking_slot_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Pick a slot"),
         copy("Choose time"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Pick a slot.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-slot") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-slot") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2115,10 +2098,9 @@ var booking_slot_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Pick a slot"),
         copy("Choose time"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Pick a slot.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("booking-slot") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("booking-slot") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2140,10 +2122,9 @@ var bottom_sheet_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Bottom sheet"),
         copy("Sheet over content"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Bottom sheet.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("bottom-sheet") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("bottom-sheet") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2156,10 +2137,9 @@ var bottom_sheet_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Bottom sheet"),
         copy("Sheet over content"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Bottom sheet.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("bottom-sheet") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("bottom-sheet") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2181,10 +2161,9 @@ var bulk_actions_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Bulk actions"),
         copy("Select many rows"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Bulk actions.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("bulk-actions") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("bulk-actions") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2197,10 +2176,9 @@ var bulk_actions_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Bulk actions"),
         copy("Select many rows"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Bulk actions.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("bulk-actions") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("bulk-actions") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2222,10 +2200,9 @@ var cart_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Checkout", "Keep shopping"],
-      (device) => stack([
+      () => stack([
         h1("Cart"),
         copy("Review basket before checkout"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Cart.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("cart") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("cart") ? [field("Search")] : [],
         btn("Checkout", "primary"),
@@ -2237,10 +2214,9 @@ var cart_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Checkout", "Keep shopping"],
-      (device) => stack([
+      () => stack([
         h1("Cart"),
         copy("Review basket before checkout"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Cart.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("cart") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("cart") ? [field("Search")] : [],
         btn("Checkout", "primary"),
@@ -2255,7 +2231,7 @@ var cart_default = defineScreen({
       (device) => stack([
         h1("Cart"),
         copy("Review basket before checkout"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Cart.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Cart.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("cart") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("cart") ? [field("Search")] : [],
         btn("Checkout", "primary"),
@@ -2277,10 +2253,9 @@ var category_browse_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Category"),
         copy("Products in one category"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Category.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("category-browse") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("category-browse") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2293,10 +2268,9 @@ var category_browse_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Category"),
         copy("Products in one category"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Category.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("category-browse") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("category-browse") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2318,10 +2292,9 @@ var change_credentials_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Change credentials"),
         copy("Update email or password"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Change credentials.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("change-credentials") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("change-credentials") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2334,10 +2307,9 @@ var change_credentials_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Change credentials"),
         copy("Update email or password"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Change credentials.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("change-credentials") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("change-credentials") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2359,10 +2331,9 @@ var checkout_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Place order", "Pay now"],
-      (device) => stack([
+      () => stack([
         h1("Checkout"),
         copy("Shipping and payment"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Checkout.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("checkout") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("checkout") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2375,10 +2346,9 @@ var checkout_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Place order"],
-      (device) => stack([
+      () => stack([
         h1("Checkout"),
         copy("Shipping and payment"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Checkout.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("checkout") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("checkout") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2393,7 +2363,7 @@ var checkout_default = defineScreen({
       (device) => stack([
         h1("Checkout"),
         copy("Shipping and payment"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Checkout.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Checkout.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("checkout") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("checkout") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2415,10 +2385,9 @@ var comments_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Comments"),
         copy("Thread under a post"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Comments.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("comments") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("comments") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2431,10 +2400,9 @@ var comments_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Comments"),
         copy("Thread under a post"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Comments.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("comments") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("comments") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2456,10 +2424,9 @@ var compose_post_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Compose"),
         copy("Write a new post"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Compose.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("compose-post") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("compose-post") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2472,10 +2439,9 @@ var compose_post_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Compose"),
         copy("Write a new post"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Compose.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("compose-post") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("compose-post") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2497,10 +2463,9 @@ var contact_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Contact"),
         copy("Get in touch"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Contact.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("contact") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("contact") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2513,10 +2478,9 @@ var contact_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Contact"),
         copy("Get in touch"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Contact.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("contact") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("contact") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2538,10 +2502,9 @@ var contact_support_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Contact support"),
         copy("Send a message"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Contact support.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("contact-support") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("contact-support") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2554,10 +2517,9 @@ var contact_support_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Contact support"),
         copy("Send a message"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Contact support.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("contact-support") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("contact-support") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2608,10 +2570,9 @@ var dashboard_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Dashboard"),
         copy("Summary and shortcuts"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Dashboard.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("dashboard") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("dashboard") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2624,10 +2585,9 @@ var dashboard_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Dashboard"),
         copy("Summary and shortcuts"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Dashboard.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("dashboard") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("dashboard") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2642,7 +2602,7 @@ var dashboard_default = defineScreen({
       (device) => stack([
         h1("Dashboard"),
         copy("Summary and shortcuts"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Dashboard.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Dashboard.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("dashboard") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("dashboard") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2664,10 +2624,9 @@ var delete_account_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Delete account"),
         copy("Confirm account deletion"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Delete account.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("delete-account") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("delete-account") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2680,10 +2639,9 @@ var delete_account_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Delete account"),
         copy("Confirm account deletion"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Delete account.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("delete-account") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("delete-account") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2705,10 +2663,9 @@ var empty_state_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Empty state"),
         copy("No data yet"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Empty state.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("empty-state") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("empty-state") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2721,10 +2678,9 @@ var empty_state_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Empty state"),
         copy("No data yet"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Empty state.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("empty-state") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("empty-state") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2739,7 +2695,7 @@ var empty_state_default = defineScreen({
       (device) => stack([
         h1("Empty state"),
         copy("No data yet"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Empty state.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Empty state.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("empty-state") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("empty-state") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2751,10 +2707,9 @@ var empty_state_default = defineScreen({
       "Social first",
       "SSO buttons prominent",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Empty state"),
         copy("No data yet"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Empty state.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("empty-state") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("empty-state") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2776,10 +2731,9 @@ var error_404_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Not found"),
         copy("404 page"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Not found.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("error-404") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("error-404") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2792,10 +2746,9 @@ var error_404_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Not found"),
         copy("404 page"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Not found.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("error-404") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("error-404") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2817,10 +2770,9 @@ var error_500_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Server error"),
         copy("500 page"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Server error.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("error-500") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("error-500") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2833,10 +2785,9 @@ var error_500_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Server error"),
         copy("500 page"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Server error.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("error-500") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("error-500") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2858,10 +2809,9 @@ var features_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Features"),
         copy("Product capabilities"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Features.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("features") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("features") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2874,10 +2824,9 @@ var features_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Features"),
         copy("Product capabilities"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Features.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("features") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("features") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2899,10 +2848,9 @@ var feed_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Feed"),
         copy("Timeline of posts"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Feed.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("feed") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("feed") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2915,10 +2863,9 @@ var feed_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Feed"),
         copy("Timeline of posts"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Feed.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("feed") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("feed") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2940,10 +2887,9 @@ var follow_suggestions_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Discover people"),
         copy("Who to follow"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Discover people.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("follow-suggestions") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("follow-suggestions") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2956,10 +2902,9 @@ var follow_suggestions_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Discover people"),
         copy("Who to follow"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Discover people.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("follow-suggestions") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("follow-suggestions") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -2981,10 +2926,9 @@ var forgot_password_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Send reset link", "Back to sign in"],
-      (device) => stack([
+      () => stack([
         h1("Forgot password"),
         copy("Request a password reset"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Forgot password.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("forgot-password") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("forgot-password") ? [field("Search")] : [],
         btn("Send reset link", "primary"),
@@ -2996,10 +2940,9 @@ var forgot_password_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Send reset link", "Back to sign in"],
-      (device) => stack([
+      () => stack([
         h1("Forgot password"),
         copy("Request a password reset"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Forgot password.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("forgot-password") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("forgot-password") ? [field("Search")] : [],
         btn("Send reset link", "primary"),
@@ -3014,7 +2957,7 @@ var forgot_password_default = defineScreen({
       (device) => stack([
         h1("Forgot password"),
         copy("Request a password reset"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Forgot password.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Forgot password.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("forgot-password") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("forgot-password") ? [field("Search")] : [],
         btn("Send reset link", "primary"),
@@ -3036,10 +2979,9 @@ var form_create_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Create form"),
         copy("Add or edit a record"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Create form.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("form-create") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("form-create") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3052,10 +2994,9 @@ var form_create_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Create form"),
         copy("Add or edit a record"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Create form.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("form-create") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("form-create") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3070,7 +3011,7 @@ var form_create_default = defineScreen({
       (device) => stack([
         h1("Create form"),
         copy("Add or edit a record"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Create form.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Create form.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("form-create") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("form-create") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3092,10 +3033,9 @@ var generic_form_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Generic form"),
         copy("Fallback form layout"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Generic form.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("generic-form") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("generic-form") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3108,10 +3048,9 @@ var generic_form_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Generic form"),
         copy("Fallback form layout"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Generic form.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("generic-form") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("generic-form") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3133,10 +3072,9 @@ var help_article_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Help article"),
         copy("Read an answer"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Help article.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("help-article") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("help-article") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3149,10 +3087,9 @@ var help_article_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Help article"),
         copy("Read an answer"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Help article.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("help-article") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("help-article") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3174,10 +3111,9 @@ var help_center_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Search", "Contact us"],
-      (device) => stack([
+      () => stack([
         h1("Help center"),
         copy("Search help articles"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Help center.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("help-center") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("help-center") ? [field("Search")] : [],
         btn("Search", "primary"),
@@ -3189,10 +3125,9 @@ var help_center_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Search", "Contact us"],
-      (device) => stack([
+      () => stack([
         h1("Help center"),
         copy("Search help articles"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Help center.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("help-center") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("help-center") ? [field("Search")] : [],
         btn("Search", "primary"),
@@ -3214,10 +3149,9 @@ var invite_teammates_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Invite teammates"),
         copy("Send invites by email"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Invite teammates.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("invite-teammates") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("invite-teammates") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3230,10 +3164,9 @@ var invite_teammates_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Invite teammates"),
         copy("Send invites by email"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Invite teammates.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("invite-teammates") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("invite-teammates") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3313,10 +3246,9 @@ var list_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("List"),
         copy("Rows of items"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for List.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("list") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("list") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3329,10 +3261,9 @@ var list_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("List"),
         copy("Rows of items"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for List.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("list") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("list") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3347,7 +3278,7 @@ var list_default = defineScreen({
       (device) => stack([
         h1("List"),
         copy("Rows of items"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for List.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for List.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("list") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("list") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3464,10 +3395,9 @@ var logout_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Log out"),
         copy("Sign out confirmation"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Log out.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("logout") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("logout") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3480,10 +3410,9 @@ var logout_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Log out"),
         copy("Sign out confirmation"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Log out.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("logout") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("logout") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3505,10 +3434,9 @@ var maintenance_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Maintenance"),
         copy("Downtime notice"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Maintenance.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("maintenance") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("maintenance") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3521,10 +3449,9 @@ var maintenance_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Maintenance"),
         copy("Downtime notice"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Maintenance.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("maintenance") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("maintenance") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3546,10 +3473,9 @@ var marketing_home_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Get started", "Sign in", "See pricing"],
-      (device) => stack([
+      () => stack([
         h1("Marketing home"),
         copy("Landing hero and CTA"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Marketing home.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("marketing-home") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("marketing-home") ? [field("Search")] : [],
         btn("Get started", "primary"),
@@ -3562,10 +3488,9 @@ var marketing_home_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Get started", "Sign in"],
-      (device) => stack([
+      () => stack([
         h1("Marketing home"),
         copy("Landing hero and CTA"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Marketing home.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("marketing-home") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("marketing-home") ? [field("Search")] : [],
         btn("Get started", "primary"),
@@ -3580,7 +3505,7 @@ var marketing_home_default = defineScreen({
       (device) => stack([
         h1("Marketing home"),
         copy("Landing hero and CTA"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Marketing home.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Marketing home.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("marketing-home") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("marketing-home") ? [field("Search")] : [],
         btn("Get started", "primary"),
@@ -3602,10 +3527,9 @@ var messages_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Messages"),
         copy("Chat inbox"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Messages.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("messages") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("messages") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3618,10 +3542,9 @@ var messages_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Messages"),
         copy("Chat inbox"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Messages.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("messages") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("messages") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3643,10 +3566,9 @@ var my_tickets_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("My tickets"),
         copy("Open requests"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for My tickets.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("my-tickets") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("my-tickets") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3659,10 +3581,9 @@ var my_tickets_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("My tickets"),
         copy("Open requests"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for My tickets.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("my-tickets") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("my-tickets") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3684,10 +3605,9 @@ var notifications_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Notifications"),
         copy("Activity alerts"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Notifications.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("notifications") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("notifications") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3700,10 +3620,9 @@ var notifications_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Notifications"),
         copy("Activity alerts"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Notifications.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("notifications") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("notifications") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3725,10 +3644,9 @@ var offline_state_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Offline"),
         copy("No network"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Offline.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("offline-state") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("offline-state") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3741,10 +3659,9 @@ var offline_state_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Offline"),
         copy("No network"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Offline.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("offline-state") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("offline-state") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3766,10 +3683,9 @@ var onboarding_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Onboarding"),
         copy("Welcome and first steps"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Onboarding.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("onboarding") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("onboarding") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3782,10 +3698,9 @@ var onboarding_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Onboarding"),
         copy("Welcome and first steps"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Onboarding.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("onboarding") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("onboarding") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3800,7 +3715,7 @@ var onboarding_default = defineScreen({
       (device) => stack([
         h1("Onboarding"),
         copy("Welcome and first steps"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Onboarding.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Onboarding.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("onboarding") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("onboarding") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3822,10 +3737,9 @@ var order_confirmation_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Order confirmed"),
         copy("Receipt and next steps"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Order confirmed.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("order-confirmation") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("order-confirmation") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3838,10 +3752,9 @@ var order_confirmation_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Order confirmed"),
         copy("Receipt and next steps"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Order confirmed.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("order-confirmation") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("order-confirmation") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3863,10 +3776,9 @@ var order_history_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Order history"),
         copy("Past purchases"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Order history.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("order-history") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("order-history") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3879,10 +3791,9 @@ var order_history_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Order history"),
         copy("Past purchases"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Order history.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("order-history") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("order-history") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3904,10 +3815,9 @@ var payment_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Payment"),
         copy("Pay with card or wallet"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Payment.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("payment") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("payment") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3920,10 +3830,9 @@ var payment_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Payment"),
         copy("Pay with card or wallet"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Payment.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("payment") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("payment") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3945,10 +3854,9 @@ var payment_failure_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Payment failed"),
         copy("Retry or change method"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Payment failed.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("payment-failure") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("payment-failure") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3961,10 +3869,9 @@ var payment_failure_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Payment failed"),
         copy("Retry or change method"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Payment failed.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("payment-failure") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("payment-failure") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -3986,10 +3893,9 @@ var permissions_prompt_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Permissions"),
         copy("Notifications or location access"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Permissions.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("permissions-prompt") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("permissions-prompt") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4002,10 +3908,9 @@ var permissions_prompt_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Permissions"),
         copy("Notifications or location access"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Permissions.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("permissions-prompt") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("permissions-prompt") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4027,10 +3932,9 @@ var plan_select_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Choose plan"),
         copy("Pick a subscription tier"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Choose plan.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("plan-select") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("plan-select") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4043,10 +3947,9 @@ var plan_select_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Choose plan"),
         copy("Pick a subscription tier"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Choose plan.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("plan-select") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("plan-select") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4061,7 +3964,7 @@ var plan_select_default = defineScreen({
       (device) => stack([
         h1("Choose plan"),
         copy("Pick a subscription tier"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Choose plan.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Choose plan.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("plan-select") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("plan-select") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4083,10 +3986,9 @@ var post_detail_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Post"),
         copy("Single post thread"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Post.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("post-detail") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("post-detail") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4099,10 +4001,9 @@ var post_detail_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Post"),
         copy("Single post thread"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Post.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("post-detail") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("post-detail") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4124,10 +4025,9 @@ var pricing_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Choose plan", "Contact sales"],
-      (device) => stack([
+      () => stack([
         h1("Pricing"),
         copy("Plans and tiers"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Pricing.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("pricing") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("pricing") ? [field("Search")] : [],
         btn("Choose plan", "primary"),
@@ -4139,10 +4039,9 @@ var pricing_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Choose plan", "Contact sales"],
-      (device) => stack([
+      () => stack([
         h1("Pricing"),
         copy("Plans and tiers"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Pricing.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("pricing") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("pricing") ? [field("Search")] : [],
         btn("Choose plan", "primary"),
@@ -4157,7 +4056,7 @@ var pricing_default = defineScreen({
       (device) => stack([
         h1("Pricing"),
         copy("Plans and tiers"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Pricing.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Pricing.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("pricing") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("pricing") ? [field("Search")] : [],
         btn("Choose plan", "primary"),
@@ -4179,10 +4078,9 @@ var product_catalog_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Product catalog"),
         copy("Browse all products"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Product catalog.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("product-catalog") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("product-catalog") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4195,10 +4093,9 @@ var product_catalog_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Product catalog"),
         copy("Browse all products"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Product catalog.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("product-catalog") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("product-catalog") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4213,7 +4110,7 @@ var product_catalog_default = defineScreen({
       (device) => stack([
         h1("Product catalog"),
         copy("Browse all products"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Product catalog.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Product catalog.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("product-catalog") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("product-catalog") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4235,10 +4132,9 @@ var product_detail_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Product detail"),
         copy("One item to buy"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Product detail.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("product-detail") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("product-detail") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4251,10 +4147,9 @@ var product_detail_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Product detail"),
         copy("One item to buy"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Product detail.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("product-detail") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("product-detail") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4269,7 +4164,7 @@ var product_detail_default = defineScreen({
       (device) => stack([
         h1("Product detail"),
         copy("One item to buy"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Product detail.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Product detail.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("product-detail") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("product-detail") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4291,10 +4186,9 @@ var profile_setup_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Profile setup"),
         copy("Collect name and role"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Profile setup.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("profile-setup") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("profile-setup") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4307,10 +4201,9 @@ var profile_setup_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Profile setup"),
         copy("Collect name and role"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Profile setup.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("profile-setup") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("profile-setup") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4325,7 +4218,7 @@ var profile_setup_default = defineScreen({
       (device) => stack([
         h1("Profile setup"),
         copy("Collect name and role"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Profile setup.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Profile setup.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("profile-setup") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("profile-setup") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4347,10 +4240,9 @@ var pull_refresh_list_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Refresh list"),
         copy("Pull to refresh pattern"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Refresh list.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("pull-refresh-list") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("pull-refresh-list") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4363,10 +4255,9 @@ var pull_refresh_list_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Refresh list"),
         copy("Pull to refresh pattern"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Refresh list.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("pull-refresh-list") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("pull-refresh-list") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4388,10 +4279,9 @@ var record_detail_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Detail"),
         copy("View one record"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Detail.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("record-detail") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("record-detail") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4404,10 +4294,9 @@ var record_detail_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Detail"),
         copy("View one record"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Detail.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("record-detail") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("record-detail") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4422,7 +4311,7 @@ var record_detail_default = defineScreen({
       (device) => stack([
         h1("Detail"),
         copy("View one record"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Detail.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Detail.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("record-detail") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("record-detail") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4525,10 +4414,9 @@ var reset_password_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Save password", "Back to sign in"],
-      (device) => stack([
+      () => stack([
         h1("Reset password"),
         copy("Choose a new password"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Reset password.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("reset-password") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("reset-password") ? [field("Search")] : [],
         btn("Save password", "primary"),
@@ -4540,10 +4428,9 @@ var reset_password_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Save password", "Back to sign in"],
-      (device) => stack([
+      () => stack([
         h1("Reset password"),
         copy("Choose a new password"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Reset password.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("reset-password") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("reset-password") ? [field("Search")] : [],
         btn("Save password", "primary"),
@@ -4558,7 +4445,7 @@ var reset_password_default = defineScreen({
       (device) => stack([
         h1("Reset password"),
         copy("Choose a new password"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Reset password.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Reset password.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("reset-password") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("reset-password") ? [field("Search")] : [],
         btn("Save password", "primary"),
@@ -4580,10 +4467,9 @@ var returns_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Returns"),
         copy("Start a return request"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Returns.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("returns") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("returns") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4596,10 +4482,9 @@ var returns_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Returns"),
         copy("Start a return request"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Returns.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("returns") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("returns") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4621,10 +4506,9 @@ var search_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Search"),
         copy("Find products or content"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Search.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("search") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("search") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4637,10 +4521,9 @@ var search_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Search"),
         copy("Find products or content"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Search.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("search") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("search") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4655,7 +4538,7 @@ var search_default = defineScreen({
       (device) => stack([
         h1("Search"),
         copy("Find products or content"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Search.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Search.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("search") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("search") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4677,10 +4560,9 @@ var search_results_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Search results"),
         copy("Query matches"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Search results.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("search-results") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("search-results") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4693,10 +4575,9 @@ var search_results_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Search results"),
         copy("Query matches"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Search results.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("search-results") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("search-results") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4718,10 +4599,9 @@ var settings_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Settings"),
         copy("Account preferences"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Settings.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4734,10 +4614,9 @@ var settings_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Settings"),
         copy("Account preferences"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Settings.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4752,7 +4631,7 @@ var settings_default = defineScreen({
       (device) => stack([
         h1("Settings"),
         copy("Account preferences"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Settings.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Settings.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4774,10 +4653,9 @@ var settings_billing_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Billing"),
         copy("Plan and invoices"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Billing.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings-billing") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings-billing") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4790,10 +4668,9 @@ var settings_billing_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Billing"),
         copy("Plan and invoices"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Billing.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings-billing") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings-billing") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4815,10 +4692,9 @@ var settings_security_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Security"),
         copy("Password and 2FA"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Security.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings-security") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings-security") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4831,10 +4707,9 @@ var settings_security_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Security"),
         copy("Password and 2FA"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Security.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings-security") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings-security") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4856,10 +4731,9 @@ var settings_team_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Team"),
         copy("Members and roles"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Team.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings-team") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings-team") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4872,10 +4746,9 @@ var settings_team_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Team"),
         copy("Members and roles"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Team.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("settings-team") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("settings-team") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4897,10 +4770,9 @@ var splash_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Splash"),
         copy("App launch screen"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Splash.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("splash") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("splash") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4913,10 +4785,9 @@ var splash_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Splash"),
         copy("App launch screen"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Splash.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("splash") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("splash") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4938,10 +4809,9 @@ var subscription_cancel_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Cancel subscription"),
         copy("Offboarding from paid plan"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Cancel subscription.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("subscription-cancel") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("subscription-cancel") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4954,10 +4824,9 @@ var subscription_cancel_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Cancel subscription"),
         copy("Offboarding from paid plan"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Cancel subscription.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("subscription-cancel") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("subscription-cancel") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4979,10 +4848,9 @@ var tab_shell_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("App shell"),
         copy("Tab bar navigation"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for App shell.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("tab-shell") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("tab-shell") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -4995,10 +4863,9 @@ var tab_shell_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("App shell"),
         copy("Tab bar navigation"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for App shell.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("tab-shell") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("tab-shell") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5020,10 +4887,9 @@ var ticket_submitted_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Ticket sent"),
         copy("Confirmation"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Ticket sent.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("ticket-submitted") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("ticket-submitted") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5036,10 +4902,9 @@ var ticket_submitted_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Ticket sent"),
         copy("Confirmation"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Ticket sent.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("ticket-submitted") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("ticket-submitted") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5061,10 +4926,9 @@ var two_factor_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Two-factor auth"),
         copy("Enter a second factor code"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Two-factor auth.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("two-factor") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("two-factor") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5077,10 +4941,9 @@ var two_factor_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Two-factor auth"),
         copy("Enter a second factor code"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Two-factor auth.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("two-factor") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("two-factor") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5095,7 +4958,7 @@ var two_factor_default = defineScreen({
       (device) => stack([
         h1("Two-factor auth"),
         copy("Enter a second factor code"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Two-factor auth.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Two-factor auth.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("two-factor") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("two-factor") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5117,10 +4980,9 @@ var upgrade_paywall_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Upgrade"),
         copy("Pro feature gate"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Upgrade.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("upgrade-paywall") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("upgrade-paywall") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5133,10 +4995,9 @@ var upgrade_paywall_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Upgrade"),
         copy("Pro feature gate"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Upgrade.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("upgrade-paywall") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("upgrade-paywall") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5158,10 +5019,9 @@ var user_profile_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Profile"),
         copy("Public user page"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Profile.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("user-profile") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("user-profile") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5174,10 +5034,9 @@ var user_profile_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Profile"),
         copy("Public user page"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Profile.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("user-profile") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("user-profile") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5199,10 +5058,9 @@ var verify_email_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Verify email"),
         copy("Confirm email or phone"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Verify email.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("verify-email") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("verify-email") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5215,10 +5073,9 @@ var verify_email_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Verify email"),
         copy("Confirm email or phone"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Verify email.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("verify-email") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("verify-email") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5233,7 +5090,7 @@ var verify_email_default = defineScreen({
       (device) => stack([
         h1("Verify email"),
         copy("Confirm email or phone"),
-        ...device !== "phone" && true ? [card("Highlight", "Visual or summary for Verify email.", "elevated")] : [],
+        ...device !== "phone" ? [card("Highlight", "Visual or summary for Verify email.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("verify-email") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("verify-email") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5255,10 +5112,9 @@ var wishlist_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Wishlist"),
         copy("Saved items"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Wishlist.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("wishlist") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("wishlist") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5271,10 +5127,9 @@ var wishlist_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Wishlist"),
         copy("Saved items"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Wishlist.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("wishlist") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("wishlist") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5296,10 +5151,9 @@ var workspace_create_default = defineScreen({
       "Classic",
       "Standard layout",
       ["Continue", "Back", "Save"],
-      (device) => stack([
+      () => stack([
         h1("Create workspace"),
         copy("Name a team workspace"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Create workspace.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("workspace-create") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("workspace-create") ? [field("Search")] : [],
         btn("Continue", "primary"),
@@ -5312,10 +5166,9 @@ var workspace_create_default = defineScreen({
       "Compact",
       "Tighter spacing",
       ["Continue", "Back"],
-      (device) => stack([
+      () => stack([
         h1("Create workspace"),
         copy("Name a team workspace"),
-        ...device !== "phone" && false ? [card("Highlight", "Visual or summary for Create workspace.", "elevated")] : [],
         ...["login", "register", "forgot-password", "reset-password", "verify-email", "change-credentials", "profile-setup", "booking-details", "contact-support", "form-create", "checkout", "payment", "generic-form"].includes("workspace-create") ? [field("Email"), field("Password")] : [],
         ...["search", "product-catalog", "help-center", "feed", "list"].includes("workspace-create") ? [field("Search")] : [],
         btn("Continue", "primary"),

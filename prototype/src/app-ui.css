@@ -591,3 +591,77 @@
 	border-color: var(--bx-accent);
 	box-shadow: 0 0 0 4px var(--bx-accent-ring);
 }
+
+/* ---------- Admin ---------- */
+
+.admin h2 {
+	margin: 2rem 0 0.5rem;
+	font-size: 1.25rem;
+}
+
+.admin__totals {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 1rem;
+	margin: 1.25rem 0 0;
+}
+
+.admin__totals dt {
+	font-size: 0.8125rem;
+	color: var(--bx-text-3);
+}
+
+.admin__totals dd {
+	margin: 0.2rem 0 0;
+	font-size: 1.75rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.admin__notice {
+	margin: 0 0 0.5rem;
+	min-height: 1.5em;
+}
+
+.admin .table-wrap {
+	background: var(--bf-theme-surface-1);
+}
+
+.admin__table td {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+table.admin__table tbody th {
+	min-width: 13rem;
+	background: none;
+}
+
+.admin__table th > span {
+	display: block;
+	font-weight: 400;
+	color: var(--bx-text-3);
+}
+
+.admin__plan {
+	text-transform: capitalize;
+}
+
+.admin__more {
+	margin-top: 1rem;
+}
+
+.admin__log {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.admin__log li {
+	padding: 0.5rem 0;
+}
+
+.admin__log time {
+	margin-left: 0.75rem;
+	color: var(--bx-text-3);
+}

@@ -19,8 +19,9 @@ export async function findAccountToken(pool: pg.Pool, bearerToken: string): Prom
 	if (!bearerToken.startsWith('bf_acc_')) return null;
 	const { rows } = await pool.query<AccountTokenRow>(
 		`
-    SELECT * FROM user_api_tokens
-    WHERE token_hash = $1 AND revoked_at IS NULL
+    SELECT t.* FROM user_api_tokens t
+    INNER JOIN users u ON u.id = t.owner_user_id
+    WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND u.suspended_at IS NULL
     `,
 		[hashToken(bearerToken)],
 	);

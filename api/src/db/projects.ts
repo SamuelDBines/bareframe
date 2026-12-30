@@ -381,7 +381,8 @@ export async function findProjectToken(pool: pg.Pool, bearerToken: string) {
     SELECT t.*, p.owner_user_id
     FROM project_api_tokens t
     INNER JOIN projects p ON p.id = t.project_id
-    WHERE t.token_hash = $1 AND t.revoked_at IS NULL
+    INNER JOIN users u ON u.id = p.owner_user_id
+    WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND u.suspended_at IS NULL
     `,
 		[hashToken(bearerToken)],
 	);

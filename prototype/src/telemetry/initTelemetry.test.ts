@@ -38,6 +38,10 @@ describe('loadTelemetry', () => {
 		expect((await visit('bareframe.org', '/')).scripts).toHaveLength(0);
 	});
 
+	it('stays out of the admin panel', async () => {
+		expect((await visit('bareframe.org', '/admin')).scripts).toHaveLength(0);
+	});
+
 	it('waits until the visitor leaves a shared link', async () => {
 		const { scripts, loadTelemetry } = await visit('bareframe.org', '/share/private-token');
 		expect(scripts).toHaveLength(0);

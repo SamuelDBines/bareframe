@@ -29,6 +29,7 @@ export const testConfig: Config = {
 	githubInstallAppSlug: null,
 	telemetryUrl: null,
 	telemetrySecret: null,
+	adminEmails: [],
 };
 
 export async function setupTestDb(pool: pg.Pool): Promise<void> {
@@ -53,6 +54,7 @@ export async function setupTestDb(pool: pg.Pool): Promise<void> {
     await pool.query('DROP TABLE IF EXISTS user_plan_usage CASCADE');
     await pool.query('DROP TABLE IF EXISTS ai_generation_usage CASCADE');
     await pool.query('DROP TABLE IF EXISTS screen_designs CASCADE');
+		await pool.query('DROP TABLE IF EXISTS admin_actions CASCADE');
 		await pool.query('DROP TABLE IF EXISTS sessions CASCADE');
 		await pool.query('DROP TABLE IF EXISTS users CASCADE');
 		await pool.query('DROP TABLE IF EXISTS schema_migrations CASCADE');

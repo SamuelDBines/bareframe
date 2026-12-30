@@ -200,8 +200,9 @@ export function createPublicShareRouter(pool: pg.Pool) {
     const token = c.req.param('token');
     const { hashToken } = await import('../auth/crypto.js');
     const { rows } = await pool.query(
-      `SELECT id, name, version, document, updated_at FROM projects
-       WHERE share_token_hash = $1 OR share_token_hash = $2`,
+      `SELECT p.id, p.name, p.version, p.document, p.updated_at FROM projects p
+       INNER JOIN users u ON u.id = p.owner_user_id
+       WHERE (p.share_token_hash = $1 OR p.share_token_hash = $2) AND u.suspended_at IS NULL`,
       [token, hashToken(token)],
     );
     const project = rows[0];

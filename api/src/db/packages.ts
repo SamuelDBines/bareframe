@@ -173,7 +173,9 @@ export async function setPackageShareToken(pool: pg.Pool, packageId: string, tok
 
 export async function getPackageByShareToken(pool: pg.Pool, token: string) {
   const { rows } = await pool.query<ProductPackageRow>(
-    `SELECT * FROM product_packages WHERE share_token = $1 OR share_token_hash = $2`,
+    `SELECT k.* FROM product_packages k
+     INNER JOIN users u ON u.id = k.owner_user_id
+     WHERE (k.share_token = $1 OR k.share_token_hash = $2) AND u.suspended_at IS NULL`,
     [token, hashToken(token)],
   );
   return rows[0] ?? null;

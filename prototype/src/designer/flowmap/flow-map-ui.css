@@ -862,15 +862,16 @@
 	display: flex;
 	justify-content: center;
 	overflow: hidden;
+	/* Here rather than on the device, whose shadow this would cut square. */
+	box-shadow:
+		0 0 0 2px rgb(255 255 255 / 8%),
+		0 40px 100px rgb(0 0 0 / 50%);
 }
 
 .proto__device {
 	position: relative;
 	box-sizing: border-box;
 	background: #1b1838;
-	box-shadow:
-		0 0 0 2px rgb(255 255 255 / 8%),
-		0 40px 100px rgb(0 0 0 / 50%);
 }
 
 .proto__device--desktop {
@@ -882,6 +883,11 @@
 	overscroll-behavior: contain;
 	background: #fff;
 	box-sizing: border-box;
+}
+
+/* Like the real thing: no scrollbar, which would also take width from the page and stick out of the round corners. */
+.proto__device:not(.proto__device--desktop) > .proto__screen {
+	scrollbar-width: none;
 }
 
 .proto__flow {

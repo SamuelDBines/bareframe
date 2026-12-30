@@ -30,6 +30,9 @@ export const testConfig: Config = {
 	telemetryUrl: null,
 	telemetrySecret: null,
 	adminEmails: [],
+	relayEmailApiKey: null,
+	emailFrom: null,
+	relayEmailUrl: 'https://relayemail.test',
 };
 
 export async function setupTestDb(pool: pg.Pool): Promise<void> {
@@ -54,6 +57,7 @@ export async function setupTestDb(pool: pg.Pool): Promise<void> {
     await pool.query('DROP TABLE IF EXISTS user_plan_usage CASCADE');
     await pool.query('DROP TABLE IF EXISTS ai_generation_usage CASCADE');
     await pool.query('DROP TABLE IF EXISTS screen_designs CASCADE');
+		await pool.query('DROP TABLE IF EXISTS login_codes CASCADE');
 		await pool.query('DROP TABLE IF EXISTS admin_actions CASCADE');
 		await pool.query('DROP TABLE IF EXISTS sessions CASCADE');
 		await pool.query('DROP TABLE IF EXISTS users CASCADE');
@@ -79,6 +83,7 @@ export function mockGitHubUser(overrides: Partial<GitHubUser> = {}): GitHubUser 
 		name: 'The Octocat',
 		avatar_url: 'https://avatars.githubusercontent.com/u/583231',
 		email: 'octocat@github.com',
+		emailVerified: true,
 		...overrides,
 	};
 }

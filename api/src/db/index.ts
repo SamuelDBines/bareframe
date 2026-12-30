@@ -1,15 +1,18 @@
 import type pg from 'pg';
 import type { Config } from '../config.js';
 import { createPoolFromDatabaseUrl } from './pool.js';
+import { lockEmail } from './loginCodes.js';
 import { mapUserRow } from './normalize.js';
 
 export type UserRow = {
 	id: number;
-	github_id: string;
+	/** Null for someone who signed up by email. */
+	github_id: string | null;
 	login: string;
 	name: string | null;
 	avatar_url: string | null;
 	email: string | null;
+	email_verified: boolean;
 	created_at: Date;
 	updated_at: Date;
 	last_seen_at: Date | null;
@@ -30,26 +33,48 @@ export async function upsertUser(
 		name: string | null;
 		avatarUrl: string | null;
 		email: string | null;
+		emailVerified: boolean;
 	},
 ): Promise<UpsertUserResult> {
-	const { rows } = await pool.query<UserRow & { created: boolean }>(
-		`
-    INSERT INTO users (github_id, login, name, avatar_url, email, updated_at)
-    VALUES ($1, $2, $3, $4, $5, NOW())
+	const client = await pool.connect();
+	try {
+		await client.query('BEGIN');
+		if (data.email && data.emailVerified) {
+			// Someone who signed up by email keeps that account when they come back with GitHub.
+			const email = data.email.toLowerCase();
+			await lockEmail(client, email);
+			await client.query(
+				`UPDATE users SET github_id = $1
+         WHERE id = (SELECT id FROM users WHERE LOWER(email) = $2 AND email_verified AND github_id IS NULL ORDER BY id LIMIT 1)
+           AND NOT EXISTS (SELECT 1 FROM users WHERE github_id = $1)`,
+				[data.githubId, email],
+			);
+		}
+		const { rows } = await client.query<UserRow & { created: boolean }>(
+			`
+    INSERT INTO users (github_id, login, name, avatar_url, email, email_verified, updated_at)
+    VALUES ($1, $2, $3, $4, $5, $6, NOW())
     ON CONFLICT (github_id) DO UPDATE SET
       login = EXCLUDED.login,
       name = EXCLUDED.name,
       avatar_url = EXCLUDED.avatar_url,
       email = COALESCE(EXCLUDED.email, users.email),
+      email_verified = EXCLUDED.email_verified
+        OR (users.email_verified AND LOWER(COALESCE(EXCLUDED.email, users.email)) = LOWER(users.email)),
       updated_at = NOW()
     RETURNING *, (xmax = 0) AS created
     `,
-		[data.githubId, data.login, data.name, data.avatarUrl, data.email],
-	);
-	const row = rows[0]!;
-	const created = Boolean(row.created);
-	const { created: _c, ...userRow } = row;
-	return { user: mapUserRow(userRow as UserRow), created };
+			[data.githubId, data.login, data.name, data.avatarUrl, data.email, Boolean(data.email && data.emailVerified)],
+		);
+		await client.query('COMMIT');
+		const { created, ...userRow } = rows[0]!;
+		return { user: mapUserRow(userRow as UserRow), created: Boolean(created) };
+	} catch (e) {
+		await client.query('ROLLBACK');
+		throw e;
+	} finally {
+		client.release();
+	}
 }
 
 export async function createSession(
@@ -110,5 +135,6 @@ export function toPublicUser(row: UserRow) {
 		name: row.name,
 		avatarUrl: row.avatar_url,
 		email: row.email,
+		github: row.github_id !== null,
 	};
 }

@@ -15,6 +15,8 @@ export type AuthUser = {
 	name: string | null;
 	avatarUrl: string | null;
 	email: string | null;
+	/** Has signed in with GitHub, rather than only by email. */
+	github?: boolean;
 };
 
 type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'unavailable';
@@ -24,6 +26,8 @@ type AuthContextValue = {
 	user: AuthUser | null;
 	/** False when this workspace runs without AI; AI-only features are hidden rather than failing. */
 	aiAvailable: boolean;
+	/** True when people can sign in with a code sent by email, as well as with GitHub. */
+	emailSignIn: boolean;
 	refresh: () => Promise<void>;
 	signOut: () => Promise<void>;
 };
@@ -49,17 +53,18 @@ async function probeApiAvailable(): Promise<boolean> {
 	}
 }
 
-async function fetchMe(): Promise<{ user: AuthUser | null; aiAvailable: boolean }> {
+async function fetchMe(): Promise<{ user: AuthUser | null; aiAvailable: boolean; emailSignIn: boolean }> {
 	const res = await fetch('/api/me', { credentials: 'include' });
 	if (!res.ok) throw new Error(`me ${res.status}`);
-	const data = (await res.json()) as { user: AuthUser | null; features?: { ai?: boolean } };
-	return { user: data.user ?? null, aiAvailable: data.features?.ai !== false };
+	const data = (await res.json()) as { user: AuthUser | null; features?: { ai?: boolean; emailSignIn?: boolean } };
+	return { user: data.user ?? null, aiAvailable: data.features?.ai !== false, emailSignIn: data.features?.emailSignIn === true };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
 	const [status, setStatus] = useState<AuthStatus>('loading');
 	const [user, setUser] = useState<AuthUser | null>(null);
 	const [aiAvailable, setAiAvailable] = useState(true);
+	const [emailSignIn, setEmailSignIn] = useState(false);
 
 	const refresh = useCallback(async () => {
 		try {
@@ -72,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 			const me = await fetchMe();
 			setUser(me.user);
 			setAiAvailable(me.aiAvailable);
+			setEmailSignIn(me.emailSignIn);
 			setStatus(me.user ? 'authenticated' : 'anonymous');
 		} catch {
 			setUser(null);
@@ -97,8 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const value = useMemo(
-		() => ({ status, user, aiAvailable, refresh, signOut }),
-		[status, user, aiAvailable, refresh, signOut],
+		() => ({ status, user, aiAvailable, emailSignIn, refresh, signOut }),
+		[status, user, aiAvailable, emailSignIn, refresh, signOut],
 	);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

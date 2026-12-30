@@ -552,6 +552,41 @@
 	margin-top: 0.75rem;
 }
 
+.auth-card__or {
+	margin: 1rem 0 !important;
+	font-size: 0.85rem;
+	color: var(--bx-text-3);
+}
+
+.email-sign-in {
+	width: 100%;
+	text-align: left;
+}
+
+.email-sign-in > p:first-child {
+	margin: 0 0 1rem;
+	overflow-wrap: anywhere;
+}
+
+.email-sign-in__message {
+	margin: 0.5rem 0;
+	min-height: 1.4em;
+	font-size: 0.85rem;
+	color: var(--bx-text-2);
+}
+
+.email-sign-in__message[data-error] {
+	color: var(--bx-danger, #b42318);
+}
+
+.email-sign-in__again {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+	margin-top: 0.75rem;
+}
+
 .auth-card__switch {
 	margin: 1.5rem 0 0 !important;
 	font-size: 0.9rem;

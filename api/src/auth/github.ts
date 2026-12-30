@@ -4,6 +4,8 @@ export type GitHubUser = {
 	name: string | null;
 	avatar_url: string | null;
 	email: string | null;
+	/** GitHub has checked that the email is theirs. */
+	emailVerified: boolean;
 };
 
 export type GitHubClient = {
@@ -73,12 +75,10 @@ export function createGitHubClient(
 			};
 
 			let email = user.email;
-			if (!email && emailsRes.ok) {
-				const emails = (await emailsRes.json()) as Array<{
-					email: string;
-					verified: boolean;
-					primary: boolean;
-				}>;
+			const emails = emailsRes.ok
+				? ((await emailsRes.json()) as Array<{ email: string; verified: boolean; primary: boolean }>)
+				: [];
+			if (!email) {
 				const primary = emails.find((e) => e.primary && e.verified);
 				const verified = emails.find((e) => e.verified);
 				email = primary?.email ?? verified?.email ?? null;
@@ -90,6 +90,7 @@ export function createGitHubClient(
 				name: user.name,
 				avatar_url: user.avatar_url,
 				email,
+				emailVerified: emails.some((e) => e.verified && e.email.toLowerCase() === email?.toLowerCase()),
 			};
 		},
 	};

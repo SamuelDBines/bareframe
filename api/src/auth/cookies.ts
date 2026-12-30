@@ -153,6 +153,8 @@ export type OAuthStatePayload = {
 	returnTo: string;
 	/** When `install`, the callback stores a repo-scoped token for repository pickers. */
 	purpose?: 'signin' | 'install';
+	/** Started from `/api/auth/github?test=1`: Telemetry leaves it out of the totals. */
+	test?: boolean;
 };
 
 export function setOAuthStateCookie(

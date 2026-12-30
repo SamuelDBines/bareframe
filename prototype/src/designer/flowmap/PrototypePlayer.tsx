@@ -395,7 +395,7 @@ export function PrototypePlayer({ onExit, viewportKind: controlledViewport, onVi
 						>
 						<div
 							className="proto__device-scale"
-							style={{ width: scaledDeviceW, height: scaledDeviceH }}
+							style={{ width: scaledDeviceW, height: scaledDeviceH, borderRadius: chromeStyle.radius * stageScale }}
 						>
 						<div
 							className={`proto__device proto__device--${viewportKind}`}

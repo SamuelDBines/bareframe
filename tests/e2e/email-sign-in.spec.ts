@@ -15,6 +15,7 @@ async function withApi(page: Page, emailSignIn: boolean) {
 			signedIn = route.request().postDataJSON().code === '123456';
 			return signedIn ? json({ ok: true }) : json({ error: 'wrong_code', message: 'That code is wrong or has expired.' }, 400);
 		}
+		if (path === '/api/account/tokens') return json({ tokens: [] });
 		return json([]);
 	});
 }

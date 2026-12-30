@@ -306,6 +306,9 @@ jobs:
       - name: Check for em/en dashes in authored content
         run: pnpm run check:no-em-dashes
 
+      - name: README opens with the same line as the site
+        run: pnpm run check:readme
+
       - name: Playwright lockstep (npm vs Docker base)
         run: pnpm run check:playwright-lockstep
 

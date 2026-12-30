@@ -114,3 +114,13 @@ test('a button that goes nowhere says so', async ({ page }) => {
 	await screen.getByRole('button', { name: 'My bookings' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'My bookings' })).toContainText('isn’t linked to a page yet');
 });
+
+test('the phone scrolls without a scrollbar sticking out of its round corners', async ({ page }) => {
+	const screen = await play(page, 'find-a-walk');
+	await page.getByTestId('prototype-player').getByRole('button', { name: 'Mobile' }).click();
+	const seen = await screen.evaluate((el) => {
+		el.scrollTop = 40;
+		return { bar: (el as HTMLElement).offsetWidth - el.clientWidth, style: getComputedStyle(el).scrollbarWidth, scrolled: el.scrollTop };
+	});
+	expect(seen).toEqual({ bar: 0, style: 'none', scrolled: 40 });
+});

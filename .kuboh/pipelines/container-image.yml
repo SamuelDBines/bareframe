@@ -29,7 +29,8 @@ jobs:
       - id: build
         uses: kuboh/build-image@v1
         with:
-          context: api
+          image: ghcr.io/samueldbines/bareframe-api
+          file: api/Dockerfile
           tags: ${{ github.sha }},latest
           push: ${{ github.event_name != 'pull_request' }}
 
@@ -43,7 +44,8 @@ jobs:
       - id: build
         uses: kuboh/build-image@v1
         with:
-          context: designer
+          image: ghcr.io/samueldbines/bareframe-designer
+          file: designer/Dockerfile
           tags: ${{ github.sha }},latest
           push: ${{ github.event_name != 'pull_request' }}
 
@@ -57,7 +59,8 @@ jobs:
       - id: build
         uses: kuboh/build-image@v1
         with:
-          context: mcp
+          image: ghcr.io/samueldbines/bareframe-mcp
+          file: mcp/Dockerfile
           tags: ${{ github.sha }},latest
           push: ${{ github.event_name != 'pull_request' }}
 
@@ -71,6 +74,7 @@ jobs:
       - id: build
         uses: kuboh/build-image@v1
         with:
-          context: render
+          image: ghcr.io/samueldbines/bareframe-render
+          file: render/Dockerfile
           tags: ${{ github.sha }},latest
           push: ${{ github.event_name != 'pull_request' }}

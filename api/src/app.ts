@@ -147,7 +147,9 @@ export function createApp(deps: AppDeps): Hono {
 		const llmConfigured =
 			config.llmAdapter === 'openai_compatible' &&
 			Boolean(config.llmApiKey && config.llmBaseUrl && config.llmModel);
-		const features = { ai: true, llm: llmConfigured };
+		// `ai` shows the AI check in the app; it needs a Claude key.
+		const ai = Boolean(config.anthropicApiKey) || config.llmAdapter === 'fixture';
+		const features = { ai, llm: llmConfigured };
 		const token = readSignedCookie(c, SESSION_COOKIE, config.sessionSecret);
 		if (!token) return c.json({ user: null, features });
 

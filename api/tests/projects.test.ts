@@ -4,9 +4,10 @@ import type { Server } from 'node:http';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createPool } from '../src/db/index.js';
-import { createProject, createProjectToken } from '../src/db/projects.js';
+import { createProject, createProjectToken, getProjectById } from '../src/db/projects.js';
 import { upsertUser } from '../src/db/index.js';
-import { setupTestDb } from '../src/test-utils.js';
+import { createTestApp, mockGitHubUser, setupTestDb } from '../src/test-utils.js';
+import { cookieHeaderFromResponse } from './helpers.js';
 import { resetProjectEventBusForTests } from '../src/projects/events.js';
 
 describe('designer projects API', () => {
@@ -78,5 +79,42 @@ describe('designer projects API', () => {
 		const project = (await getRes.json()) as { version: number; document: { project: { frames: unknown[] } } };
 		expect(project.version).toBe(2);
 		expect(project.document.project.frames.length).toBe(1);
+	});
+
+	it('needs a name, and renames from the list and from the designer', async () => {
+		const github = { exchangeCode: async () => 'token', fetchUser: async () => mockGitHubUser() };
+		const app = createTestApp(pool, github);
+		const start = await app.request('/api/auth/github?returnTo=/app');
+		const state = new URL(start.headers.get('location')!).searchParams.get('state')!;
+		const signedIn = await app.request(`/api/auth/github/callback?code=ok&state=${encodeURIComponent(state)}`, {
+			headers: { Cookie: cookieHeaderFromResponse(start) },
+		});
+		const Cookie = cookieHeaderFromResponse(signedIn);
+		const send = (method: string, path: string, body: unknown) =>
+			app.request(`/api/projects${path}`, { method, headers: { Cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+		type Saved = { id: string; name: string; version: number; document: { project: { name: string } } };
+		const read = async (id: string) => (await (await app.request(`/api/projects/${id}`, { headers: { Cookie } })).json()) as Saved;
+
+		expect((await send('POST', '', { name: '   ' })).status).toBe(400);
+		const { id } = (await (await send('POST', '', { name: ' Walks ' })).json()) as Saved;
+		expect((await read(id)).name).toBe('Walks');
+
+		expect((await send('PATCH', `/${id}`, { name: ' ' })).status).toBe(400);
+		expect(await (await send('PATCH', `/${id}`, { name: ' Weekend walks ' })).json()).toEqual({ name: 'Weekend walks', version: 2 });
+		const renamed = await read(id);
+		expect(renamed).toMatchObject({ name: 'Weekend walks', version: 2, document: { project: { name: 'Weekend walks' } } });
+
+		const save = (name: string, baseVersion: number) =>
+			send('PUT', `/${id}/document`, { document: { ...renamed.document, project: { ...renamed.document.project, name } }, baseVersion });
+		expect((await save('Trailhead', 2)).status).toBe(200);
+		expect(await read(id)).toMatchObject({ name: 'Trailhead', version: 3, document: { project: { name: 'Trailhead' } } });
+		// A blank name keeps the one it had.
+		expect((await save('', 3)).status).toBe(200);
+		expect((await read(id)).name).toBe('Trailhead');
+
+		const other = await upsertUser(pool, { githubId: 77, login: 'other', name: 'Other', avatarUrl: null, email: null });
+		const theirs = await createProject(pool, other.user.id, 'Theirs');
+		expect((await send('PATCH', `/${theirs.id}`, { name: 'Mine now' })).status).toBeGreaterThanOrEqual(403);
+		expect((await getProjectById(pool, theirs.id))!.name).toBe('Theirs');
 	});
 });

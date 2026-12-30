@@ -39,9 +39,6 @@ async function mockProject(page: Page) {
 }
 
 async function openFlowMap(page: Page) {
-	await page.addInitScript(() => {
-		localStorage.setItem('bareframe.flowMapTour.v1', JSON.stringify({ dismissed: true }));
-	});
 	await page.goto(`/#/app/project/${PROJECT_ID}`);
 	await expect(page.getByTestId('flow-map-workspace')).toBeVisible({ timeout: 30_000 });
 }
@@ -49,7 +46,8 @@ async function openFlowMap(page: Page) {
 test('map preview device switch changes card breakpoint', async ({ page }) => {
 	await mockProject(page);
 	await openFlowMap(page);
-	await expect(page.getByTestId('design-bar')).toBeVisible();
+	await page.getByTestId('view-journey').click();
+	await page.getByTestId('device-viewport-switch').getByRole('button', { name: /Mobile/i }).click();
 	const card = page.locator('[data-map-preview-device]').first();
 	await expect(card).toHaveAttribute('data-map-preview-device', 'phone');
 	await page.getByTestId('device-viewport-switch').getByRole('button', { name: /Tablet/i }).click();

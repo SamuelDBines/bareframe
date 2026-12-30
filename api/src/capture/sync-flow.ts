@@ -6,7 +6,7 @@ import {
 	type ProjectDocument,
 } from '@bareframe/designer-core';
 import { isValidComponentSlug } from '../catalog/components.js';
-import { assertScreenCountForUser } from '../plans/limits.js';
+import { assertScreenCount } from '../plans/limits.js';
 import {
 	assertProjectAccess,
 	getProjectById,
@@ -102,8 +102,7 @@ export async function syncCaptureFlowMap(
 		const imported = applyImportScreenshots(document, mapped.shots, mapped.links, ctx, { pageId: pageId! });
 		document = imported.document;
 
-		const ownerId = actor.userId;
-		await assertScreenCountForUser(pool, ownerId, document);
+		assertScreenCount(document);
 
 		const newVersion = project.version + 1;
 		await client.query(

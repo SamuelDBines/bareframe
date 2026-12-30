@@ -235,7 +235,8 @@ test.describe('designer canvas', () => {
 		expect(overflowX).toBe(false);
 		await page.getByRole('button', { name: 'Pages' }).click();
 		await expect(page.locator('.designer-sidebar')).toBeVisible();
-		await page.getByRole('button', { name: 'Close panel' }).click({ force: true });
+		// The part of the page still showing beside the open panel.
+		await page.getByRole('button', { name: 'Close panel' }).click({ position: { x: 350, y: 500 } });
 		await expect(page.locator('.designer-workspace-v2')).toHaveAttribute('data-mobile-panel', 'none');
 	});
 });

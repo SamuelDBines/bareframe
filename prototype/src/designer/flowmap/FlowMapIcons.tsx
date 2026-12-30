@@ -10,40 +10,6 @@ function Base({ size = 18, children, ...rest }: IconProps & { children: ReactNod
 	);
 }
 
-export function IconAddScreen(props: IconProps) {
-	return (
-		<Base {...props}>
-			<rect x="5" y="3" width="14" height="18" rx="2.5" stroke="currentColor" strokeWidth="1.75" />
-			<path d="M12 8v8M8 12h8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-		</Base>
-	);
-}
-
-export function IconConnect(props: IconProps) {
-	return (
-		<Base {...props}>
-			<circle cx="6" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.75" />
-			<circle cx="18" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.75" />
-			<path d="M8.5 12h7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-			<path d="M14 10l2 2-2 2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-		</Base>
-	);
-}
-
-export function IconTrash(props: IconProps) {
-	return (
-		<Base {...props}>
-			<path
-				d="M9 4h6M5 7h14M8 7l1 13h6l1-13"
-				stroke="currentColor"
-				strokeWidth="1.75"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-			/>
-		</Base>
-	);
-}
-
 export function IconShare(props: IconProps) {
 	return (
 		<Base {...props}>
@@ -61,78 +27,6 @@ export function IconPlay(props: IconProps) {
 	return (
 		<Base {...props}>
 			<path d="M8 6.5v11l9-5.5-9-5.5Z" fill="currentColor" />
-		</Base>
-	);
-}
-
-export function IconFigma(props: IconProps) {
-	return (
-		<Base {...props}>
-			<path
-				d="M8 4h4a3 3 0 0 1 0 6H8V4Zm0 6h4a3 3 0 1 1 0 6H8v-6Zm0 6h4a3 3 0 0 1-3 2.82V20a3 3 0 0 1-6 0v-1.18A3 3 0 0 1 8 16Z"
-				fill="currentColor"
-			/>
-		</Base>
-	);
-}
-
-export function IconMore(props: IconProps) {
-	return (
-		<Base {...props}>
-			<circle cx="6" cy="12" r="1.5" fill="currentColor" />
-			<circle cx="12" cy="12" r="1.5" fill="currentColor" />
-			<circle cx="18" cy="12" r="1.5" fill="currentColor" />
-		</Base>
-	);
-}
-
-export function IconHelp(props: IconProps) {
-	return (
-		<Base {...props}>
-			<circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" />
-			<path
-				d="M9.5 9.2a2.8 2.8 0 0 1 5.3 1c0 1.8-2.8 1.6-2.8 3.3"
-				stroke="currentColor"
-				strokeWidth="1.75"
-				strokeLinecap="round"
-			/>
-			<circle cx="12" cy="17" r="1" fill="currentColor" />
-		</Base>
-	);
-}
-
-export function IconUpgrade(props: IconProps) {
-	return (
-		<Base {...props}>
-			<path d="M12 4v16M12 4l-4 4M12 4l4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-		</Base>
-	);
-}
-
-export function IconNotes(props: IconProps) {
-	return (
-		<Base {...props}>
-			<path
-				d="M6 5h12v14H6V5z"
-				stroke="currentColor"
-				strokeWidth="1.75"
-				strokeLinejoin="round"
-			/>
-			<path d="M8.5 9h7M8.5 12.5h5.5M8.5 16h7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-		</Base>
-	);
-}
-
-export function IconSparkle(props: IconProps) {
-	return (
-		<Base {...props}>
-			<path
-				d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6L5.7 9.8l4.6-1.7L12 3.5z"
-				stroke="currentColor"
-				strokeWidth="1.6"
-				strokeLinejoin="round"
-			/>
-			<path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z" fill="currentColor" />
 		</Base>
 	);
 }
@@ -160,6 +54,48 @@ export function IconDesktop(props: IconProps) {
 		<Base {...props}>
 			<rect x="2.5" y="4" width="19" height="12.5" rx="2" stroke="currentColor" strokeWidth="1.75" />
 			<path d="M9 20.5h6M12 16.5v4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+		</Base>
+	);
+}
+
+export function IconUndo(props: IconProps) {
+	return (
+		<Base {...props}>
+			<path d="M9 7L4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+		</Base>
+	);
+}
+
+export function IconRedo(props: IconProps) {
+	return (
+		<Base {...props}>
+			<path d="M15 7l4.5 4.5L15 16M19 11.5h-9a5 5 0 0 0 0 10h2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+		</Base>
+	);
+}
+
+export function IconPencil(props: IconProps) {
+	return (
+		<Base {...props}>
+			<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20Z" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+		</Base>
+	);
+}
+
+export function IconBlocks(props: IconProps) {
+	return (
+		<Base {...props}>
+			<path d="M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.5 4v7M13 7.5h7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+		</Base>
+	);
+}
+
+export function IconSettings(props: IconProps) {
+	return (
+		<Base {...props}>
+			<path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+			<circle cx="16" cy="7" r="2.5" stroke="currentColor" strokeWidth="1.75" />
+			<circle cx="8" cy="17" r="2.5" stroke="currentColor" strokeWidth="1.75" />
 		</Base>
 	);
 }

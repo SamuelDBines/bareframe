@@ -8,8 +8,8 @@ import { DesignerCloudSync } from './DesignerCloudSync';
 import { DesignerProvider, useDesigner } from './store';
 import { useDesignerEditorChrome } from './useDesignerEditorChrome';
 import { AppCanvasChromeProvider, useAppCanvasChrome, type AppCanvasChromeValue } from './AppCanvasChrome';
-import { DemoReviewCameraFit } from './DemoReviewCameraFit';
 import { ReviewProvider } from '../app/ReviewContext';
+import type { ReviewIssue } from '../app/reviewApi';
 import type { ReactNode } from 'react';
 
 function WorkspaceInner({
@@ -71,12 +71,11 @@ function WorkspaceInner({
 type DesignerWorkspaceProps = {
 	projectId?: string;
 	readOnly?: boolean;
-	demoReview?: boolean;
 	compactChrome?: boolean;
 	appChrome?: AppCanvasChromeValue;
 	initialDocument?: import('@bareframe/designer-core').ProjectDocument | null;
 	/** Enables AI review flags on the map (shared with `aside`). */
-	review?: { projectId?: string; demo?: boolean };
+	review?: { projectId?: string; demo?: boolean; demoIssues?: ReviewIssue[] };
 	/** Side panel rendered inside the designer providers, beside the canvas. */
 	aside?: ReactNode;
 	openPrototypeOnMount?: boolean;
@@ -90,7 +89,6 @@ type DesignerWorkspaceProps = {
 export function DesignerWorkspace({
 	projectId,
 	readOnly,
-	demoReview,
 	compactChrome,
 	appChrome,
 	initialDocument,
@@ -109,9 +107,9 @@ export function DesignerWorkspace({
 
 	const inner = (
 		<WorkspaceInner
-			compactChrome={compactChrome ?? Boolean(demoReview)}
-			flowMap={compactChrome ?? Boolean(demoReview)}
-			readOnly={readOnly ?? demoReview}
+			compactChrome={compactChrome}
+			flowMap={compactChrome}
+			readOnly={readOnly}
 			openPrototypeOnMount={openPrototypeOnMount}
 			prototypeStartFrameId={prototypeStartFrameId}
 			prototypeOnly={prototypeOnly}
@@ -124,12 +122,10 @@ export function DesignerWorkspace({
 				<DesignerCloudSync
 					projectId={projectId}
 					readOnly={readOnly}
-					demoReview={demoReview}
 					initialDocument={initialDocument}
 				/>
-				{demoReview ? <DemoReviewCameraFit useFlowMap={compactChrome ?? Boolean(demoReview)} /> : null}
 				{review ? (
-					<ReviewProvider projectId={review.projectId} demo={review.demo}>
+					<ReviewProvider projectId={review.projectId} demo={review.demo} demoIssues={review.demoIssues}>
 						{withAside(inner, aside)}
 					</ReviewProvider>
 				) : (

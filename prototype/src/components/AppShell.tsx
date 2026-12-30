@@ -8,7 +8,6 @@ import { UserMenu } from './UserMenu';
 const MARKETING_NAV = [
 	{ to: '/', label: 'Product', end: true },
 	{ to: '/examples', label: 'Examples' },
-	{ to: '/pricing', label: 'Pricing' },
 	{ to: '/components', label: 'Components' },
 ];
 
@@ -65,7 +64,6 @@ export function AppShell() {
 							Projects
 						</NavLink>
 						<NavLink to="/examples">Examples</NavLink>
-						<NavLink to="/pricing">Pricing</NavLink>
 					</nav>
 				) : (
 					<nav className="bx-nav" aria-label="Main">

@@ -62,6 +62,9 @@ function renderNode(
 	if (node.type === 'text') {
 		return `<p data-node-id="${node.id}">${escapeHtml(node.content?.text ?? '')}</p>`;
 	}
+	if (node.type === 'image' && !node.image?.assetId) {
+		return `<div data-node-id="${node.id}" role="img" aria-label="${escapeHtml(node.image?.alt ?? 'Picture')}" style="aspect-ratio:16/9;background:#e2e8f0"></div>`;
+	}
 	if (node.type === 'image' && node.image) {
 		return `<img data-node-id="${node.id}" alt="${escapeHtml(node.image.alt ?? '')}" src="asset://${node.image.assetId}" style="max-width:100%;display:block" />`;
 	}

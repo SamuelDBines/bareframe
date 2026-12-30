@@ -117,8 +117,8 @@ export function cameraToFitBounds(
 	const worldW = bounds.w + padding * 2;
 	const worldH = bounds.h + padding * 2;
 	const zoom = Math.min(2.5, Math.max(0.25, Math.min(viewW / worldW, viewH / worldH)));
-	const x = padding + (viewW - worldW * zoom) / 2 - bounds.x * zoom;
-	const y = padding + (viewH - worldH * zoom) / 2 - bounds.y * zoom;
+	const x = (viewW - bounds.w * zoom) / 2 - bounds.x * zoom;
+	const y = (viewH - bounds.h * zoom) / 2 - bounds.y * zoom;
 	return { x, y, zoom };
 }
 

@@ -1,8 +1,7 @@
-export type ProjectUpdateEvent = {
-	type: 'project_updated';
-	projectId: string;
-	version: number;
-};
+export type ProjectUpdateEvent =
+	| { type: 'project_updated'; projectId: string; version: number }
+	/** Someone's own AI saved a check of the pages. */
+	| { type: 'check_saved'; projectId: string };
 
 type Listener = (event: ProjectUpdateEvent) => void;
 
@@ -22,10 +21,15 @@ export function subscribeProject(projectId: string, listener: Listener): () => v
 }
 
 export function publishProjectUpdate(projectId: string, version: number) {
-	const set = listeners.get(projectId);
-	if (!set) return;
-	const event: ProjectUpdateEvent = { type: 'project_updated', projectId, version };
-	for (const listener of set) listener(event);
+	publish({ type: 'project_updated', projectId, version });
+}
+
+export function publishCheckSaved(projectId: string) {
+	publish({ type: 'check_saved', projectId });
+}
+
+function publish(event: ProjectUpdateEvent) {
+	for (const listener of listeners.get(event.projectId) ?? []) listener(event);
 }
 
 export function resetProjectEventBusForTests() {

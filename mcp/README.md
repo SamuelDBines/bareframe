@@ -10,11 +10,17 @@ No authentication on the public endpoint. Per-IP rate limits apply (`BAREFRAME_M
 ## Studio (authenticated writes)
 
 - **Endpoint:** `https://bareframe.org/mcp/studio`
-- **Auth:** `Authorization: Bearer bf_proj_…` (project token from Designer → Project settings)
+- **Auth:** `Authorization: Bearer <token>` (an account token from Account settings, `bf_acc_…`, or a project token, `bf_proj_…`)
 - **Backend:** proxies to `@bareframe/api` project routes (`BAREFRAME_API_URL` in the MCP deployment)
 - **Rate limit:** per token (`BAREFRAME_MCP_STUDIO_RATE_MAX`, default 120/min)
 
-Studio tools: `list_projects`, `get_project`, `create_canvas`, `add_screen`, `add_component`, `add_connector`, `add_annotation`, `update_node`, `delete_node`, `import_screenshots`, `get_upload_url`, `create_flow_map`, `screenshot_url`, `render_frame`, `list_recordings`, `build_flow_from_recording`, `list_notes`, `add_note`, `update_note`.
+To design a journey, use these. Pages are plain blocks (text, fields, buttons, `@bareframe/react` components), so an agent never works out positions. A `grid` block puts its children side by side, each taking a `span` of the columns, and an `image` block draws a placeholder until there is a picture:
+
+- `read_journey`: every page as blocks, and the links between them.
+- `design_pages`: add or change pages and link them, in one call. Anything it could not place comes back in `notes`. `theme` sets the look of every page, `grid` sets the columns they line up to, and any block takes `showOn` (`phone` or `larger`) to appear only at that size. A link's `when` (`{ question, answer }`) lets one button lead to different pages, a component's `example` and the project's `sample` set what the prototype fills fields in with.
+- `save_check`: save where people would get stuck. It shows beside the canvas and needs no Claude key on the server.
+
+Lower-level studio tools: `list_projects`, `get_project`, `create_canvas`, `add_screen`, `add_component`, `add_connector`, `add_annotation`, `update_node`, `delete_node`, `import_screenshots`, `get_upload_url`, `create_flow_map`, `screenshot_url`, `render_frame`, `list_recordings`, `build_flow_from_recording`, `list_notes`, `add_note`, `update_note`.
 
 ## Public read tools
 

@@ -26,6 +26,7 @@ export function resolveMapPreviewPage(
 	productDescription: string,
 	outgoingActions: string[],
 ): Page {
+	if (page.handEdited) return page;
 	const key = screenKeyForPage(page);
 	const spec = designs.get(`${key}:${device}`);
 	if (spec?.states?.default) {
@@ -34,12 +35,9 @@ export function resolveMapPreviewPage(
 	if (pageHasAuthoredNodes(page)) {
 		return page;
 	}
+	// A page nobody has described or designed yet is simply blank.
+	if (!page.brief) return page;
 	const fallback = buildTemplateFallbackPage(page, device, productDescription, outgoingActions);
 	if (fallback) return fallback;
 	return page;
-}
-
-/** A screen counts as designed once it has its own content or a design for this device, not a template preview. */
-export function hasScreenDesign(page: Page, device: DesignDevice, designs: Map<string, DesignSpec>): boolean {
-	return pageHasAuthoredNodes(page) || Boolean(designs.get(`${screenKeyForPage(page)}:${device}`)?.states?.default);
 }

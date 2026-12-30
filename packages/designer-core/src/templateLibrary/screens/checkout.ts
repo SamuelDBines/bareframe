@@ -13,13 +13,10 @@ export default defineScreen({
 			'Classic',
 			'Standard layout',
 			["Continue","Place order","Pay now"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Checkout'),
 					n.copy('Shipping and payment'),
-					...(device !== 'phone' && 'classic' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Checkout.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('checkout')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -34,13 +31,10 @@ export default defineScreen({
 			'Compact',
 			'Tighter spacing',
 			["Continue","Place order"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Checkout'),
 					n.copy('Shipping and payment'),
-					...(device !== 'phone' && 'compact' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Checkout.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('checkout')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -58,9 +52,7 @@ export default defineScreen({
 				n.stack([
 					n.h1('Checkout'),
 					n.copy('Shipping and payment'),
-					...(device !== 'phone' && 'split' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Checkout.', 'elevated')]
-						: []),
+					...(device !== 'phone' ? [n.card('Highlight', 'Visual or summary for Checkout.', 'elevated')] : []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('checkout')
 						? [n.field('Email'), n.field('Password')]
 						: []),

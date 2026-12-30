@@ -1,0 +1,391 @@
+/* A designed page, drawn with real Bareframe components and the project's theme. */
+
+/*
+ * Some themes set only the base colours. Without these, parts would inherit the app's own light
+ * colours, so a dark page would get white cards. `:where` lets a theme that sets them win.
+ */
+:where(.page-view) {
+	--bf-theme-accordion-border-color: var(--bf-theme-border-1);
+	--bf-theme-accordion-panel-bg: var(--bf-theme-surface-1);
+	--bf-theme-tooltip-bg: var(--bf-theme-surface-1);
+	--bf-theme-tooltip-border-color: var(--bf-theme-border-1);
+	--bf-theme-toast-bg: var(--bf-theme-surface-1);
+	--bf-theme-toast-border-color: var(--bf-theme-border-1);
+	--bf-theme-textfield-bg: var(--bf-theme-surface-1);
+	--bf-theme-textfield-color: var(--bf-theme-text-1);
+	--bf-theme-textfield-border-color: var(--bf-theme-border-1);
+	--bf-theme-tag-bg: var(--bf-theme-surface-1);
+	--bf-theme-tag-color: var(--bf-theme-text-1);
+	--bf-theme-tag-border-color: var(--bf-theme-border-1);
+	--bf-theme-table-bg: var(--bf-theme-surface-1);
+	--bf-theme-table-border-color: var(--bf-theme-border-1);
+	--bf-theme-tab-group-border-color: var(--bf-theme-border-1);
+	--bf-theme-tab-color: var(--bf-theme-text-1);
+	--bf-theme-switch-bg: var(--bf-theme-surface-1);
+	--bf-theme-switch-border-color: var(--bf-theme-border-1);
+	--bf-theme-skeleton-bg: var(--bf-theme-surface-1);
+	--bf-theme-sheet-bg: var(--bf-theme-surface-1);
+	--bf-theme-sheet-border-color: var(--bf-theme-border-1);
+	--bf-theme-modal-bg: var(--bf-theme-surface-1);
+	--bf-theme-modal-border-color: var(--bf-theme-border-1);
+	--bf-theme-card-bg: var(--bf-theme-surface-1);
+	--bf-theme-card-border-color: var(--bf-theme-border-1);
+	--bf-theme-alert-bg: var(--bf-theme-surface-1);
+	--bf-theme-alert-color: var(--bf-theme-text-1);
+	--bf-theme-alert-border-color: var(--bf-theme-border-1);
+}
+
+.page-view {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	overflow-x: clip;
+	background: var(--bf-theme-surface-1, #fff);
+	color: var(--bf-theme-text-1, #0f172a);
+	font-family: var(--bf-theme-font-family, system-ui, sans-serif);
+	font-size: 16px;
+	line-height: var(--bf-theme-typography-line-height, 1.5);
+	text-align: left;
+}
+
+.page-view > .page-node {
+	flex: 1;
+	align-content: start;
+}
+
+.page-view :is(h1, h2, h3, p) {
+	margin: 0;
+	font-family: inherit;
+	letter-spacing: -0.01em;
+	overflow-wrap: anywhere;
+}
+
+.page-view :is(h1, h2, h3) {
+	color: var(--bf-theme-text-1, #0f172a);
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.page-view .page-node--text > h1,
+.page-view .page-node--text > .page-node__content > h1 {
+	font-size: 2.25rem;
+}
+
+.page-view .page-node--text > h2,
+.page-view .page-node--text > .page-node__content > h2 {
+	font-size: 1.5rem;
+}
+
+.page-view .page-node--text > h3,
+.page-view .page-node--text > .page-node__content > h3 {
+	font-size: 1.125rem;
+}
+
+.page-view[data-narrow] .page-node--text > h1,
+.page-view[data-narrow] .page-node--text > .page-node__content > h1 {
+	font-size: 1.75rem;
+}
+
+.page-view p {
+	color: var(--bf-theme-text-2, #475569);
+	letter-spacing: 0;
+}
+
+.page-node {
+	box-sizing: border-box;
+	position: relative;
+}
+
+.page-node--section {
+	border: 1px solid var(--bf-theme-border-1, #e2e8f0);
+	border-radius: var(--bf-theme-radius-md, 8px);
+	background: var(--bf-theme-surface-1, #fff);
+}
+
+/* On phones a stacked button is as wide as the page, like a real mobile layout. */
+.page-view[data-narrow] .page-node--button.is-stacked {
+	align-self: stretch !important;
+}
+
+.page-view[data-narrow] .page-node--button.is-stacked .bf-btn {
+	width: 100%;
+}
+
+.page-node--empty-state .bf-empty {
+	margin-inline: auto;
+}
+
+/* A button given a width in columns fills them. */
+.page-node--button.is-wide .bf-btn {
+	width: 100%;
+}
+
+/* Fields read top to bottom and fill their column. */
+.page-view .bf-field > :first-child {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.page-view :is(.bf-input, .bf-textarea, .bf-select-native, .bf-select-field, .bf-combobox, .bf-multiselect, .bf-datepicker, .bf-progress, .bf-slider) {
+	width: 100%;
+	max-width: none;
+	box-sizing: border-box;
+}
+
+.page-view .bf-select-native {
+	text-align: left;
+}
+
+.page-node--image img,
+.page-view__image {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.page-view__image {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 16 / 9;
+	border-radius: var(--bf-theme-radius-md, 8px);
+	/* Mixed from the page's own text colour, so it shows on every theme. */
+	background: color-mix(in srgb, var(--bf-theme-text-1, #0f172a) 9%, var(--bf-theme-surface-1, #fff));
+}
+
+.page-view__image[data-shape='square'] {
+	aspect-ratio: 1;
+}
+
+.page-view__image[data-shape='tall'] {
+	aspect-ratio: 3 / 4;
+}
+
+.page-view__image[data-shape='banner'] {
+	aspect-ratio: 4 / 1;
+}
+
+.page-view[data-narrow] .page-view__image[data-shape='banner'] {
+	aspect-ratio: 5 / 2;
+}
+
+.page-view__image svg {
+	width: min(56px, 30%);
+	fill: none;
+	stroke: color-mix(in srgb, var(--bf-theme-text-1, #0f172a) 42%, var(--bf-theme-surface-1, #fff));
+	stroke-width: 2.5;
+	stroke-linejoin: round;
+}
+
+.page-view__broken {
+	padding: 0.75rem;
+	border: 1px dashed var(--bf-theme-border-1, #cbd5e1);
+	font-size: 0.875rem;
+}
+
+/* ---------- Prototype links ---------- */
+
+.page-node.is-link {
+	cursor: pointer;
+}
+
+.page-node.is-link::after {
+	content: '';
+	position: absolute;
+	inset: -4px;
+	border: 2px dashed color-mix(in srgb, var(--bf-theme-button-primary-bg, #5b3df5) 70%, transparent);
+	border-radius: 10px;
+	pointer-events: none;
+}
+
+/* ---------- Editing ---------- */
+
+.page-node.is-editable {
+	cursor: pointer;
+}
+
+.page-node.is-editable::before {
+	content: '';
+	position: absolute;
+	inset: -3px;
+	border: 2px solid transparent;
+	border-radius: 8px;
+	pointer-events: none;
+	z-index: 1;
+}
+
+.page-node--leaf.is-editable:hover::before {
+	border-color: var(--bx-accent-ring, rgb(91 61 245 / 32%));
+}
+
+.page-node--leaf.is-editable:focus-visible {
+	outline: none;
+}
+
+.page-node.is-editable:focus-visible::before,
+.page-node[data-selected]::before {
+	border-color: var(--bx-accent, #5b3df5);
+}
+
+.page-view > .page-node[data-selected]::before {
+	inset: 0;
+	border-radius: 0;
+}
+
+/* A group shows its edges while you point at it. An empty one always does, so it can be found. */
+.page-node--group.is-editable:not(.page-view > .page-node):is(:hover, :has(> .page-node__empty)) {
+	outline: 1px dashed var(--bx-border-strong, #d4d4e0);
+	outline-offset: 2px;
+}
+
+.page-node--group.is-editable:has(> .page-node__empty) {
+	min-height: 48px;
+}
+
+.page-node__empty {
+	flex: 1;
+	padding: 0.75rem;
+	font-size: 0.8125rem;
+	text-align: center;
+	color: var(--bx-text-3, #656b7f);
+}
+
+/* The columns blocks line up to, behind them. */
+.page-grid-frame {
+	position: absolute;
+	margin-inline: auto;
+	pointer-events: none;
+}
+
+.page-grid {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	box-sizing: border-box;
+	pointer-events: none;
+}
+
+.page-grid > i {
+	grid-row: 1;
+	background: rgb(91 61 245 / 7%);
+	box-shadow:
+		inset 1px 0 rgb(91 61 245 / 14%),
+		inset -1px 0 rgb(91 61 245 / 14%);
+}
+
+/* The columns a dragged block will take. */
+.page-grid > b {
+	position: relative;
+	grid-row: 1;
+	border: 2px solid #5b3df5;
+	border-radius: 6px;
+	background: rgb(91 61 245 / 16%);
+}
+
+.page-node--grid.is-editable:not(:has(> .page-node)) {
+	min-height: 96px;
+}
+
+.page-node--grid > .page-node__empty {
+	grid-column: 1 / -1;
+	align-self: center;
+}
+
+/* Drag to change how many columns a block takes. */
+.page-node__resize {
+	position: absolute;
+	inset: 0 -9px 0 auto;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	cursor: ew-resize;
+	touch-action: none;
+}
+
+.page-node__resize::before {
+	content: '';
+	width: 8px;
+	height: min(32px, 70%);
+	min-height: 16px;
+	box-sizing: border-box;
+	border: 2px solid #5b3df5;
+	border-radius: 6px;
+	background: #fff;
+}
+
+.is-resizing-block,
+.is-resizing-block * {
+	cursor: ew-resize !important;
+	user-select: none !important;
+}
+
+/* Where a dragged block will land. */
+.page-node[data-drop='before']::after,
+.page-node[data-drop='after']::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: 4px;
+	border-radius: 4px;
+	background: var(--bx-accent, #5b3df5);
+	z-index: 2;
+	pointer-events: none;
+}
+
+.page-node[data-drop='before']::after {
+	top: -10px;
+}
+
+.page-node[data-drop='after']::after {
+	bottom: -10px;
+}
+
+.page-node[data-drop-axis='x']:is([data-drop='before'], [data-drop='after'])::after {
+	inset: 0 auto 0 -10px;
+	width: 4px;
+	height: auto;
+}
+
+.page-node[data-drop-axis='x'][data-drop='after']::after {
+	left: auto;
+	right: -10px;
+}
+
+.page-node[data-drop='left']::after,
+.page-node[data-drop='right']::after {
+	content: '';
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 50%;
+	border: 2px solid var(--bx-accent, #5b3df5);
+	border-radius: 6px;
+	background: rgb(91 61 245 / 16%);
+	z-index: 2;
+	pointer-events: none;
+}
+
+.page-node[data-drop='right']::after {
+	left: 50%;
+}
+
+.page-node[data-drop='inside'] {
+	background: var(--bx-accent-softer, #f7f5ff);
+}
+
+/* An empty state's button appears once it has a label. */
+.page-view .bf-empty .bf-btn:empty {
+	display: none;
+}
+
+.page-view .bf-stat-card {
+	max-width: none;
+}
+
+/* The field the prototype is filling in. */
+.page-node.is-filling {
+	border-radius: 8px;
+	box-shadow: 0 0 0 4px rgb(91 61 245 / 35%);
+}

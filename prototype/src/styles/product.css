@@ -237,6 +237,28 @@ a {
 		flex: 1;
 		min-width: 0;
 	}
+
+	/* The site's links get a row of their own instead of running off the side. */
+	.app-header:not(.app-header--app) {
+		flex-wrap: wrap;
+		gap: 0.25rem 0.5rem;
+		height: auto;
+		padding-block: 0.5rem;
+	}
+
+	.app-header:not(.app-header--app) .header-spacer {
+		flex: 1 0 0;
+	}
+
+	.app-header:not(.app-header--app) .bx-nav {
+		order: 1;
+		flex-basis: 100%;
+		margin-left: -0.5rem;
+	}
+
+	.app-header:not(.app-header--app) .bx-nav a {
+		padding-inline: 0.6rem;
+	}
 }
 
 .theme-select {

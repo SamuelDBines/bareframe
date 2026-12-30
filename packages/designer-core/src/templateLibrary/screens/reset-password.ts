@@ -13,13 +13,10 @@ export default defineScreen({
 			'Classic',
 			'Standard layout',
 			["Save password","Back to sign in"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Reset password'),
 					n.copy('Choose a new password'),
-					...(device !== 'phone' && 'classic' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Reset password.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('reset-password')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -33,13 +30,10 @@ export default defineScreen({
 			'Compact',
 			'Tighter spacing',
 			["Save password","Back to sign in"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Reset password'),
 					n.copy('Choose a new password'),
-					...(device !== 'phone' && 'compact' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Reset password.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('reset-password')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -57,9 +51,7 @@ export default defineScreen({
 				n.stack([
 					n.h1('Reset password'),
 					n.copy('Choose a new password'),
-					...(device !== 'phone' && 'split' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Reset password.', 'elevated')]
-						: []),
+					...(device !== 'phone' ? [n.card('Highlight', 'Visual or summary for Reset password.', 'elevated')] : []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('reset-password')
 						? [n.field('Email'), n.field('Password')]
 						: []),

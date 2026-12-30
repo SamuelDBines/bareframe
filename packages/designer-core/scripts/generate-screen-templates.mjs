@@ -134,8 +134,7 @@ for (const [id, category, title, description, variantCount] of screens) {
 		const hotspots = hotspotsFor(id, vid, i);
 		variants.push({ vid, vtitle, vsummary, hotspots, i });
 	}
-	const body = `import type { DesignDevice } from '../../designSpec.js';
-import { defineScreen, variant } from '../screenBuilder.js';
+	const body = `${variants.some((v) => v.vid === 'split') ? "import type { DesignDevice } from '../../designSpec.js';\n" : ''}import { defineScreen, variant } from '../screenBuilder.js';
 import * as n from '../nodes.js';
 
 export default defineScreen({
@@ -151,14 +150,16 @@ ${variants
 			'${v.vtitle}',
 			'${v.vsummary}',
 			${JSON.stringify(v.hotspots)},
-			(device: DesignDevice) =>
+			(${v.vid === 'split' ? 'device: DesignDevice' : ''}) =>
 				n.stack([
 					n.h1('${title.replace(/'/g, "\\'")}'),
 					n.copy('${description.replace(/'/g, "\\'")}'),
-					...(device !== 'phone' && '${v.vid}' === 'split'
-						? [n.card('Highlight', 'Visual or summary for ${title.replace(/'/g, "\\'")}.', 'elevated')]
-						: []),
-					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('${id}')
+${
+				v.vid === 'split'
+					? `					...(device !== 'phone' ? [n.card('Highlight', 'Visual or summary for ${title.replace(/'/g, "\\'")}.', 'elevated')] : []),
+`
+					: ''
+			}					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('${id}')
 						? [n.field('Email'), n.field('Password')]
 						: []),
 					...(['search', 'product-catalog', 'help-center', 'feed', 'list'].includes('${id}') ? [n.field('Search')] : []),

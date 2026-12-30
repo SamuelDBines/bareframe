@@ -8,9 +8,10 @@ import {
 	FLOW_ORIGIN_Y,
 	FLOW_THUMB_HEIGHT,
 	layeredFlowLayout as layeredLayout,
+	linkText,
 	type DesignDevice,
 } from '@bareframe/designer-core';
-import type { DesignerProject } from '../types';
+import type { DesignerProject, LinkRule } from '../types';
 
 /** Card sizes and the layered layout are shared with the API, which lays out generated flows. */
 export {
@@ -61,6 +62,20 @@ export function fromDisplayPosition(p: { x: number; y: number }, size: FlowCardS
 export function displayFrames<T extends { x: number; y: number }>(frames: T[], size: FlowCardSize): T[] {
 	if (size === PHONE_CARD) return frames;
 	return frames.map((f) => ({ ...f, ...toDisplayPosition(f, size) }));
+}
+
+/** The nearest clear spot at or to the right of `p`, so a dropped card never covers another. */
+export function clearSpot(
+	p: { x: number; y: number },
+	others: { x: number; y: number }[],
+	size: FlowCardSize,
+): { x: number; y: number } {
+	let x = p.x;
+	for (const o of [...others].sort((a, b) => a.x - b.x)) {
+		const overlaps = x < o.x + size.w && o.x < x + size.w && p.y < o.y + size.h && o.y < p.y + size.h;
+		if (overlaps) x = o.x + size.w + FLOW_CARD_GAP_X;
+	}
+	return { x, y: p.y };
 }
 
 /** Port spacing when several connectors leave or enter the same side of a card. */
@@ -172,7 +187,7 @@ export function truncateLabel(text: string) {
  */
 export function routeConnectors(
 	frames: { id: string; x: number; y: number }[],
-	connectors: { id: string; fromFrameId: string; toFrameId: string; label?: string; trigger?: string }[],
+	connectors: { id: string; fromFrameId: string; toFrameId: string; label?: string; trigger?: string; when?: LinkRule }[],
 	size: FlowCardSize = PHONE_CARD,
 ): RoutedConnector[] {
 	const byId = new Map(frames.map((f) => [f.id, f]));
@@ -234,7 +249,7 @@ export function routeConnectors(
 		const a = byId.get(c.fromFrameId)!;
 		const b = byId.get(c.toFrameId)!;
 		const kind = kinds.get(c.id)!;
-		const text = truncateLabel(c.label ?? c.trigger ?? 'Next');
+		const text = truncateLabel(linkText(c));
 		const w = labelWidth(text);
 		if (kind === 'down') {
 			// Same column, straight down: bottom edge to top edge, label in the gap.
@@ -267,7 +282,7 @@ export function routeConnectors(
 		const dx = Math.max(48, (x2 - x1) * 0.5);
 		const d = `M ${x1} ${p.out} C ${x1 + dx} ${p.out}, ${x2 - dx} ${p.in}, ${x2} ${p.in}`;
 		// Keep the label inside the gap between the two cards so it stays on its line.
-		const fit = fitLabel(c.label ?? c.trigger ?? 'Next', x2 - x1 - 16);
+		const fit = fitLabel(linkText(c), x2 - x1 - 16);
 		return { id: c.id, d, kind, label: { x: (x1 + x2) / 2, y: (p.out + p.in) / 2, ...fit } };
 	});
 

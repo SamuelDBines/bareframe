@@ -10,7 +10,7 @@ import { setupTestDb, testConfig, mockGitHubUser } from '../src/test-utils.js';
 import { cookieHeaderFromResponse } from './helpers.js';
 import type { GitHubClient } from '../src/auth/github.js';
 
-describe('free plan screen limit', () => {
+describe('project size limit', () => {
   let pool: ReturnType<typeof createPool>;
   let baseUrl = '';
   let server: Server;
@@ -47,7 +47,7 @@ describe('free plan screen limit', () => {
     await pool.end();
   });
 
-  it('rejects saves with more than 10 screens on free tier', async () => {
+  it('saves large journeys and refuses only runaway ones', async () => {
     const created = await fetch(`${baseUrl}/api/projects`, {
       method: 'POST',
       headers: { Cookie: sessionCookie, 'Content-Type': 'application/json' },
@@ -56,7 +56,7 @@ describe('free plan screen limit', () => {
     const project = (await created.json()) as { id: string; version: number; document: { project: { pages: { id: string }[] } } };
     const doc = createEmptyProjectDocument(project.id, 'Screen cap', 'light', { newId: defaultNewId });
     const pageId = doc.project.pages[0]!.id;
-    doc.project.frames = Array.from({ length: 11 }, (_, i) => ({
+    const framesOf = (count: number) => Array.from({ length: count }, (_, i) => ({
       id: `frame-${i}`,
       name: `Screen ${i}`,
       pageId,
@@ -69,11 +69,18 @@ describe('free plan screen limit', () => {
       frameSetId: 'fs-1',
     }));
 
-    const save = await fetch(`${baseUrl}/api/projects/${project.id}/document`, {
+    const put = (count: number, baseVersion: number) => fetch(`${baseUrl}/api/projects/${project.id}/document`, {
       method: 'PUT',
       headers: { Cookie: sessionCookie, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ document: doc, baseVersion: project.version }),
+      body: JSON.stringify({
+        document: { ...doc, project: { ...doc.project, frames: framesOf(count) } },
+        baseVersion,
+      }),
     });
+    const large = await put(60, project.version);
+    expect(large.status).toBe(200);
+    const { version } = (await large.json()) as { version: number };
+    const save = await put(201, version);
     expect(save.status).toBe(429);
     const body = (await save.json()) as { error: string };
     expect(body.error).toBe('screen_limit');

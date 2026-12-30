@@ -13,13 +13,10 @@ export default defineScreen({
 			'Classic',
 			'Standard layout',
 			["Continue","Back","Save"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Empty state'),
 					n.copy('No data yet'),
-					...(device !== 'phone' && 'classic' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Empty state.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('empty-state')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -34,13 +31,10 @@ export default defineScreen({
 			'Compact',
 			'Tighter spacing',
 			["Continue","Back"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Empty state'),
 					n.copy('No data yet'),
-					...(device !== 'phone' && 'compact' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Empty state.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('empty-state')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -58,9 +52,7 @@ export default defineScreen({
 				n.stack([
 					n.h1('Empty state'),
 					n.copy('No data yet'),
-					...(device !== 'phone' && 'split' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Empty state.', 'elevated')]
-						: []),
+					...(device !== 'phone' ? [n.card('Highlight', 'Visual or summary for Empty state.', 'elevated')] : []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('empty-state')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -74,13 +66,10 @@ export default defineScreen({
 			'Social first',
 			'SSO buttons prominent',
 			["Continue","Back"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Empty state'),
 					n.copy('No data yet'),
-					...(device !== 'phone' && 'social-first' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Empty state.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('empty-state')
 						? [n.field('Email'), n.field('Password')]
 						: []),

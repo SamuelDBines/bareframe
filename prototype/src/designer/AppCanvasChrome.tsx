@@ -3,7 +3,6 @@ import { createContext, useContext, type ReactNode } from 'react';
 export type AppCanvasChromeValue = {
   projectId?: string;
   showShare?: boolean;
-  showUpgrade?: boolean;
   /** Canvas sits inside a scrolling page (examples): plain scroll scrolls the page, not the map. */
   embedded?: boolean;
 };

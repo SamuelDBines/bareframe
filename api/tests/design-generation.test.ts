@@ -1,3 +1,4 @@
+import { LIMITS } from '../src/plans/limits.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { serve } from '@hono/node-server';
 import type { Server } from 'node:http';
@@ -34,7 +35,6 @@ describe('screen design generation', () => {
 	const generate = (projectId: string, body: Record<string, unknown>) =>
 		api(`/projects/${projectId}/flow/generate`, { method: 'POST', body: JSON.stringify(body) });
 
-	const setTier = (tier: 'free' | 'pro') => pool.query(`UPDATE users SET plan_tier = $1`, [tier]);
 
 	beforeAll(async () => {
 		process.env.NODE_ENV = 'test';
@@ -59,7 +59,6 @@ describe('screen design generation', () => {
 
 	beforeEach(async () => {
 		await pool.query('DELETE FROM ai_generation_usage');
-		await setTier('free');
 		setDesignLlmForTests(null);
 	});
 
@@ -109,20 +108,19 @@ describe('screen design generation', () => {
 		expect(list.designs).toEqual([expect.objectContaining({ screenKey: 'sign-up', device: 'desktop', states: ['default', 'loading', 'error'] })]);
 	});
 
-	it('limits the free plan to three screen designs a month', async () => {
+	it('stops at the monthly screen design cap', async () => {
 		const flow = await projectWithFlow();
 		let version = flow.version;
 		const pages = flow.document.project.pages;
-		for (const page of pages.slice(0, 3)) {
-			const res = await design(flow.id, page.id, { baseVersion: version, device: 'phone' });
-			expect(res.status).toBe(200);
-			version = ((await res.json()) as { version: number }).version;
-		}
-		const fourth = await design(flow.id, pages[3]!.id, { baseVersion: version, device: 'phone' });
-		expect(fourth.status).toBe(429);
-		expect(await fourth.json()).toMatchObject({ error: 'screen_design_limit' });
+		const res = await design(flow.id, pages[0]!.id, { baseVersion: version, device: 'phone' });
+		expect(res.status).toBe(200);
+		version = ((await res.json()) as { version: number }).version;
+		await pool.query(`UPDATE ai_generation_usage SET count = $1 WHERE kind = 'screen_design'`, [LIMITS.maxScreenDesignsPerMonth]);
+		const over = await design(flow.id, pages[3]!.id, { baseVersion: version, device: 'phone' });
+		expect(over.status).toBe(429);
+		expect(await over.json()).toMatchObject({ error: 'screen_design_limit' });
 		const plan = (await (await api('/plan')).json()) as { usage: { screenDesignsThisMonth: number } };
-		expect(plan.usage.screenDesignsThisMonth).toBe(3);
+		expect(plan.usage.screenDesignsThisMonth).toBe(LIMITS.maxScreenDesignsPerMonth);
 	});
 
 	it('drops invented components and raw HTML, and rejects unusable output with a refund', async () => {

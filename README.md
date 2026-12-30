@@ -1,6 +1,14 @@
-# bareframe
+# Bareframe
 
-Lightweight, dependency-free Web Components for building reusable UI across applications.
+Rough out your pages and the journey between them
+
+Bareframe is a free design canvas built on real React components. Sketch responsive pages, link them into a journey and share a clickable prototype.
+
+- **Use it:** [bareframe.org](https://bareframe.org)
+- **Design with your own AI:** connect it over MCP, see [`mcp/README.md`](mcp/README.md)
+- **Run it locally:** `pnpm install`, `pnpm run build:react`, then `pnpm run prototype:dev`
+
+This repository also holds the component libraries: [`@bareframe/react`](packages/react/README.md), which the canvas is built on, and `bareframe`, the Web Components described below.
 
 ## Shipping with Kuboh
 
@@ -15,7 +23,11 @@ This repository ships through [Kuboh](https://kuboh.dev), which runs its pipelin
 | [`container-image.yml`](.kuboh/pipelines/container-image.yml) | Build the images | Pull requests and pushes |
 | [`node-tests.yml`](.kuboh/pipelines/node-tests.yml) | Node tests | Pull requests and pushes |
 
-## Install
+## Web Components library
+
+Lightweight, dependency-free Web Components for building reusable UI across applications.
+
+### Install
 
 ```bash
 npm install bareframe

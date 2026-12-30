@@ -129,10 +129,14 @@ describe('auth flow', () => {
 		expect(body.features).toEqual({ ai: true, llm: false });
 	});
 
-	it('/api/me says when the LLM writer is off', async () => {
+	it('/api/me says which AI is set up', async () => {
 		const app = createTestApp(pool, github, { ...testConfig, llmAdapter: 'disabled' });
 		const body = await (await app.request('/api/me')).json();
-		expect(body.features).toEqual({ ai: true, llm: false });
+		expect(body.features).toEqual({ ai: false, llm: false });
+
+		const withClaude = createTestApp(pool, github, { ...testConfig, llmAdapter: 'disabled', anthropicApiKey: 'test' });
+		const claudeBody = await (await withClaude.request('/api/me')).json();
+		expect(claudeBody.features).toEqual({ ai: true, llm: false });
 	});
 
 	it('logout clears the session', async () => {

@@ -285,6 +285,9 @@ jobs:
       - name: Build @bareframe/designer-core
         run: pnpm --filter @bareframe/designer-core build
 
+      - name: Typecheck and test @bareframe/designer-core
+        run: pnpm --filter @bareframe/designer-core typecheck && pnpm --filter @bareframe/designer-core test
+
       - name: Install Playwright Chromium (consumer smoke + e2e)
         run: pnpm exec playwright install --with-deps chromium
 
@@ -305,6 +308,9 @@ jobs:
 
       - name: Check for em/en dashes in authored content
         run: pnpm run check:no-em-dashes
+
+      - name: README opens with the same line as the site
+        run: pnpm run check:readme
 
       - name: Playwright lockstep (npm vs Docker base)
         run: pnpm run check:playwright-lockstep

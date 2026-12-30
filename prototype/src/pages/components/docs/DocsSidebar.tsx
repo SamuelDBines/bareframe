@@ -8,7 +8,7 @@ const UTILITY_LINKS = [
 	{ to: '/components/migrating', label: 'Migrating from Repkit' },
 	{ to: '/components', label: 'Components', end: true },
 	{ to: '/components/tokens', label: 'Tokens' },
-	{ to: '/components/mcp', label: 'Connect agent' },
+	{ to: '/components/mcp', label: 'Connect your AI' },
 ] as const;
 
 export function DocsSidebar({

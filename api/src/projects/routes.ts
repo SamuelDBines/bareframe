@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type pg from 'pg';
+import type { ZodError } from 'zod';
 import { randomToken, hashToken } from '../auth/crypto.js';
 import { isValidComponentSlug } from '../catalog/components.js';
 import {
@@ -15,13 +16,15 @@ import {
 	listProjectTokens,
 	listProjectsForUser,
 	ProjectAccessError,
+	cleanProjectName,
+	renameProject,
 	replaceProjectDocument,
 	revokeProjectToken,
 	VersionConflictError,
 	actorCanCreateProject,
 } from '../db/projects.js';
-import { assertCanCreateProject, assertScreenCountForUser, PlanLimitError } from '../plans/limits.js';
-import type { ProjectDocument } from '@bareframe/designer-core';
+import { assertCanCreateProject, PlanLimitError } from '../plans/limits.js';
+import { readJourney, type ProjectDocument } from '@bareframe/designer-core';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from './auth.js';
 import { publishProjectUpdate, subscribeProject } from './events.js';
 import { createTelemetryClient } from '../telemetry/client.js';
@@ -68,7 +71,8 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 			name: undefined,
 			themeId: undefined,
 		}))) as { name?: string; themeId?: string };
-		const name = body.name?.trim() || 'Untitled project';
+		const name = cleanProjectName(body.name);
+		if (!name) return c.json({ error: 'name_required', message: 'Give the project a name.' }, 400);
 		const created = await createProject(pool, actor.userId, name, body.themeId ?? 'light');
 		telemetry.trackEvent('project_created', { source: 'api' }, '/app');
 		publishProjectUpdate(created.id, created.version);
@@ -81,6 +85,23 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 			},
 			201,
 		);
+	});
+
+	router.patch('/projects/:projectId', async (c) => {
+		try {
+			const actor = getActor(c);
+			if (actor.kind === 'token') return c.json({ error: 'Forbidden' }, 403);
+			const projectId = c.req.param('projectId');
+			await assertProjectAccess(pool, projectId, actor, 'projects:write');
+			const body = await c.req.json<{ name?: unknown }>().catch(() => ({ name: undefined }));
+			const name = cleanProjectName(body?.name);
+			if (!name) return c.json({ error: 'name_required', message: 'Give the project a name.' }, 400);
+			const version = await renameProject(pool, projectId, actor.userId, name);
+			publishProjectUpdate(projectId, version);
+			return c.json({ name, version });
+		} catch (err) {
+			return handleProjectError(c, err);
+		}
 	});
 
 	router.delete('/projects/:projectId', async (c) => {
@@ -112,6 +133,16 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 				document: project.document,
 				updatedAt: project.updated_at,
 			});
+		} catch (err) {
+			return handleProjectError(c, err);
+		}
+	});
+
+	/** The pages as plain blocks and the links between them, in the shape `design_pages` takes. */
+	router.get('/projects/:projectId/journey', async (c) => {
+		try {
+			const project = await assertProjectAccess(pool, c.req.param('projectId'), getActor(c), 'projects:read');
+			return c.json({ version: project.version, name: project.name, ...readJourney(project.document) });
 		} catch (err) {
 			return handleProjectError(c, err);
 		}
@@ -154,6 +185,11 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 		} catch (err) {
 			if (err instanceof VersionConflictError) {
 				return c.json({ error: 'Version conflict', currentVersion: err.currentVersion }, 409);
+			}
+			// By name: designer-core brings its own copy of zod, so instanceof misses it.
+			if (err instanceof Error && err.name === 'ZodError') {
+				const issues = (err as ZodError).issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`);
+				return c.json({ error: 'Invalid command', message: issues.join('; ') }, 400);
 			}
 			return handleProjectError(c, err);
 		}

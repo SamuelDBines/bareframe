@@ -13,13 +13,10 @@ export default defineScreen({
 			'Classic',
 			'Standard layout',
 			["Get started","Sign in","See pricing"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Marketing home'),
 					n.copy('Landing hero and CTA'),
-					...(device !== 'phone' && 'classic' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Marketing home.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('marketing-home')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -34,13 +31,10 @@ export default defineScreen({
 			'Compact',
 			'Tighter spacing',
 			["Get started","Sign in"],
-			(device: DesignDevice) =>
+			() =>
 				n.stack([
 					n.h1('Marketing home'),
 					n.copy('Landing hero and CTA'),
-					...(device !== 'phone' && 'compact' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Marketing home.', 'elevated')]
-						: []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('marketing-home')
 						? [n.field('Email'), n.field('Password')]
 						: []),
@@ -58,9 +52,7 @@ export default defineScreen({
 				n.stack([
 					n.h1('Marketing home'),
 					n.copy('Landing hero and CTA'),
-					...(device !== 'phone' && 'split' === 'split'
-						? [n.card('Highlight', 'Visual or summary for Marketing home.', 'elevated')]
-						: []),
+					...(device !== 'phone' ? [n.card('Highlight', 'Visual or summary for Marketing home.', 'elevated')] : []),
 					...(['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'change-credentials', 'profile-setup', 'booking-details', 'contact-support', 'form-create', 'checkout', 'payment', 'generic-form'].includes('marketing-home')
 						? [n.field('Email'), n.field('Password')]
 						: []),

@@ -4,6 +4,12 @@ type ThemeId = string;
 type BreakpointId = 'base' | 'sm' | 'md' | 'lg' | 'xl';
 type LayoutMode = 'free' | 'stack' | 'row' | 'column' | 'grid';
 type SizingMode = 'fixed' | 'fill' | 'hug' | 'percent';
+type ImageShape = 'wide' | 'square' | 'tall' | 'banner' | 'video';
+/** The columns blocks line up to when they are dragged or resized. */
+type GridSettings = {
+    columns: number;
+    gap: number;
+};
 type LayoutModel = {
     mode: LayoutMode;
     gap: number;
@@ -16,6 +22,11 @@ type LayoutModel = {
     height?: number;
     minWidth?: number;
     maxWidth?: number;
+    /** Rows only: a grid with this many columns, which its blocks sit on. */
+    columns?: number;
+    /** In a grid: how many columns wide, and which one to start at (left out, the next free one). */
+    span?: number;
+    start?: number;
 };
 type StyleModel = {
     fillToken?: string;
@@ -32,10 +43,14 @@ type DesignNode = {
         definitionId: string;
         variantKey: string;
         props?: Record<string, unknown>;
+        /** What the prototype types into this field. Left out, it is guessed from the label. */
+        example?: string;
     };
     image?: {
-        assetId: string;
+        /** Left out, a placeholder is drawn. */
+        assetId?: string;
         alt?: string;
+        shape?: ImageShape;
     };
     content?: {
         text?: string;
@@ -56,6 +71,8 @@ type Page = {
     nodes: Record<string, DesignNode>;
     /** What this screen is for, from "Describe your product" (or edited by hand). */
     brief?: ScreenBrief;
+    /** Laid out in the page designer: show its own content, never a generated or template preview. */
+    handEdited?: boolean;
 };
 type ScreenBrief = {
     /** Flow screen id; stays stable across regenerations so designs are kept. */
@@ -103,6 +120,13 @@ type StyleTrial = {
     }[];
     status: 'draft' | 'promoted' | 'discarded';
 };
+/** "Signed in?" "Yes": the link is only followed when that is the answer. */
+type LinkRule = {
+    question: string;
+    answer: string;
+};
+/** What the prototype fills fields in with. Anything left out has a made-up default. */
+type SampleDetails = Partial<Record<'name' | 'email' | 'phone' | 'address' | 'town' | 'postcode' | 'company' | 'card', string>>;
 type Connector = {
     id: string;
     fromFrameId: string;
@@ -111,6 +135,8 @@ type Connector = {
     trigger?: string;
     /** When set, prototype navigation is tied to this designed node (button, etc.). */
     fromNodeId?: string;
+    /** Several links can leave one button, each with its own rule. */
+    when?: LinkRule;
 };
 type AnnotationTarget = {
     kind: 'node';
@@ -134,6 +160,7 @@ type DesignerProject = {
     id: string;
     name: string;
     defaultThemeId: ThemeId;
+    grid?: GridSettings;
     pages: Page[];
     frames: Frame[];
     trials: StyleTrial[];
@@ -149,11 +176,106 @@ type DesignerProject = {
     prototypeEntryFrameId?: string | null;
     /** The description the flow was generated from. */
     productBrief?: ProductBrief;
+    /** Details the prototype fills fields in with. */
+    sample?: SampleDetails;
 };
 type ProjectDocument = {
     schemaVersion: 1;
     project: DesignerProject;
 };
+
+/**
+ * Pages as plain nested blocks: what the palette, the homepage demo and people's own AI (over MCP)
+ * all write, and the same shape comes back when a page is read.
+ */
+type LayoutPatch = Partial<LayoutModel>;
+/** The looks a project can take. Each is a theme of @bareframe/react. */
+declare const PAGE_THEMES: readonly ["light", "dark", "modern", "simple", "aurora", "oceanic", "nature", "desert", "sunrise", "retro", "sprint", "noir", "nebula", "future", "matrix"];
+type PageTheme = (typeof PAGE_THEMES)[number];
+/** Blocks that are only for one size, such as a menu button on phones. Left out, a block always shows. */
+type ShowOn = 'phone' | 'larger';
+declare const IMAGE_SHAPES: readonly ["wide", "square", "tall", "banner", "video"];
+declare const DEFAULT_GRID: GridSettings;
+declare const MAX_COLUMNS = 24;
+/** `span` and `start` place a block on the grid it is directly inside. */
+type BlockTree = {
+    showOn?: ShowOn;
+    span?: number;
+    start?: number;
+} & ({
+    kind: 'text';
+    tag: 'h1' | 'h2' | 'h3' | 'p';
+    text: string;
+} | {
+    kind: 'component';
+    slug: string;
+    props?: Record<string, unknown>;
+    layout?: LayoutPatch;
+    example?: string;
+}
+/** Without an `assetId` a placeholder is drawn. */
+ | {
+    kind: 'image';
+    assetId?: string;
+    alt?: string;
+    shape?: ImageShape;
+} | {
+    kind: 'row' | 'stack' | 'section';
+    name?: string;
+    children: BlockTree[];
+    layout?: LayoutPatch;
+    /** Rows only: whether it becomes one column on phones. Left out, it is worked out from the contents. */
+    stackOnPhone?: boolean;
+}
+/** Blocks on columns. They become one column on phones, or two when `stackOnPhone` is false. */
+ | {
+    kind: 'grid';
+    name?: string;
+    columns?: number;
+    children: BlockTree[];
+    layout?: LayoutPatch;
+    stackOnPhone?: boolean;
+});
+/** Equal widths for blocks that share a grid: up to four on a line. */
+declare function evenSpan(count: number, columns: number): number;
+declare function visibilityFor(showOn: ShowOn | undefined): DesignNode['visibility'];
+declare function showOnOf(node: DesignNode): ShowOn | undefined;
+type Fragment = {
+    rootId: string;
+    nodes: Record<string, DesignNode>;
+};
+/** Components that sit in a page, with the props worth setting. Overlays (modal, toast) are left out. */
+declare const PAGE_COMPONENTS: Record<string, {
+    name: string;
+    props: string;
+    hugs?: boolean;
+}>;
+declare const blockSchema: z.ZodType<BlockTree>;
+/** Margins for a page that has something on it. */
+declare const PAGE_PADDING: LayoutModel['padding'];
+/** `["Small", "Large"]` as the `{ value, label }` pairs the components take. */
+declare function toOptions(labels: string[]): {
+    value: string;
+    label: string;
+}[];
+/** `["Name"], [["Ava"]]` as the keyed columns and rows the table takes. */
+declare function toTable(headers: string[], rows: unknown): {
+    columns: {
+        key: string;
+        header: string;
+    }[];
+    rows: {
+        [k: string]: string;
+    }[];
+};
+/** Turn a block into page nodes with fresh ids. */
+declare function buildFragment(tree: BlockTree, newId: () => string, starterProps?: (slug: string) => Record<string, unknown>, 
+/** For grids that don't say their own columns or spacing. */
+settings?: GridSettings): Fragment;
+/** A whole page's blocks, inside a root with the usual margins. */
+declare function buildPage(blocks: BlockTree[], newId: () => string, starterProps?: (slug: string) => Record<string, unknown>, grid?: GridSettings): Fragment;
+/** A page's content as blocks, top to bottom: the reverse of `buildFragment`. */
+declare function pageToBlocks(page: Page): BlockTree[];
 
 declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject<{
     type: z.ZodLiteral<"add_frame">;
@@ -165,17 +287,17 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
     themeId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, "strip", z.ZodTypeAny, {
     type: "add_frame";
+    name?: string | undefined;
     pageId?: string | undefined;
     presetId?: string | undefined;
-    name?: string | undefined;
     x?: number | undefined;
     y?: number | undefined;
     themeId?: string | null | undefined;
 }, {
     type: "add_frame";
+    name?: string | undefined;
     pageId?: string | undefined;
     presetId?: string | undefined;
-    name?: string | undefined;
     x?: number | undefined;
     y?: number | undefined;
     themeId?: string | null | undefined;
@@ -186,14 +308,14 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
     routePath: z.ZodOptional<z.ZodString>;
     presetId: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    type: "add_screen";
     name: string;
+    type: "add_screen";
     pageId?: string | undefined;
     presetId?: string | undefined;
     routePath?: string | undefined;
 }, {
-    type: "add_screen";
     name: string;
+    type: "add_screen";
     pageId?: string | undefined;
     presetId?: string | undefined;
     routePath?: string | undefined;
@@ -203,13 +325,13 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
     routePath: z.ZodOptional<z.ZodString>;
     presetId: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
-    type: "create_canvas";
     name: string;
+    type: "create_canvas";
     presetId?: string | undefined;
     routePath?: string | undefined;
 }, {
-    type: "create_canvas";
     name: string;
+    type: "create_canvas";
     presetId?: string | undefined;
     routePath?: string | undefined;
 }>, z.ZodObject<{
@@ -222,19 +344,19 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
     index: z.ZodOptional<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
     type: "add_component";
+    slug: string;
     pageId: string;
     parentNodeId: string;
-    slug: string;
-    variantKey?: string | undefined;
     props?: Record<string, unknown> | undefined;
+    variantKey?: string | undefined;
     index?: number | undefined;
 }, {
     type: "add_component";
+    slug: string;
     pageId: string;
     parentNodeId: string;
-    slug: string;
-    variantKey?: string | undefined;
     props?: Record<string, unknown> | undefined;
+    variantKey?: string | undefined;
     index?: number | undefined;
 }>, z.ZodObject<{
     type: z.ZodLiteral<"add_image_node">;
@@ -245,16 +367,16 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
     alt: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     type: "add_image_node";
+    assetId: string;
     pageId: string;
     parentNodeId: string;
-    assetId: string;
     name?: string | undefined;
     alt?: string | undefined;
 }, {
     type: "add_image_node";
+    assetId: string;
     pageId: string;
     parentNodeId: string;
-    assetId: string;
     name?: string | undefined;
     alt?: string | undefined;
 }>, z.ZodObject<{
@@ -316,15 +438,15 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
         w: z.ZodNumber;
         h: z.ZodNumber;
     }, "strip", z.ZodTypeAny, {
+        kind: "rect";
         x: number;
         y: number;
-        kind: "rect";
         w: number;
         h: number;
     }, {
+        kind: "rect";
         x: number;
         y: number;
-        kind: "rect";
         w: number;
         h: number;
     }>]>;
@@ -333,15 +455,15 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
 }, "strip", z.ZodTypeAny, {
     text: string;
     type: "add_annotation";
-    frameId: string;
     kind: "callout" | "arrow" | "box" | "note";
+    frameId: string;
     target: {
         kind: "node";
         nodeId: string;
     } | {
+        kind: "rect";
         x: number;
         y: number;
-        kind: "rect";
         w: number;
         h: number;
     };
@@ -349,15 +471,15 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
 }, {
     text: string;
     type: "add_annotation";
-    frameId: string;
     kind: "callout" | "arrow" | "box" | "note";
+    frameId: string;
     target: {
         kind: "node";
         nodeId: string;
     } | {
+        kind: "rect";
         x: number;
         y: number;
-        kind: "rect";
         w: number;
         h: number;
     };
@@ -385,11 +507,11 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
         align?: "start" | "center" | "end" | "stretch" | undefined;
         justify?: "start" | "center" | "end" | "space-between" | undefined;
         widthMode?: "fixed" | "fill" | "hug" | "percent" | undefined;
+        maxWidth?: number | undefined;
         heightMode?: "fixed" | "fill" | "hug" | "percent" | undefined;
         width?: number | undefined;
         height?: number | undefined;
         minWidth?: number | undefined;
-        maxWidth?: number | undefined;
     }, {
         mode?: "free" | "stack" | "row" | "column" | "grid" | undefined;
         gap?: number | undefined;
@@ -397,11 +519,11 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
         align?: "start" | "center" | "end" | "stretch" | undefined;
         justify?: "start" | "center" | "end" | "space-between" | undefined;
         widthMode?: "fixed" | "fill" | "hug" | "percent" | undefined;
+        maxWidth?: number | undefined;
         heightMode?: "fixed" | "fill" | "hug" | "percent" | undefined;
         width?: number | undefined;
         height?: number | undefined;
         minWidth?: number | undefined;
-        maxWidth?: number | undefined;
     }>>;
     content: z.ZodOptional<z.ZodObject<{
         text: z.ZodOptional<z.ZodString>;
@@ -418,7 +540,6 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
     pageId: string;
     nodeId: string;
     name?: string | undefined;
-    variantKey?: string | undefined;
     props?: Record<string, unknown> | undefined;
     layout?: {
         mode?: "free" | "stack" | "row" | "column" | "grid" | undefined;
@@ -427,12 +548,13 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
         align?: "start" | "center" | "end" | "stretch" | undefined;
         justify?: "start" | "center" | "end" | "space-between" | undefined;
         widthMode?: "fixed" | "fill" | "hug" | "percent" | undefined;
+        maxWidth?: number | undefined;
         heightMode?: "fixed" | "fill" | "hug" | "percent" | undefined;
         width?: number | undefined;
         height?: number | undefined;
         minWidth?: number | undefined;
-        maxWidth?: number | undefined;
     } | undefined;
+    variantKey?: string | undefined;
     content?: {
         text?: string | undefined;
     } | undefined;
@@ -441,7 +563,6 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
     pageId: string;
     nodeId: string;
     name?: string | undefined;
-    variantKey?: string | undefined;
     props?: Record<string, unknown> | undefined;
     layout?: {
         mode?: "free" | "stack" | "row" | "column" | "grid" | undefined;
@@ -450,12 +571,13 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
         align?: "start" | "center" | "end" | "stretch" | undefined;
         justify?: "start" | "center" | "end" | "space-between" | undefined;
         widthMode?: "fixed" | "fill" | "hug" | "percent" | undefined;
+        maxWidth?: number | undefined;
         heightMode?: "fixed" | "fill" | "hug" | "percent" | undefined;
         width?: number | undefined;
         height?: number | undefined;
         minWidth?: number | undefined;
-        maxWidth?: number | undefined;
     } | undefined;
+    variantKey?: string | undefined;
     content?: {
         text?: string | undefined;
     } | undefined;
@@ -471,6 +593,248 @@ declare const projectCommandSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObject
     type: "delete_node";
     pageId: string;
     nodeId: string;
+}>, z.ZodObject<{
+    type: z.ZodLiteral<"design_pages">;
+    journey: z.ZodObject<{
+        pages: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            id: z.ZodOptional<z.ZodString>;
+            name: z.ZodString;
+            blocks: z.ZodArray<z.ZodType<BlockTree, z.ZodTypeDef, BlockTree>, "many">;
+        }, "strict", z.ZodTypeAny, {
+            name: string;
+            blocks: BlockTree[];
+            id?: string | undefined;
+        }, {
+            name: string;
+            blocks: BlockTree[];
+            id?: string | undefined;
+        }>, "many">>;
+        links: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            button: z.ZodOptional<z.ZodString>;
+            label: z.ZodOptional<z.ZodString>;
+            when: z.ZodOptional<z.ZodObject<{
+                question: z.ZodString;
+                answer: z.ZodString;
+            }, "strict", z.ZodTypeAny, {
+                question: string;
+                answer: string;
+            }, {
+                question: string;
+                answer: string;
+            }>>;
+            from: z.ZodString;
+            to: z.ZodString;
+        }, "strict", z.ZodTypeAny, {
+            from: string;
+            to: string;
+            button?: string | undefined;
+            when?: {
+                question: string;
+                answer: string;
+            } | undefined;
+            label?: string | undefined;
+        }, {
+            from: string;
+            to: string;
+            button?: string | undefined;
+            when?: {
+                question: string;
+                answer: string;
+            } | undefined;
+            label?: string | undefined;
+        }>, "many">>;
+        removeLinks: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            from: z.ZodString;
+            to: z.ZodString;
+        }, "strict", z.ZodTypeAny, {
+            from: string;
+            to: string;
+        }, {
+            from: string;
+            to: string;
+        }>, "many">>;
+        start: z.ZodOptional<z.ZodString>;
+        theme: z.ZodOptional<z.ZodEnum<["light", "dark", "modern", "simple", "aurora", "oceanic", "nature", "desert", "sunrise", "retro", "sprint", "noir", "nebula", "future", "matrix"]>>;
+        sample: z.ZodOptional<z.ZodObject<Record<"name" | "email" | "phone" | "address" | "town" | "postcode" | "company" | "card", z.ZodOptional<z.ZodString>>, "strict", z.ZodTypeAny, {
+            name?: string | undefined;
+            email?: string | undefined;
+            phone?: string | undefined;
+            address?: string | undefined;
+            town?: string | undefined;
+            postcode?: string | undefined;
+            company?: string | undefined;
+            card?: string | undefined;
+        }, {
+            name?: string | undefined;
+            email?: string | undefined;
+            phone?: string | undefined;
+            address?: string | undefined;
+            town?: string | undefined;
+            postcode?: string | undefined;
+            company?: string | undefined;
+            card?: string | undefined;
+        }>>;
+        grid: z.ZodOptional<z.ZodObject<{
+            columns: z.ZodNumber;
+            gap: z.ZodDefault<z.ZodNumber>;
+        }, "strict", z.ZodTypeAny, {
+            gap: number;
+            columns: number;
+        }, {
+            columns: number;
+            gap?: number | undefined;
+        }>>;
+    }, "strict", z.ZodTypeAny, {
+        pages: {
+            name: string;
+            blocks: BlockTree[];
+            id?: string | undefined;
+        }[];
+        links: {
+            from: string;
+            to: string;
+            button?: string | undefined;
+            when?: {
+                question: string;
+                answer: string;
+            } | undefined;
+            label?: string | undefined;
+        }[];
+        removeLinks: {
+            from: string;
+            to: string;
+        }[];
+        grid?: {
+            gap: number;
+            columns: number;
+        } | undefined;
+        start?: string | undefined;
+        sample?: {
+            name?: string | undefined;
+            email?: string | undefined;
+            phone?: string | undefined;
+            address?: string | undefined;
+            town?: string | undefined;
+            postcode?: string | undefined;
+            company?: string | undefined;
+            card?: string | undefined;
+        } | undefined;
+        theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
+    }, {
+        grid?: {
+            columns: number;
+            gap?: number | undefined;
+        } | undefined;
+        start?: string | undefined;
+        sample?: {
+            name?: string | undefined;
+            email?: string | undefined;
+            phone?: string | undefined;
+            address?: string | undefined;
+            town?: string | undefined;
+            postcode?: string | undefined;
+            company?: string | undefined;
+            card?: string | undefined;
+        } | undefined;
+        pages?: {
+            name: string;
+            blocks: BlockTree[];
+            id?: string | undefined;
+        }[] | undefined;
+        links?: {
+            from: string;
+            to: string;
+            button?: string | undefined;
+            when?: {
+                question: string;
+                answer: string;
+            } | undefined;
+            label?: string | undefined;
+        }[] | undefined;
+        removeLinks?: {
+            from: string;
+            to: string;
+        }[] | undefined;
+        theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
+    }>;
+}, "strip", z.ZodTypeAny, {
+    type: "design_pages";
+    journey: {
+        pages: {
+            name: string;
+            blocks: BlockTree[];
+            id?: string | undefined;
+        }[];
+        links: {
+            from: string;
+            to: string;
+            button?: string | undefined;
+            when?: {
+                question: string;
+                answer: string;
+            } | undefined;
+            label?: string | undefined;
+        }[];
+        removeLinks: {
+            from: string;
+            to: string;
+        }[];
+        grid?: {
+            gap: number;
+            columns: number;
+        } | undefined;
+        start?: string | undefined;
+        sample?: {
+            name?: string | undefined;
+            email?: string | undefined;
+            phone?: string | undefined;
+            address?: string | undefined;
+            town?: string | undefined;
+            postcode?: string | undefined;
+            company?: string | undefined;
+            card?: string | undefined;
+        } | undefined;
+        theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
+    };
+}, {
+    type: "design_pages";
+    journey: {
+        grid?: {
+            columns: number;
+            gap?: number | undefined;
+        } | undefined;
+        start?: string | undefined;
+        sample?: {
+            name?: string | undefined;
+            email?: string | undefined;
+            phone?: string | undefined;
+            address?: string | undefined;
+            town?: string | undefined;
+            postcode?: string | undefined;
+            company?: string | undefined;
+            card?: string | undefined;
+        } | undefined;
+        pages?: {
+            name: string;
+            blocks: BlockTree[];
+            id?: string | undefined;
+        }[] | undefined;
+        links?: {
+            from: string;
+            to: string;
+            button?: string | undefined;
+            when?: {
+                question: string;
+                answer: string;
+            } | undefined;
+            label?: string | undefined;
+        }[] | undefined;
+        removeLinks?: {
+            from: string;
+            to: string;
+        }[] | undefined;
+        theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
+    };
 }>]>;
 type ProjectCommand = z.infer<typeof projectCommandSchema>;
 type CommandContext = {
@@ -718,6 +1082,246 @@ declare function listPageButtons(page: Page): {
  */
 declare function attachConnectorButtonNodes(document: ProjectDocument, pageId: string, frameId: string): string[];
 
+declare const journeySchema: z.ZodObject<{
+    pages: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        id: z.ZodOptional<z.ZodString>;
+        name: z.ZodString;
+        blocks: z.ZodArray<z.ZodType<BlockTree, z.ZodTypeDef, BlockTree>, "many">;
+    }, "strict", z.ZodTypeAny, {
+        name: string;
+        blocks: BlockTree[];
+        id?: string | undefined;
+    }, {
+        name: string;
+        blocks: BlockTree[];
+        id?: string | undefined;
+    }>, "many">>;
+    links: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        button: z.ZodOptional<z.ZodString>;
+        label: z.ZodOptional<z.ZodString>;
+        when: z.ZodOptional<z.ZodObject<{
+            question: z.ZodString;
+            answer: z.ZodString;
+        }, "strict", z.ZodTypeAny, {
+            question: string;
+            answer: string;
+        }, {
+            question: string;
+            answer: string;
+        }>>;
+        from: z.ZodString;
+        to: z.ZodString;
+    }, "strict", z.ZodTypeAny, {
+        from: string;
+        to: string;
+        button?: string | undefined;
+        when?: {
+            question: string;
+            answer: string;
+        } | undefined;
+        label?: string | undefined;
+    }, {
+        from: string;
+        to: string;
+        button?: string | undefined;
+        when?: {
+            question: string;
+            answer: string;
+        } | undefined;
+        label?: string | undefined;
+    }>, "many">>;
+    removeLinks: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        from: z.ZodString;
+        to: z.ZodString;
+    }, "strict", z.ZodTypeAny, {
+        from: string;
+        to: string;
+    }, {
+        from: string;
+        to: string;
+    }>, "many">>;
+    start: z.ZodOptional<z.ZodString>;
+    theme: z.ZodOptional<z.ZodEnum<["light", "dark", "modern", "simple", "aurora", "oceanic", "nature", "desert", "sunrise", "retro", "sprint", "noir", "nebula", "future", "matrix"]>>;
+    sample: z.ZodOptional<z.ZodObject<Record<"name" | "email" | "phone" | "address" | "town" | "postcode" | "company" | "card", z.ZodOptional<z.ZodString>>, "strict", z.ZodTypeAny, {
+        name?: string | undefined;
+        email?: string | undefined;
+        phone?: string | undefined;
+        address?: string | undefined;
+        town?: string | undefined;
+        postcode?: string | undefined;
+        company?: string | undefined;
+        card?: string | undefined;
+    }, {
+        name?: string | undefined;
+        email?: string | undefined;
+        phone?: string | undefined;
+        address?: string | undefined;
+        town?: string | undefined;
+        postcode?: string | undefined;
+        company?: string | undefined;
+        card?: string | undefined;
+    }>>;
+    grid: z.ZodOptional<z.ZodObject<{
+        columns: z.ZodNumber;
+        gap: z.ZodDefault<z.ZodNumber>;
+    }, "strict", z.ZodTypeAny, {
+        gap: number;
+        columns: number;
+    }, {
+        columns: number;
+        gap?: number | undefined;
+    }>>;
+}, "strict", z.ZodTypeAny, {
+    pages: {
+        name: string;
+        blocks: BlockTree[];
+        id?: string | undefined;
+    }[];
+    links: {
+        from: string;
+        to: string;
+        button?: string | undefined;
+        when?: {
+            question: string;
+            answer: string;
+        } | undefined;
+        label?: string | undefined;
+    }[];
+    removeLinks: {
+        from: string;
+        to: string;
+    }[];
+    grid?: {
+        gap: number;
+        columns: number;
+    } | undefined;
+    start?: string | undefined;
+    sample?: {
+        name?: string | undefined;
+        email?: string | undefined;
+        phone?: string | undefined;
+        address?: string | undefined;
+        town?: string | undefined;
+        postcode?: string | undefined;
+        company?: string | undefined;
+        card?: string | undefined;
+    } | undefined;
+    theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
+}, {
+    grid?: {
+        columns: number;
+        gap?: number | undefined;
+    } | undefined;
+    start?: string | undefined;
+    sample?: {
+        name?: string | undefined;
+        email?: string | undefined;
+        phone?: string | undefined;
+        address?: string | undefined;
+        town?: string | undefined;
+        postcode?: string | undefined;
+        company?: string | undefined;
+        card?: string | undefined;
+    } | undefined;
+    pages?: {
+        name: string;
+        blocks: BlockTree[];
+        id?: string | undefined;
+    }[] | undefined;
+    links?: {
+        from: string;
+        to: string;
+        button?: string | undefined;
+        when?: {
+            question: string;
+            answer: string;
+        } | undefined;
+        label?: string | undefined;
+    }[] | undefined;
+    removeLinks?: {
+        from: string;
+        to: string;
+    }[] | undefined;
+    theme?: "light" | "dark" | "modern" | "simple" | "aurora" | "oceanic" | "nature" | "desert" | "sunrise" | "retro" | "sprint" | "noir" | "nebula" | "future" | "matrix" | undefined;
+}>;
+type JourneyInput = z.input<typeof journeySchema>;
+type JourneyOutput = {
+    pages: {
+        id: string;
+        name: string;
+        blocks: BlockTree[];
+        onJourney: boolean;
+    }[];
+    links: {
+        from: string;
+        to: string;
+        button?: string;
+        label?: string;
+        when?: LinkRule;
+    }[];
+    start?: string;
+    theme: string;
+    grid: GridSettings;
+    sample?: SampleDetails;
+};
+declare class JourneyError extends Error {
+}
+/** A page by its id, or by its name in any case. */
+declare function findPage(pages: Page[], ref: string): Page | undefined;
+/**
+ * Pages named here are created, or have their content replaced; every other page is left alone.
+ * New links are added to the ones already there.
+ */
+declare function applyJourney(document: ProjectDocument, input: JourneyInput, newId: (prefix: string) => string): {
+    document: ProjectDocument;
+    notes: string[];
+};
+declare function readJourney({ project }: ProjectDocument): JourneyOutput;
+
+/** "Signed in", "signed in?" and "Signed in? " are the same question. */
+declare const questionKey: (question: string) => string;
+type Question = {
+    question: string;
+    answers: string[];
+};
+/** What the person clicking through has said so far, by `questionKey`. */
+type Answers = Record<string, string>;
+/** Every question the links ask, with the answers to choose from. */
+declare function listQuestions(connectors: Pick<Connector, 'when'>[]): Question[];
+declare function ruleText({ question, answer }: LinkRule): string;
+/** The words shown for a link: its rule when it has one. */
+declare function linkText(c: Pick<Connector, 'label' | 'trigger' | 'when'>): string;
+declare function answered(answers: Answers, rule: LinkRule | undefined): Answers;
+/**
+ * Where a click goes when several links leave the same button. Rules are tried in order; the link
+ * without one is for everything else. A question nobody has answered yet has to be asked first.
+ */
+declare function chooseLink<T extends Connector>(links: T[], answers: Answers): {
+    link: T;
+} | {
+    ask: string;
+} | null;
+declare const SAMPLE_FIELDS: {
+    readonly name: "Full name";
+    readonly email: "Email";
+    readonly phone: "Phone";
+    readonly address: "Address";
+    readonly town: "Town";
+    readonly postcode: "Postcode";
+    readonly company: "Company";
+    readonly card: "Card number";
+};
+/** Made up: example.com, Ofcom's drama number and a card number payment companies publish for testing. */
+declare const DEFAULT_SAMPLE: Required<SampleDetails>;
+declare function sampleOf(project: Pick<DesignerProject, 'sample'>): Required<SampleDetails>;
+/** Blocks a person fills in. */
+declare const FILLABLE: readonly ["field", "input", "textarea", "select", "combobox", "multiselect", "radio-group", "checkbox", "datepicker", "calendar"];
+declare const isFillable: (node: DesignNode | undefined) => node is DesignNode;
+/** What a text box fills in with: its own example, or a guess from its words and type. */
+declare function exampleText(node: DesignNode, sample: Required<SampleDetails>): string;
+/** The blocks to fill in on a page, in reading order. */
+declare function fillableNodes(page: Page): string[];
+
 /** Library version bumps when variants or hotspot names change. */
 declare const TEMPLATE_LIBRARY_VERSION = 1;
 declare const TEMPLATE_CATEGORIES: readonly ["auth", "onboarding", "app", "content", "commerce", "utility"];
@@ -840,4 +1444,4 @@ declare const FLOW_TEMPLATE_IDS: readonly ["blog", "booking", "booking-reschedul
 declare function defaultNewId(prefix: string): string;
 declare function createDefaultCommandContext(isValidComponentSlug: (slug: string) => boolean): CommandContext;
 
-export { type A11yIssue, type Annotation, type AnnotationTarget, type ApplyFlowSpecOptions, type BreakpointId, type CommandContext, CommandError, type CommandResult, type Connector, DEFAULT_DEVICE_PRESETS, DESIGN_COMPONENTS, DESIGN_DEVICES, DESIGN_LAYOUTS, DESIGN_LIMITS, DESIGN_SPEC_SCHEMA_HINT, type DesignComponent, type DesignDevice, type DesignLayout, type DesignNode, type DesignSpec, DesignSpecError, type DesignStateName, type DesignTreeNode, type DesignerProject, type DevicePreset, FLOW_CARD_GAP_X, FLOW_CARD_GAP_Y, FLOW_CARD_HEIGHT, FLOW_CARD_WIDTH, FLOW_DEVICES, FLOW_LABEL_HEIGHT, FLOW_LIMITS, FLOW_ORIGIN_X, FLOW_ORIGIN_Y, FLOW_PLATFORMS, FLOW_PLATFORM_PRESET, FLOW_SPEC_SCHEMA_HINT, FLOW_TEMPLATE_IDS, FLOW_THUMB_HEIGHT, type FlowConnection, type FlowDevice, type FlowPlatform, type FlowScreen, type FlowSpec, FlowSpecError, type FlowTemplateId, type FlowTemplateListItem, type FlowTemplateMeta, type Frame, type ImportScreenshotLink, type ImportScreenshotShot, type InsertFlowTemplateOptions, type InsertScreenTemplateOptions, type LayoutMode, type LayoutModel, type Page, type ProductBrief, type ProjectCommand, type ProjectDocument, SCREEN_STATES, SCREEN_TEMPLATE_IDS, type ScreenBrief, type ScreenState, type ScreenTemplateId, type ScreenTemplateListItem, type ScreenTemplateMeta, type ScreenTemplateVariantMeta, type SizingMode, type StyleModel, type StyleTrial, TEMPLATE_CATEGORIES, TEMPLATE_LIBRARY_VERSION, type TemplateCategory, type ThemeId, alert, applyFlowSpec, applyImportScreenshots, applyProjectCommand, applyScreenTemplateToPage, attachConnectorButtonNodes, autoPlaceFrame, badge, btn, buildScreenVariantTree, card, checkDesignTreeA11y, columnOrSplit, copy, countDesignNodes, createDefaultCommandContext, createEmptyProjectDocument, defaultNewId, designToNodes, deviceDimensions, devicesForPlatform, field, flowSpecFromDocument, getDevicePreset, getFlowTemplate, getScreenTemplate, h1, h2, inferScreenTemplateId, insertFlowTemplate, isEmptyFlow, layeredFlowLayout, layoutFramesInFlowRow, listFlowTemplates, listPageButtons, listScreenTemplates, listTemplateScreensForApi, parseProjectCommand, pickVariantId, platformForDevices, primaryActions, projectCommandSchema, repairDesignSpec, repairFlowSpec, resolvePageTemplateId, row, screenKeyForPage, section, slugifyScreenId, stack, swapScreenVariant, templateDesignStatesForBrief, variantsForPage };
+export { type A11yIssue, type Annotation, type AnnotationTarget, type Answers, type ApplyFlowSpecOptions, type BlockTree, type BreakpointId, type CommandContext, CommandError, type CommandResult, type Connector, DEFAULT_DEVICE_PRESETS, DEFAULT_GRID, DEFAULT_SAMPLE, DESIGN_COMPONENTS, DESIGN_DEVICES, DESIGN_LAYOUTS, DESIGN_LIMITS, DESIGN_SPEC_SCHEMA_HINT, type DesignComponent, type DesignDevice, type DesignLayout, type DesignNode, type DesignSpec, DesignSpecError, type DesignStateName, type DesignTreeNode, type DesignerProject, type DevicePreset, FILLABLE, FLOW_CARD_GAP_X, FLOW_CARD_GAP_Y, FLOW_CARD_HEIGHT, FLOW_CARD_WIDTH, FLOW_DEVICES, FLOW_LABEL_HEIGHT, FLOW_LIMITS, FLOW_ORIGIN_X, FLOW_ORIGIN_Y, FLOW_PLATFORMS, FLOW_PLATFORM_PRESET, FLOW_SPEC_SCHEMA_HINT, FLOW_TEMPLATE_IDS, FLOW_THUMB_HEIGHT, type FlowConnection, type FlowDevice, type FlowPlatform, type FlowScreen, type FlowSpec, FlowSpecError, type FlowTemplateId, type FlowTemplateListItem, type FlowTemplateMeta, type Fragment, type Frame, type GridSettings, IMAGE_SHAPES, type ImageShape, type ImportScreenshotLink, type ImportScreenshotShot, type InsertFlowTemplateOptions, type InsertScreenTemplateOptions, JourneyError, type JourneyInput, type JourneyOutput, type LayoutMode, type LayoutModel, type LayoutPatch, type LinkRule, MAX_COLUMNS, PAGE_COMPONENTS, PAGE_PADDING, PAGE_THEMES, type Page, type PageTheme, type ProductBrief, type ProjectCommand, type ProjectDocument, type Question, SAMPLE_FIELDS, SCREEN_STATES, SCREEN_TEMPLATE_IDS, type SampleDetails, type ScreenBrief, type ScreenState, type ScreenTemplateId, type ScreenTemplateListItem, type ScreenTemplateMeta, type ScreenTemplateVariantMeta, type ShowOn, type SizingMode, type StyleModel, type StyleTrial, TEMPLATE_CATEGORIES, TEMPLATE_LIBRARY_VERSION, type TemplateCategory, type ThemeId, alert, answered, applyFlowSpec, applyImportScreenshots, applyJourney, applyProjectCommand, applyScreenTemplateToPage, attachConnectorButtonNodes, autoPlaceFrame, badge, blockSchema, btn, buildFragment, buildPage, buildScreenVariantTree, card, checkDesignTreeA11y, chooseLink, columnOrSplit, copy, countDesignNodes, createDefaultCommandContext, createEmptyProjectDocument, defaultNewId, designToNodes, deviceDimensions, devicesForPlatform, evenSpan, exampleText, field, fillableNodes, findPage, flowSpecFromDocument, getDevicePreset, getFlowTemplate, getScreenTemplate, h1, h2, inferScreenTemplateId, insertFlowTemplate, isEmptyFlow, isFillable, journeySchema, layeredFlowLayout, layoutFramesInFlowRow, linkText, listFlowTemplates, listPageButtons, listQuestions, listScreenTemplates, listTemplateScreensForApi, pageToBlocks, parseProjectCommand, pickVariantId, platformForDevices, primaryActions, projectCommandSchema, questionKey, readJourney, repairDesignSpec, repairFlowSpec, resolvePageTemplateId, row, ruleText, sampleOf, screenKeyForPage, section, showOnOf, slugifyScreenId, stack, swapScreenVariant, templateDesignStatesForBrief, toOptions, toTable, variantsForPage, visibilityFor };

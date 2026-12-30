@@ -3,7 +3,7 @@ import type pg from 'pg';
 import type { Config } from '../config.js';
 import { assertProjectAccess } from '../db/projects.js';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from '../projects/auth.js';
-import { assertFeature, PlanLimitError } from '../plans/limits.js';
+import { assertCanCrawl, PlanLimitError } from '../plans/limits.js';
 import { buildInstallPrPreview, getWebsiteCaptureStatus, setupWebsiteCapture } from './setup.js';
 
 export function createWebsiteCaptureRouter(pool: pg.Pool, config: Config) {
@@ -83,7 +83,7 @@ export function createWebsiteCaptureRouter(pool: pg.Pool, config: Config) {
 			const projectId = c.req.param('projectId');
 			await assertProjectAccess(pool, projectId, actor, 'projects:write');
 			try {
-				await assertFeature(pool, actor.userId, 'urlImport');
+				await assertCanCrawl(pool, actor.userId);
 			} catch (err) {
 				if (err instanceof PlanLimitError) {
 					return c.json({ error: err.code, message: err.message }, 429);

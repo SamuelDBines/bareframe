@@ -59,19 +59,19 @@ kubectl create secret generic bareframe-api-env -n bareframe \
 | `GITHUB_CLIENT_SECRET` | OAuth App client secret |
 | `SESSION_SECRET` | Random string (32+ chars) for signing session and OAuth state cookies |
 | `DATABASE_URL` | Postgres URL for the dedicated `bareframe` role/database |
-| `STRIPE_SECRET_KEY` | (Optional) Stripe secret key for Pro Checkout and Customer Portal |
-| `STRIPE_PRICE_ID` | (Optional) Stripe Price id for **Bareframe Pro at £20/month (GBP)**, must match customer-facing copy (`/api/billing/config` returns `£20/month`). Create the price in Stripe Dashboard; do not rely on legacy USD Team/Pro price ids. |
+| `ANTHROPIC_API_KEY` | (Optional) Claude API key. Turns on the AI check in the app (Claude Haiku 5.5, 50 checks a month per person). Without it the button is hidden |
+| `STRIPE_SECRET_KEY` | (Optional) Only so past subscribers can open Stripe's portal to cancel. Bareframe is free and has no checkout |
 | `STRIPE_WEBHOOK_SECRET` | (Optional) Signing secret for `POST /api/billing/webhook` (starts with `whsec_`) |
 | `TELEMETRY_URL` | (Optional) Product analytics ingest base URL, e.g. `https://t.bishop-co-tech.co.uk`. When unset, server telemetry is a no-op. |
 | `TELEMETRY_SECRET` | (Optional) Site secret key (`sk_...`) for `POST /v1/signup`, `/v1/events`, and `/v1/logs`. Never commit; load from the same `bareframe-api-env` secret. |
 
 `PUBLIC_URL` and `DESIGNER_PUBLIC_URL` are set on the Deployment manifest (`https://bareframe.org` and `https://designer.bareframe.org`), not in the secret.
 
-### Stripe billing (Pro subscriptions)
+### AI check and past Stripe subscriptions
 
-Checkout (`POST /api/billing/checkout`) is enabled when `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` are set. **Plan upgrades are applied by webhooks**, not at checkout time in the browser.
+Bareframe is free: there is no checkout and everyone has the same limits (`api/src/plans/limits.ts`). The Stripe webhook and portal stay only for subscriptions that already exist.
 
-When **`STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` are both unset**, `GET /api/billing/config` returns `stripeEnabled: false` and `POST /api/billing/checkout` responds **503**. **Installed website capture stays on the free plan**; only **server URL crawl** and **sitemap import** require Pro (enforced by plan limits).
+To turn on the AI check, add `ANTHROPIC_API_KEY` to the `bareframe-api-env` secret and restart the API Deployment. Set a spend limit on the key in the Claude Console: it pays for every user's checks.
 
 In the [Stripe Dashboard](https://dashboard.stripe.com/webhooks), add an endpoint:
 
@@ -82,9 +82,7 @@ In the [Stripe Dashboard](https://dashboard.stripe.com/webhooks), add an endpoin
 
 Paste the endpoint’s **Signing secret** into `STRIPE_WEBHOOK_SECRET` on the API Deployment. The API verifies the `Stripe-Signature` header against the **raw** request body.
 
-Customer self-service cancellation and payment methods use `POST /api/billing/portal` (Stripe Customer Portal). Pro users see **Manage billing** on the projects page when they have a `stripe_customer_id`.
-
-Manual Pro grants (no Stripe subscription on the user row) are **not** downgraded by subscription webhooks.
+The app no longer links to billing. Cancel any remaining subscription in the Stripe Dashboard, or send the customer a Stripe portal link.
 
 ### Postgres
 

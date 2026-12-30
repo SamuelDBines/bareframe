@@ -39,9 +39,6 @@ async function mockFlowProject(page: Page) {
 }
 
 async function openProject(page: Page) {
-	await page.addInitScript(() => {
-		localStorage.setItem('bareframe.flowMapTour.v1', JSON.stringify({ dismissed: true }));
-	});
 	await page.goto(`/#/app/project/${PROJECT_ID}`);
 	await expect(page.getByTestId('flow-map-workspace')).toBeVisible({ timeout: 30_000 });
 }
@@ -49,9 +46,10 @@ async function openProject(page: Page) {
 test('sign-in flow template plays in prototype', async ({ page }) => {
 	await mockFlowProject(page);
 	await openProject(page);
+	await page.getByTestId('view-journey').click();
 	await expect(page.locator('[data-testid="flow-map-card-hit"]')).toHaveCount(4);
 	await page.getByTestId('flow-mode-prototype').click();
 	await expect(page.getByTestId('prototype-player')).toBeVisible();
 	await page.getByRole('button', { name: /go to/i }).first().click();
-	await expect(page.getByTestId('proto-screen-fit')).toBeVisible();
+	await expect(page.getByTestId('proto-screen').getByTestId('page-view')).toBeVisible();
 });

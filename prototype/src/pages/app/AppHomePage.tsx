@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { friendlyError } from '../../app/apiError';
-import { githubSignInUrl, useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/AuthContext';
+import { SignInButton } from '../../components/SignInButton';
 import { deleteProject, listProjects, renameProject, type ApiProjectSummary } from '../../designer/projectApi';
 import { ProjectCardMenu } from './ProjectCardMenu';
-import { githubAuthReturnTo } from '../../sites/urls';
 import { NewProjectDialog } from './NewProjectDialog';
 
 function EmptyMapArt() {
@@ -64,12 +64,10 @@ export function AppHomePage() {
 					<div className="app-empty__actions">
 						{status === 'unavailable' ? (
 							<button type="button" className="btn btn-primary btn-lg" disabled aria-describedby="signin-paused">
-								Sign in with GitHub
+								Sign in
 							</button>
 						) : (
-							<a className="btn btn-primary btn-lg" href={githubSignInUrl(githubAuthReturnTo('/app'))}>
-								Sign in with GitHub
-							</a>
+							<SignInButton next="/app" className="btn btn-primary btn-lg" />
 						)}
 						<Link to="/demo/journey-review" className="btn btn-secondary btn-lg">
 							Explore the example

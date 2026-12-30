@@ -36,7 +36,7 @@ export function LandingPage() {
 					<div>
 						<h2 id="ai-title">Connect once, then ask</h2>
 						<ol className="ai-build__steps">
-							<li>Sign in with GitHub and make a token. It’s free.</li>
+							<li>Sign in and make a token. It’s free.</li>
 							<li>Add Bareframe to your AI tool with that token.</li>
 							<li>Ask for a journey. The pages appear on your canvas as they’re made.</li>
 						</ol>

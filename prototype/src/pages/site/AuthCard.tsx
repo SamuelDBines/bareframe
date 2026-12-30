@@ -1,6 +1,8 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { githubSignInUrl, useAuth } from '../../auth/AuthContext';
+import { nextPath } from '../../auth/signIn';
 import { BrandMark } from '../../components/BrandMark';
+import { EmailSignIn } from '../../components/EmailSignIn';
 import { githubAuthReturnTo } from '../../sites/urls';
 
 function GitHubMark() {
@@ -12,7 +14,10 @@ function GitHubMark() {
 }
 
 export function AuthCard({ mode }: { mode: 'sign-in' | 'sign-up' }) {
-	const { status, user } = useAuth();
+	const { status, user, emailSignIn, refresh } = useAuth();
+	const { search } = useLocation();
+	const navigate = useNavigate();
+	const next = nextPath(search);
 	const signUp = mode === 'sign-up';
 
 	return (
@@ -37,7 +42,9 @@ export function AuthCard({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 						<h1>{signUp ? 'Create your account' : 'Welcome back'}</h1>
 						<p>
 							{signUp
-								? 'Start mapping and reviewing flows for free. No separate password, use GitHub.'
+								? emailSignIn
+									? 'It’s free, and there’s no password to remember.'
+									: 'Start mapping and reviewing flows for free. No separate password, use GitHub.'
 								: 'Sign in to open your projects.'}
 						</p>
 						{status === 'unavailable' ? (
@@ -50,18 +57,31 @@ export function AuthCard({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 								</p>
 							</>
 						) : (
-							<a className="btn btn-dark btn-lg auth-card__cta" href={githubSignInUrl(githubAuthReturnTo('/app'))}>
-								<GitHubMark /> Continue with GitHub
-							</a>
+							<>
+								<a className="btn btn-dark btn-lg auth-card__cta" href={githubSignInUrl(githubAuthReturnTo(next))}>
+									<GitHubMark /> Continue with GitHub
+								</a>
+								{emailSignIn ? (
+									<>
+										<p className="auth-card__or">or</p>
+										<EmailSignIn
+											onSignedIn={async () => {
+												await refresh();
+												navigate(next, { replace: true });
+											}}
+										/>
+									</>
+								) : null}
+							</>
 						)}
 						<p className="auth-card__switch">
 							{signUp ? (
 								<>
-									Already have an account? <Link to="/sign-in">Sign in</Link>
+									Already have an account? <Link to={`/sign-in${search}`}>Sign in</Link>
 								</>
 							) : (
 								<>
-									New to Bareframe? <Link to="/sign-up">Create an account</Link>
+									New to Bareframe? <Link to={`/sign-up${search}`}>Create an account</Link>
 								</>
 							)}
 						</p>

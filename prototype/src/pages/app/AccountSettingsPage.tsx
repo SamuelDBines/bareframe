@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { githubSignInUrl, useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/AuthContext';
+import { SignInButton } from '../../components/SignInButton';
 import { ThemeSwitcher } from '../../components/ThemeSwitcher';
 import {
 	createAccountToken,
@@ -40,9 +41,7 @@ export function AccountSettingsPage() {
 			<div className="bx-page app-home">
 				<h1>Account settings</h1>
 				<p>Sign in to connect your AI and see your account. It’s free.</p>
-				<a href={githubSignInUrl()} className="btn btn-primary">
-					Sign in with GitHub
-				</a>
+				<SignInButton next="/app/settings" className="btn btn-primary" />
 			</div>
 		);
 	}
@@ -52,7 +51,7 @@ export function AccountSettingsPage() {
 			<header className="app-home__head">
 				<div>
 					<h1>Account settings</h1>
-					<p>Signed in with GitHub. Display preferences for this browser.</p>
+					<p>Signed in with {user.github === false ? 'your email' : 'GitHub'}. Display preferences for this browser.</p>
 				</div>
 				<Link to="/app" className="btn btn-secondary">
 					← Projects
@@ -63,10 +62,12 @@ export function AccountSettingsPage() {
 				<section className="card">
 					<h2>Profile</h2>
 					<dl className="account-settings__dl">
-						<div>
-							<dt>GitHub</dt>
-							<dd>{user.login}</dd>
-						</div>
+						{user.github === false ? null : (
+							<div>
+								<dt>GitHub</dt>
+								<dd>{user.login}</dd>
+							</div>
+						)}
 						{user.name ? (
 							<div>
 								<dt>Name</dt>
@@ -80,7 +81,9 @@ export function AccountSettingsPage() {
 							</div>
 						) : null}
 					</dl>
-					<p className="bx-hint">Profile fields come from GitHub and are not editable here.</p>
+					{user.github === false ? null : (
+						<p className="bx-hint">Profile fields come from GitHub and are not editable here.</p>
+					)}
 				</section>
 
 				<section className="card account-settings__mcp" data-testid="account-mcp-tokens">

@@ -63,7 +63,9 @@ kubectl create secret generic bareframe-api-env -n bareframe \
 | `STRIPE_SECRET_KEY` | (Optional) Only so past subscribers can open Stripe's portal to cancel. Bareframe is free and has no checkout |
 | `STRIPE_WEBHOOK_SECRET` | (Optional) Signing secret for `POST /api/billing/webhook` (starts with `whsec_`) |
 | `TELEMETRY_URL` | (Optional) Product analytics ingest base URL, e.g. `https://t.bishop-co-tech.co.uk`. When unset, server telemetry is a no-op. Page visits come from the browser snippet, which loads only on `bareframe.org`. Sign-ups and logins come from the API, once each, after they succeed. To test, sign in at `/api/auth/github?test=1`: the event carries `test` and `own`, and Telemetry leaves `own` out of its totals. |
-| `ADMIN_EMAILS` | (Optional) Comma-separated emails that can open `https://bareframe.org/admin`. Each must be the email Bareframe has for that GitHub account. Everyone else gets "not found", and nobody can open it when this is unset |
+| `RELAYEMAIL_API_KEY` | (Optional) RelayEmail key with the `send` scope, limited to the sender's domain. With `EMAIL_FROM`, turns on sign-up and sign-in by emailed code. Without both, only GitHub is offered |
+| `EMAIL_FROM` | (Optional) The sender for sign-in codes, such as `Bareframe <hello@bareframe.org>`. The address must exist in RelayEmail on a verified domain |
+| `ADMIN_EMAILS` | (Optional) Comma-separated emails that can open `https://bareframe.org/admin`. Each must be the email Bareframe has for that account. Everyone else gets "not found", and nobody can open it when this is unset |
 | `TELEMETRY_SECRET` | (Optional) Site secret key (`sk_...`) for `POST /v1/signup`, `/v1/events`, and `/v1/logs`. Never commit; load from the same `bareframe-api-env` secret. |
 
 `PUBLIC_URL` and `DESIGNER_PUBLIC_URL` are set on the Deployment manifest (`https://bareframe.org` and `https://designer.bareframe.org`), not in the secret.

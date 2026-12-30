@@ -20,7 +20,7 @@ export function createAdminRouter(pool: pg.Pool, config: Config) {
 		c.header('Cache-Control', 'no-store');
 		const session = readSignedCookie(c, SESSION_COOKIE, config.sessionSecret);
 		const user = session ? await findUserBySessionToken(pool, hashToken(session)) : null;
-		if (!user || !isAdmin(user.email)) return c.json({ error: 'Not found' }, 404);
+		if (!user?.email_verified || !isAdmin(user.email)) return c.json({ error: 'Not found' }, 404);
 		c.set('admin', user);
 		return next();
 	};

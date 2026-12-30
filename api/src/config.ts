@@ -22,6 +22,10 @@ export type Config = {
 	githubInstallAppSlug: string | null;
 	telemetryUrl: string | null;
 	telemetrySecret: string | null;
+	/** Sign-in codes are emailed through RelayEmail. Email sign-in is off unless both of these are set. */
+	relayEmailApiKey: string | null;
+	emailFrom: string | null;
+	relayEmailUrl: string;
 	/** Accounts that can open the admin panel, in lower case. Nobody can when it is empty. */
 	adminEmails: string[];
 };
@@ -69,6 +73,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 		githubInstallAppSlug: env.GITHUB_INSTALL_APP_SLUG?.trim() ?? null,
 		telemetryUrl: env.TELEMETRY_URL?.trim() ?? null,
 		telemetrySecret: env.TELEMETRY_SECRET?.trim() ?? null,
+		relayEmailApiKey: env.RELAYEMAIL_API_KEY?.trim() || null,
+		emailFrom: env.EMAIL_FROM?.trim() || null,
+		relayEmailUrl: (env.RELAYEMAIL_API_URL?.trim() || 'https://relayemail.net').replace(/\/$/, ''),
 		adminEmails: (env.ADMIN_EMAILS ?? '')
 			.split(',')
 			.map((e) => e.trim().toLowerCase())

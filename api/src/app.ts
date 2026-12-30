@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type pg from 'pg';
 import type { Config } from './config.js';
 import type { GitHubClient } from './auth/github.js';
@@ -27,6 +27,7 @@ import {
 	findUserBySessionToken,
 	toPublicUser,
 	upsertUser,
+	type UserRow,
 } from './db/index.js';
 import { createProjectsRouter } from './projects/routes.js';
 import { createFlowMapRouter } from './flow-map/routes.js';
@@ -44,6 +45,8 @@ import { createWebsiteCaptureRouter } from './capture/setup-routes.js';
 import { createSitemapRouter } from './sitemap/routes.js';
 import { createAccountRouter } from './account/routes.js';
 import { createAdminRouter } from './admin/routes.js';
+import { createEmailAuthRouter } from './auth/emailRoutes.js';
+import { createEmailSender } from './email/client.js';
 import { createNotesRouter } from './notes/routes.js';
 import { createCaptureFlowRouter } from './capture/flow-routes.js';
 import { createTelemetryClient } from './telemetry/client.js';
@@ -59,7 +62,17 @@ export function createApp(deps: AppDeps): Hono {
 	const { config, pool, github } = deps;
 	const telemetry = createTelemetryClient(config);
 	const cookieSettings = cookieSettingsFromPublicUrl(config.publicUrl);
+	const sendEmail = createEmailSender(config);
 	const app = new Hono();
+
+	const startSession = async (c: Context, user: UserRow, append = false) => {
+		const sessionToken = randomToken(32);
+		const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+		await createSession(pool, user.id, hashToken(sessionToken), expiresAt);
+		await deleteExpiredSessions(pool);
+		setSessionCookie(c, sessionToken, config.sessionSecret, cookieSettings, append);
+	};
+
 	registerTelemetryMiddleware(app, telemetry);
 
 	app.get('/api/healthz', (c) => c.text('ok'));
@@ -115,6 +128,7 @@ export function createApp(deps: AppDeps): Hono {
 				name: ghUser.name,
 				avatarUrl: ghUser.avatar_url,
 				email: ghUser.email,
+				emailVerified: ghUser.emailVerified,
 			});
 
 			if (user.suspended_at) {
@@ -129,12 +143,8 @@ export function createApp(deps: AppDeps): Hono {
 				);
 			}
 
-			const sessionToken = randomToken(32);
-			const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-			await createSession(pool, user.id, hashToken(sessionToken), expiresAt);
-			await deleteExpiredSessions(pool);
 			clearOAuthStateCookie(c, cookieSettings);
-			setSessionCookie(c, sessionToken, config.sessionSecret, cookieSettings, true);
+			await startSession(c, user, true);
 
 			// Counted only once the person is signed in. Connecting GitHub from the app is not a login.
 			const props = stored.test ? { test: true, own: true } : {};
@@ -157,7 +167,7 @@ export function createApp(deps: AppDeps): Hono {
 			Boolean(config.llmApiKey && config.llmBaseUrl && config.llmModel);
 		// `ai` shows the AI check in the app; it needs a Claude key.
 		const ai = Boolean(config.anthropicApiKey) || config.llmAdapter === 'fixture';
-		const features = { ai, llm: llmConfigured };
+		const features = { ai, llm: llmConfigured, emailSignIn: Boolean(sendEmail) };
 		const token = readSignedCookie(c, SESSION_COOKIE, config.sessionSecret);
 		if (!token) return c.json({ user: null, features });
 
@@ -176,6 +186,7 @@ export function createApp(deps: AppDeps): Hono {
 		return c.json({ ok: true });
 	});
 
+	app.route('/api', createEmailAuthRouter({ pool, config, sendEmail, telemetry, startSession }));
 	app.route('/api', createAdminRouter(pool, config));
 	app.route('/api', createPublicShareRouter(pool));
 	app.route('/api', createPublicToolsRouter(pool));

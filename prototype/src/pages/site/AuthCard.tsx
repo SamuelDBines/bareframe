@@ -3,6 +3,7 @@ import { githubSignInUrl, useAuth } from '../../auth/AuthContext';
 import { nextPath } from '../../auth/signIn';
 import { BrandMark } from '../../components/BrandMark';
 import { EmailSignIn } from '../../components/EmailSignIn';
+import { useDrafts } from '../../designer/drafts';
 import { githubAuthReturnTo } from '../../sites/urls';
 
 function GitHubMark() {
@@ -18,6 +19,7 @@ export function AuthCard({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 	const { search } = useLocation();
 	const navigate = useNavigate();
 	const next = nextPath(search);
+	const drafts = useDrafts();
 	const signUp = mode === 'sign-up';
 
 	return (
@@ -47,6 +49,12 @@ export function AuthCard({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 									: 'Start mapping and reviewing flows for free. No separate password, use GitHub.'
 								: 'Sign in to open your projects.'}
 						</p>
+						{drafts.length ? (
+							<p data-testid="drafts-will-move">
+								{drafts.length === 1 ? <>“{drafts[0]!.name}” moves</> : <>Your {drafts.length} projects in this browser move</>} to your account when you
+								sign in.
+							</p>
+						) : null}
 						{status === 'unavailable' ? (
 							<>
 								<button type="button" className="btn btn-dark btn-lg auth-card__cta" disabled>
@@ -89,7 +97,7 @@ export function AuthCard({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 				)}
 			</section>
 			<p className="auth-page__aside">
-				Just looking? <Link to="/demo/journey-review">Explore the example project</Link> without an account.
+				Not ready? <Link to="/app">Start designing</Link> without an account.
 			</p>
 		</div>
 	);

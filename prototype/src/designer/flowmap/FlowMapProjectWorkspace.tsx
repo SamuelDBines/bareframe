@@ -37,10 +37,10 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 	const [checkOpen, setCheckOpen] = useState(false);
 	const [panel, setPanel] = useState<PanelName | null>(() => (window.innerWidth <= 700 ? 'add' : null));
 	const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
-	const { designsByKey } = useScreenDesigns(readOnly ? undefined : chrome.projectId);
-	const cloudProjectId = !readOnly && authStatus === 'authenticated' ? chrome.projectId : undefined;
+	const { designsByKey } = useScreenDesigns(readOnly || chrome.draft ? undefined : chrome.projectId);
+	const cloudProjectId = !readOnly && !chrome.draft && authStatus === 'authenticated' ? chrome.projectId : undefined;
 	const loaded = Boolean(state.remote);
-	const opening = !readOnly && Boolean(chrome.projectId) && (authStatus === 'loading' || (Boolean(cloudProjectId) && !loaded));
+	const opening = !readOnly && Boolean(chrome.projectId) && (authStatus === 'loading' || (Boolean(cloudProjectId ?? chrome.draft) && !loaded));
 
 	// Open where the work is: a project that already has a journey starts there, at the size it was made for.
 	useEffect(() => {
@@ -67,9 +67,10 @@ export function FlowMapProjectWorkspace({ readOnly, openPrototypeOnMount, protot
 		return () => window.removeEventListener('keydown', onKey);
 	}, [dispatch, readOnly]);
 
-	// Leaving with an edit still on its way to the server would lose it.
+	// Leaving would lose an edit still on its way to the server, or one this browser can't store.
 	useEffect(() => {
-		if (!cloudProjectId || !ui.save || ui.save === 'saved' || ui.save === 'load-failed') return;
+		const waiting = cloudProjectId && ui.save && ui.save !== 'saved' && ui.save !== 'load-failed';
+		if (!waiting && ui.save !== 'browser-failed') return;
 		const warn = (e: BeforeUnloadEvent) => e.preventDefault();
 		window.addEventListener('beforeunload', warn);
 		return () => window.removeEventListener('beforeunload', warn);

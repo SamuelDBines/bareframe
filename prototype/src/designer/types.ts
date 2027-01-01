@@ -197,7 +197,7 @@ export type DesignerUiState = {
 };
 
 /** Where the open project's latest edit has got to. */
-export type SaveState = 'saved' | 'saving' | 'failed' | 'conflict' | 'load-failed';
+export type SaveState = 'saved' | 'saving' | 'failed' | 'conflict' | 'load-failed' | 'in-browser' | 'browser-failed';
 
 export type DesignerState = {
 	project: DesignerProject;

@@ -7,6 +7,7 @@ import {
 	useState,
 	type ReactNode,
 } from 'react';
+import { draftKey, moveDraftsToAccount } from '../designer/drafts';
 import { githubSignInUrl as buildGithubSignInUrl } from './signIn';
 
 export type AuthUser = {
@@ -75,6 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 				return;
 			}
 			const me = await fetchMe();
+			// Before anyone sees their projects: work done without an account joins them. What can't move stays listed.
+			if (me.user) await moveDraftsToAccount().catch((e) => console.warn('Could not move projects to the account', e));
 			setUser(me.user);
 			setAiAvailable(me.aiAvailable);
 			setEmailSignIn(me.emailSignIn);
@@ -88,6 +91,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		void refresh();
 	}, [refresh]);
+
+	// A project leaving this browser may mean the person signed in from another tab.
+	useEffect(() => {
+		if (user) return;
+		const onStorage = (e: StorageEvent) => {
+			if (e.newValue === null && e.key?.startsWith(draftKey(''))) void refresh();
+		};
+		window.addEventListener('storage', onStorage);
+		return () => window.removeEventListener('storage', onStorage);
+	}, [refresh, user]);
 
 	const signOut = useCallback(async () => {
 		try {

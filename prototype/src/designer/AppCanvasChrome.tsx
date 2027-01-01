@@ -3,6 +3,8 @@ import { createContext, useContext, type ReactNode } from 'react';
 export type AppCanvasChromeValue = {
   projectId?: string;
   showShare?: boolean;
+  /** Designed without an account: kept in this browser until the person signs in. */
+  draft?: boolean;
   /** Canvas sits inside a scrolling page (examples): plain scroll scrolls the page, not the map. */
   embedded?: boolean;
 };

@@ -4,7 +4,9 @@ import { friendlyError } from '../../app/apiError';
 import { useAuth } from '../../auth/AuthContext';
 import { useAppCanvasChrome } from '../AppCanvasChrome';
 import { DeviceViewportSwitcher } from '../components/DeviceViewportSwitcher';
+import { SignInForDialog } from '../../components/SignInForDialog';
 import { useDesigner } from '../store';
+import type { SaveState } from '../types';
 import { IconPlay, IconRedo, IconShare, IconUndo } from './FlowMapIcons';
 import { ProjectName } from './ProjectName';
 import { ThemePicker } from './ThemePicker';
@@ -24,12 +26,16 @@ type Props = {
 	checkOpen?: boolean;
 };
 
+const WARNINGS: SaveState[] = ['failed', 'conflict', 'browser-failed'];
+
 const SAVE_TEXT = {
 	saved: 'Saved',
 	saving: 'Saving…',
 	failed: 'Not saved. We’ll try again with your next change.',
 	conflict: 'Changed in another tab. Reload to carry on.',
 	'load-failed': '',
+	'in-browser': 'Saved in this browser',
+	'browser-failed': 'Not saved. This browser’s storage is full or blocked, so closing the page loses your work.',
 } as const;
 
 export function FlowMapToolbar({ view, onViewChange, device, onDeviceChange, onPlay, readOnly, onCheck, checkOpen }: Props) {
@@ -37,6 +43,7 @@ export function FlowMapToolbar({ view, onViewChange, device, onDeviceChange, onP
 	const chrome = useAppCanvasChrome();
 	const { status } = useAuth();
 	const canShare = !readOnly && status === 'authenticated' && chrome.showShare && Boolean(chrome.projectId);
+	const [askSignIn, setAskSignIn] = useState<'share' | 'check' | null>(null);
 	const [toast, setToast] = useState<string | null>(null);
 	const placed = state.project.frames.filter((f) => !f.ghost).length;
 	const save = state.ui.save;
@@ -62,7 +69,7 @@ export function FlowMapToolbar({ view, onViewChange, device, onDeviceChange, onP
 				<div className="flow-map-toolbar__title">
 					{readOnly ? <strong>{state.project.name}</strong> : <ProjectName />}
 					{!readOnly && save && SAVE_TEXT[save] ? (
-						<span role="status" data-testid="save-state" className={save === 'failed' || save === 'conflict' ? 'is-warning' : undefined}>
+						<span role="status" data-testid="save-state" className={WARNINGS.includes(save) ? 'is-warning' : undefined}>
 							{SAVE_TEXT[save]}
 						</span>
 					) : readOnly ? (
@@ -119,18 +126,18 @@ export function FlowMapToolbar({ view, onViewChange, device, onDeviceChange, onP
 						</button>
 					</>
 				)}
-				{onCheck ? (
-					<button type="button" className="btn btn-secondary btn-sm" aria-pressed={checkOpen} data-testid="open-check" onClick={onCheck}>
+				{onCheck || chrome.draft ? (
+					<button type="button" className="btn btn-secondary btn-sm" aria-pressed={chrome.draft ? undefined : checkOpen} data-testid="open-check" onClick={onCheck ?? (() => setAskSignIn('check'))}>
 						AI check
 					</button>
 				) : null}
-				{canShare ? (
+				{canShare || chrome.draft ? (
 					<button
 						type="button"
 						className="btn btn-secondary btn-sm btn-icon"
 						aria-label="Share project"
-						title="Copy a share link"
-						onClick={() => void share()}
+						title={chrome.draft ? 'Share this project' : 'Copy a share link'}
+						onClick={() => (chrome.draft ? setAskSignIn('share') : void share())}
 					>
 						<IconShare />
 					</button>
@@ -147,6 +154,17 @@ export function FlowMapToolbar({ view, onViewChange, device, onDeviceChange, onP
 					<span>Prototype</span>
 				</button>
 			</div>
+			{askSignIn ? (
+				<SignInForDialog
+					title={askSignIn === 'share' ? 'Sign in to share this' : 'Sign in to check this'}
+					next={`/app/project/${chrome.projectId}`}
+					onClose={() => setAskSignIn(null)}
+				>
+					{askSignIn === 'share'
+						? 'A share link opens from your account, and this project is only in this browser. Sign in and it moves over, just as it is.'
+						: 'The AI check reads your project from your account, and this one is only in this browser. Sign in and it moves over, just as it is.'}
+				</SignInForDialog>
+			) : null}
 		</div>
 	);
 }

@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { githubSignInUrl, useAuth } from '../auth/AuthContext';
+import { signInPath } from '../auth/signIn';
 import { githubAuthReturnTo } from '../sites/urls';
 import { AccountMenu } from './AccountMenu';
 
@@ -11,6 +12,7 @@ type Props = {
 
 export function UserMenu({ designerApp = false, inApp = false }: Props) {
 	const { status, user, signOut } = useAuth();
+	const { pathname } = useLocation();
 
 	if (status === 'loading') {
 		return <span className="auth-muted" aria-live="polite" aria-label="Checking sign-in" />;
@@ -44,7 +46,7 @@ export function UserMenu({ designerApp = false, inApp = false }: Props) {
 
 	return (
 		<div className="user-menu">
-			<Link to="/sign-in" className="btn btn-ghost btn-sm">
+			<Link to={inApp && pathname.startsWith('/app') ? signInPath(pathname) : '/sign-in'} className="btn btn-ghost btn-sm">
 				Sign in
 			</Link>
 			{inApp ? null : (

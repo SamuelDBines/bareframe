@@ -11,7 +11,7 @@ import {
 } from '@bareframe/designer-core';
 import { mapCaptureShotsToImport } from '../capture/import-shots.js';
 import { hashToken } from '../auth/crypto.js';
-import { assertScreenCount } from '../plans/limits.js';
+import { assertCanCreateProject, assertScreenCount } from '../plans/limits.js';
 import { mapProjectRow, normalizeUserId } from './normalize.js';
 
 export type ProjectRow = {
@@ -100,6 +100,64 @@ export async function createProject(pool: pg.Pool, userId: number, name: string,
 		);
 		await client.query('COMMIT');
 		return mapProjectRow({ ...row, document, version: 1 });
+	} catch (e) {
+		await client.query('ROLLBACK');
+		throw e;
+	} finally {
+		client.release();
+	}
+}
+
+/** Thrown when a project from a browser differs from the one its account already has and has edited. */
+export class ProjectExistsError extends Error {}
+
+/**
+ * Keep a project someone designed before signing in. The browser chose its id, so sending the same
+ * project again (a lost reply, two open tabs) finds the first copy instead of making another.
+ */
+export async function importProject(pool: pg.Pool, userId: number, id: string, input: ProjectDocument) {
+	const name = cleanProjectName(input.project.name) ?? 'My project';
+	const document = normalizeDocument(input, id, name);
+	assertScreenCount(document);
+	const client = await pool.connect();
+	try {
+		await client.query('BEGIN');
+		const inserted = await client.query(
+			`INSERT INTO projects (id, owner_user_id, name, document, version)
+       VALUES ($1, $2, $3, $4, 1)
+       ON CONFLICT (id) DO NOTHING`,
+			[id, userId, name, document],
+		);
+		const created = inserted.rowCount === 1;
+		let version = 1;
+		if (created) {
+			await assertCanCreateProject(client, userId, true);
+		} else {
+			// Where the canvas is scrolled to isn't an edit.
+			const { rows } = await client.query<{ version: number; same: boolean }>(
+				`SELECT version, document #- '{project,canvas}' = $3::jsonb #- '{project,canvas}' AS same
+         FROM projects WHERE id = $1 AND owner_user_id = $2 FOR UPDATE`,
+				[id, userId, document],
+			);
+			const existing = rows[0];
+			if (!existing || (!existing.same && existing.version > 1)) throw new ProjectExistsError();
+			if (existing.same) {
+				await client.query('COMMIT');
+				return { id, name, version: existing.version, created };
+			}
+			version = existing.version + 1;
+			await client.query(
+				`UPDATE projects SET document = $2, name = $3, version = $4, updated_at = NOW() WHERE id = $1`,
+				[id, document, name, version],
+			);
+		}
+		await client.query(
+			`INSERT INTO project_revisions (project_id, version, command, actor_type, actor_ref)
+       VALUES ($1, $2, $3, 'user', $4)`,
+			[id, version, { type: 'import_from_browser' }, String(userId)],
+		);
+		await client.query('COMMIT');
+		return { id, name, version, created };
 	} catch (e) {
 		await client.query('ROLLBACK');
 		throw e;

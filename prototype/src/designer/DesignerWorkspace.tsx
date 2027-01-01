@@ -121,6 +121,7 @@ export function DesignerWorkspace({
 			<AppCanvasChromeProvider value={chrome}>
 				<DesignerCloudSync
 					projectId={projectId}
+					draft={appChrome?.draft}
 					readOnly={readOnly}
 					initialDocument={initialDocument}
 				/>

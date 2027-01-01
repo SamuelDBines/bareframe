@@ -78,6 +78,19 @@ export async function createProject(name: string): Promise<{
 	);
 }
 
+/** Save a project designed before signing in. Safe to send twice: the id stays the same. */
+export async function importProject(id: string, document: ProjectDocument): Promise<void> {
+	await parseJson(
+		await fetch('/api/projects/import', {
+			method: 'POST',
+			credentials: 'include',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ id, document }),
+			signal: AbortSignal.timeout(20_000),
+		}),
+	);
+}
+
 export async function fetchProject(projectId: string): Promise<{
 	id: string;
 	name: string;

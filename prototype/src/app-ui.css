@@ -665,3 +665,17 @@ table.admin__table tbody th {
 	margin-left: 0.75rem;
 	color: var(--bx-text-3);
 }
+
+.app-home__drafts {
+	align-items: center;
+	flex-wrap: wrap;
+	margin-bottom: 1.5rem;
+}
+
+.app-home__drafts p {
+	flex: 1 1 16rem;
+}
+
+.app-empty__actions + .app-empty__hint {
+	margin-top: 1rem;
+}

@@ -24,7 +24,8 @@ export function LandingPage() {
 					</Link>
 				</div>
 				<p className="hero__aside">
-					or <Link to="/demo/find-a-walk">click through an example</Link>, no account needed
+					or <Link to="/app">design one yourself</Link> or <Link to="/demo/find-a-walk">click through an example</Link>, no
+					account needed
 				</p>
 				<div className="hero__demo">
 					<HomeStory />

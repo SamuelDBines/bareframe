@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import path from 'node:path';
+import { createEmptyProjectDocument, defaultNewId } from '../../packages/designer-core/dist/index.js';
 
 /**
  * Every product route at 1440×900: asserts the shared design system is applied
@@ -45,6 +46,13 @@ async function mockApi(page: Page, mode: ApiMode) {
 		if (p.includes('/api/share/')) return json({ error: 'not_found' }, 404);
 		return json({ error: 'not_found' }, 404);
 	});
+}
+
+/** A project made without an account, which lives in the browser. */
+async function seedDraft(page: Page) {
+	const document = createEmptyProjectDocument('local-new', 'Dog walks', 'light', { newId: defaultNewId });
+	const stored = JSON.stringify({ document, updatedAt: '2026-10-30T10:00:00Z' });
+	await page.addInitScript((value) => localStorage.setItem('bareframe.draft.local-new', value), stored);
 }
 
 async function assertStyled(page: Page) {
@@ -101,7 +109,7 @@ async function shoot(page: Page, name: string) {
 	await page.screenshot({ path: path.join(OUT, `${name}.png`) });
 }
 
-type Case = { name: string; hash: string; ready: string; api?: ApiMode; act?: (page: Page) => Promise<void> };
+type Case = { name: string; hash: string; ready: string; api?: ApiMode; draft?: boolean; act?: (page: Page) => Promise<void> };
 
 const CASES: Case[] = [
 	{ name: 'home', hash: '', ready: '[data-testid="page-demo"]' },
@@ -114,6 +122,7 @@ const CASES: Case[] = [
 	{ name: 'components-mcp', hash: 'components/mcp', ready: 'h1' },
 	{ name: 'components-start', hash: 'components/start', ready: 'h1' },
 	{ name: 'app-signed-out', hash: 'app', ready: '[data-testid="app-signed-out"]', api: 'signed-out' },
+	{ name: 'app-drafts', hash: 'app', ready: '[data-testid="drafts-notice"]', api: 'signed-out', draft: true },
 	{ name: 'app-empty', hash: 'app', ready: '.app-empty--inline', api: 'signed-in-empty' },
 	{ name: 'app-projects', hash: 'app', ready: '.project-grid .project-card__name', api: 'signed-in-projects' },
 	{
@@ -126,12 +135,13 @@ const CASES: Case[] = [
 			await expect(page.getByTestId('new-project-dialog')).toBeVisible();
 		},
 	},
-	{ name: 'page-designer', hash: 'app/project/local-new', ready: '[data-testid="page-canvas"]', api: 'signed-out' },
+	{ name: 'page-designer', hash: 'app/project/local-new', ready: '[data-testid="page-canvas"]', api: 'signed-out', draft: true },
 	{
 		name: 'page-designer-block',
 		hash: 'app/project/local-new',
 		ready: '[data-testid="page-canvas"]',
 		api: 'signed-out',
+		draft: true,
 		act: async (page) => {
 			await page.locator('[data-group="Sign in and forms"] summary').click();
 			await page.locator('[data-block="ready:sign-in"]').first().click();
@@ -143,6 +153,7 @@ const CASES: Case[] = [
 		hash: 'app/project/local-new',
 		ready: '[data-testid="page-canvas"]',
 		api: 'signed-out',
+		draft: true,
 		act: async (page) => {
 			await page.getByTestId('blank-page').getByRole('button', { name: 'Dashboard' }).click();
 			await page.getByTestId('open-themes').click();
@@ -154,6 +165,7 @@ const CASES: Case[] = [
 		hash: 'app/project/local-new',
 		ready: '[data-testid="page-canvas"]',
 		api: 'signed-out',
+		draft: true,
 		act: async (page) => {
 			await page.getByTestId('view-journey').click();
 			await page.getByTestId('place-page').first().click();
@@ -192,6 +204,7 @@ test.describe('Route screenshots (1440×900)', () => {
 	for (const c of CASES) {
 		test(c.name, async ({ page }) => {
 			await mockApi(page, c.api ?? 'offline');
+			if (c.draft) await seedDraft(page);
 			await visit(page, c.hash, c.ready);
 			if (c.act) {
 				await c.act(page);
@@ -216,10 +229,11 @@ test.describe('Route screenshots (1440×900)', () => {
 	});
 
 	for (const c of CASES.filter((x) =>
-		['home', 'examples', 'components-mcp', 'demo-find-a-walk', 'sign-in', 'app-signed-out', 'app-new-project', 'page-designer', 'page-designer-block', 'page-designer-themes', 'journey', 'flow-map-finding-open', 'prototype', 'share-unavailable'].includes(x.name),
+		['home', 'examples', 'components-mcp', 'demo-find-a-walk', 'sign-in', 'app-signed-out', 'app-drafts', 'app-new-project', 'page-designer', 'page-designer-block', 'page-designer-themes', 'journey', 'flow-map-finding-open', 'prototype', 'share-unavailable'].includes(x.name),
 	)) {
 		test(`WCAG AA: ${c.name}`, async ({ page }) => {
 			await mockApi(page, c.api ?? 'offline');
+			if (c.draft) await seedDraft(page);
 			await visit(page, c.hash, c.ready);
 			if (c.act) await c.act(page);
 			// Let entrance animations finish so contrast is measured at full opacity.

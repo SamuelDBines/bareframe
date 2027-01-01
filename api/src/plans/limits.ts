@@ -15,7 +15,7 @@ export const LIMITS = {
   maxScreenDesignsPerMonth: 300,
 };
 
-export async function countUserProjects(pool: pg.Pool, userId: number): Promise<number> {
+export async function countUserProjects(pool: pg.Pool | pg.PoolClient, userId: number): Promise<number> {
   const { rows } = await pool.query<{ count: string }>(
     `SELECT COUNT(*)::text AS count FROM projects WHERE owner_user_id = $1`,
     [userId],
@@ -76,8 +76,9 @@ export function assertScreenCount(document: { project?: { frames?: unknown[] } }
   }
 }
 
-export async function assertCanCreateProject(pool: pg.Pool, userId: number) {
-  if ((await countUserProjects(pool, userId)) >= LIMITS.maxProjects) {
+/** `counted`: the new project is already in the count, inside a transaction that undoes it. */
+export async function assertCanCreateProject(pool: pg.Pool | pg.PoolClient, userId: number, counted = false) {
+  if ((await countUserProjects(pool, userId)) >= LIMITS.maxProjects + (counted ? 1 : 0)) {
     throw new PlanLimitError('project_limit', `You can have up to ${LIMITS.maxProjects} projects. Delete one to make room.`);
   }
 }

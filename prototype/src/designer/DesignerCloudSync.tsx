@@ -9,18 +9,22 @@ import {
 	toProjectDocument,
 	loadLocalProject,
 } from './projectApi';
+import { draftKey, isStored, loadDraft, saveDraft } from './drafts';
 import { useDesigner } from './store';
 import { ApiError } from '../app/apiError';
 import type { ProjectDocument } from '@bareframe/designer-core';
 
 type Props = {
 	projectId?: string;
+	/** Kept in this browser, because nobody is signed in. */
+	draft?: boolean;
 	readOnly?: boolean;
 	initialDocument?: ProjectDocument | null;
 };
 
 export function DesignerCloudSync({
 	projectId,
+	draft,
 	readOnly,
 	initialDocument,
 }: Props) {
@@ -35,6 +39,8 @@ export function DesignerCloudSync({
 	const mode =
 		readOnly
 			? 'static'
+			: draft && projectId
+				? 'draft'
 			: status === 'loading' && projectId
 				? 'waiting'
 				: status === 'authenticated' && projectId
@@ -51,6 +57,13 @@ export function DesignerCloudSync({
 				return;
 			}
 			if (mode === 'waiting') return;
+			if (mode === 'draft') {
+				const document = loadDraft(projectId!);
+				if (!document) return;
+				dispatch({ type: 'hydrateProject', project: fromProjectDocument(document), remoteVersion: 1 });
+				dispatch({ type: 'setSaveState', save: isStored(projectId!) ? 'in-browser' : 'browser-failed' });
+				return;
+			}
 			if (mode === 'cloud' && projectId) {
 				loadedRef.current = false;
 				try {
@@ -126,8 +139,39 @@ export function DesignerCloudSync({
 		}
 	}, [dispatch, projectId]);
 
+	const draftEdited = useRef(false);
+	const keepDraft = useCallback(() => {
+		if (!draftEdited.current || !projectId) return;
+		draftEdited.current = false;
+		const stored = saveDraft(projectId, toProjectDocument(projectRef.current));
+		dispatch({ type: 'setSaveState', save: stored ? 'in-browser' : 'browser-failed' });
+	}, [dispatch, projectId]);
+
+	// Leaving or reloading keeps the last edit; another tab's edits show up here.
 	useEffect(() => {
-		if (readOnly || mode === 'static' || mode === 'waiting') return;
+		if (mode !== 'draft' || !projectId) return;
+		const onStorage = (e: StorageEvent) => {
+			const document = e.key === draftKey(projectId) && e.newValue && !draftEdited.current ? loadDraft(projectId) : null;
+			if (document) dispatch({ type: 'hydrateProject', project: fromProjectDocument(document), remoteVersion: 1, preserveSelection: true });
+		};
+		window.addEventListener('pagehide', keepDraft);
+		window.addEventListener('storage', onStorage);
+		return () => {
+			window.removeEventListener('pagehide', keepDraft);
+			window.removeEventListener('storage', onStorage);
+			keepDraft();
+		};
+	}, [dispatch, keepDraft, mode, projectId]);
+
+	useEffect(() => {
+		if (mode !== 'draft' || !state.remote || state.remote.project === state.project) return;
+		draftEdited.current = true;
+		const timer = window.setTimeout(keepDraft, 400);
+		return () => window.clearTimeout(timer);
+	}, [keepDraft, mode, state.project, state.remote]);
+
+	useEffect(() => {
+		if (readOnly || mode === 'draft' || mode === 'static' || mode === 'waiting') return;
 		if (state.remote?.project === state.project) return;
 		const timer = window.setTimeout(() => {
 			if (mode === 'cloud') {

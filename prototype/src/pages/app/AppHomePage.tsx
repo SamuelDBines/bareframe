@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { friendlyError } from '../../app/apiError';
 import { useAuth } from '../../auth/AuthContext';
 import { SignInButton } from '../../components/SignInButton';
 import { deleteProject, listProjects, renameProject, type ApiProjectSummary } from '../../designer/projectApi';
+import { deleteDraft, moveDraftsToAccount, renameDraft, useDrafts } from '../../designer/drafts';
 import { ProjectCardMenu } from './ProjectCardMenu';
 import { NewProjectDialog } from './NewProjectDialog';
 
@@ -30,19 +31,37 @@ function formatUpdated(iso?: string) {
 
 export function AppHomePage() {
 	const { status } = useAuth();
+	const signedIn = status === 'authenticated';
+	const drafts = useDrafts();
+	const [moving, setMoving] = useState(false);
 	const [projects, setProjects] = useState<ApiProjectSummary[] | null>(null);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [dialog, setDialog] = useState(false);
 
-	useEffect(() => {
-		if (status !== 'authenticated') return;
-		listProjects()
+	const load = useCallback(() => {
+		return listProjects()
 			.then((rows) => setProjects(rows))
 			.catch((e) => {
 				setProjects([]);
 				setLoadError(friendlyError(e, 'We couldn’t load your projects.'));
 			});
-	}, [status]);
+	}, []);
+
+	useEffect(() => {
+		if (signedIn) void load();
+	}, [load, signedIn]);
+
+	async function tryMovingAgain() {
+		setMoving(true);
+		setLoadError(null);
+		try {
+			await moveDraftsToAccount();
+		} catch (e) {
+			setLoadError(friendlyError(e, 'We couldn’t move them to your account. They’re still safe in this browser.'));
+		}
+		await load();
+		setMoving(false);
+	}
 
 	if (status === 'loading') {
 		return (
@@ -52,38 +71,34 @@ export function AppHomePage() {
 		);
 	}
 
-	if (status !== 'authenticated') {
+	if (!signedIn && drafts.length === 0) {
 		return (
 			<div className="bx-page app-home">
 				<section className="app-empty" data-testid="app-signed-out">
 					<EmptyMapArt />
-					<h1>Sign in to start designing</h1>
-					<p>
-						It’s free. Your projects are saved to your account, or you can look around the example first.
-					</p>
+					<h1>Start designing</h1>
+					<p>No account needed. Your projects stay in this browser until you sign in, then move to your account.</p>
 					<div className="app-empty__actions">
-						{status === 'unavailable' ? (
-							<button type="button" className="btn btn-primary btn-lg" disabled aria-describedby="signin-paused">
-								Sign in
-							</button>
-						) : (
-							<SignInButton next="/app" className="btn btn-primary btn-lg" />
-						)}
-						<Link to="/demo/journey-review" className="btn btn-secondary btn-lg">
-							Explore the example
-						</Link>
+						<button type="button" className="btn btn-primary btn-lg" onClick={() => setDialog(true)} data-testid="new-project">
+							New project
+						</button>
+						{status === 'unavailable' ? null : <SignInButton next="/app" className="btn btn-secondary btn-lg" />}
 					</div>
-					{status === 'unavailable' ? (
-						<p id="signin-paused" className="bx-hint app-empty__hint">
-							Sign-in is unavailable right now. Please try again in a few minutes.
-						</p>
-					) : null}
+					<p className="bx-hint app-empty__hint">
+						{status === 'unavailable' ? 'Sign-in is unavailable right now, but you can still design here. ' : null}
+						Or <Link to="/demo/journey-review">explore an example</Link>.
+					</p>
 				</section>
+				{dialog ? <NewProjectDialog onClose={() => setDialog(false)} /> : null}
 			</div>
 		);
 	}
 
-	const list = projects ?? [];
+	const list = [
+		...drafts.map((d) => ({ ...d, draft: true })),
+		...(signedIn ? (projects ?? []).map((p) => ({ ...p, draft: false })) : []),
+	];
+	const many = drafts.length > 1;
 
 	return (
 		<div className="bx-page app-home">
@@ -99,6 +114,22 @@ export function AppHomePage() {
 				</div>
 			</header>
 
+			{drafts.length ? (
+				<div className="bx-notice bx-notice--accent app-home__drafts" role="status" data-testid="drafts-notice">
+					<p>
+						{many ? `${drafts.length} projects are` : 'One project is'} only in this browser.{' '}
+						{signedIn ? null : `Sign in to keep ${many ? 'them' : 'it'} in your account.`}
+					</p>
+					{signedIn ? (
+						<button type="button" className="btn btn-secondary btn-sm" disabled={moving} onClick={() => void tryMovingAgain()}>
+							{moving ? 'Moving…' : 'Move to my account'}
+						</button>
+					) : status === 'unavailable' ? null : (
+						<SignInButton next="/app" className="btn btn-secondary btn-sm" />
+					)}
+				</div>
+			) : null}
+
 			{loadError ? (
 				<div className="bx-notice bx-notice--warn" role="alert" style={{ marginBottom: '1.5rem' }}>
 					<span className="bx-notice__icon" aria-hidden>
@@ -108,7 +139,7 @@ export function AppHomePage() {
 				</div>
 			) : null}
 
-			{projects === null ? (
+			{signedIn && projects === null ? (
 				<div className="project-grid" aria-busy="true">
 					<div className="project-card project-card--skeleton" />
 					<div className="project-card project-card--skeleton" />
@@ -133,8 +164,9 @@ export function AppHomePage() {
 								<ProjectCardMenu
 									projectId={p.id}
 									projectName={p.name}
-									onDelete={deleteProject}
+									onDelete={p.draft ? async (id) => deleteDraft(id) : deleteProject}
 									onRename={async (name) => {
+										if (p.draft) return renameDraft(p.id, name);
 										const saved = await renameProject(p.id, name);
 										setProjects((rows) => (rows ?? []).map((row) => (row.id === p.id ? { ...row, name: saved.name } : row)));
 									}}

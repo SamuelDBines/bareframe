@@ -12,10 +12,12 @@ import {
 	createProjectToken,
 	getProjectAsset,
 	getProjectById,
+	importProject,
 	insertProjectAsset,
 	listProjectTokens,
 	listProjectsForUser,
 	ProjectAccessError,
+	ProjectExistsError,
 	cleanProjectName,
 	renameProject,
 	replaceProjectDocument,
@@ -28,6 +30,8 @@ import { readJourney, type ProjectDocument } from '@bareframe/designer-core';
 import { createProjectAuthMiddleware, getActor, handleProjectError } from './auth.js';
 import { publishProjectUpdate, subscribeProject } from './events.js';
 import { createTelemetryClient } from '../telemetry/client.js';
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function createProjectsRouter(pool: pg.Pool, config: import('../config.js').Config) {
 	const telemetry = createTelemetryClient(config);
@@ -85,6 +89,26 @@ export function createProjectsRouter(pool: pg.Pool, config: import('../config.js
 			},
 			201,
 		);
+	});
+
+	/** A project designed in the browser before signing in, under the id the browser gave it. */
+	router.post('/projects/import', async (c) => {
+		const actor = getActor(c);
+		if (actor.kind !== 'user') return c.json({ error: 'Forbidden' }, 403);
+		const body = await c.req.json<{ id?: unknown; document?: ProjectDocument }>().catch(() => null);
+		const { id, document } = body ?? {};
+		if (typeof id !== 'string' || !UUID.test(id) || document?.schemaVersion !== 1 || !Array.isArray(document.project?.pages)) {
+			return c.json({ error: 'invalid_project', message: 'That project couldn’t be read.' }, 400);
+		}
+		try {
+			const saved = await importProject(pool, actor.userId, id.toLowerCase(), document);
+			if (saved.created) telemetry.trackEvent('project_created', { source: 'browser' }, '/app');
+			publishProjectUpdate(saved.id, saved.version);
+			return c.json({ id: saved.id, name: saved.name, version: saved.version }, saved.created ? 201 : 200);
+		} catch (err) {
+			if (err instanceof ProjectExistsError) return c.json({ error: 'project_exists' }, 409);
+			return handleProjectError(c, err);
+		}
 	});
 
 	router.patch('/projects/:projectId', async (c) => {

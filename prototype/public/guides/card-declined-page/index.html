@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What to put on a card declined page, with an example</title>
+<meta name="description" content="Say the card was declined, that nobody was charged, and what to do next. An example checkout flow with the failed payment included.">
+<link rel="canonical" href="https://bareframe.org/guides/card-declined-page/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bareframe">
+<meta property="og:title" content="What to put on a card declined page, with an example">
+<meta property="og:description" content="Say the card was declined, that nobody was charged, and what to do next. An example checkout flow with the failed payment included.">
+<meta property="og:url" content="https://bareframe.org/guides/card-declined-page/">
+<meta property="og:image" content="https://bareframe.org/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script src="/guides/guides.js" defer></script>
+</head>
+<body>
+<header><nav aria-label="Main"><a href="/">Bareframe</a><a href="/guides/">Guides</a><a href="/#/examples">Examples</a><a href="/#/components/mcp">Connect your AI</a></nav></header>
+<main>
+<h1>What to put on a card declined page</h1>
+<p class="checked">By Samuel Bines, who makes Bareframe. Checked on <time datetime="2027-01-01">1 January 2027</time>.</p>
+<p class="answer">Say three things: the card was declined, no money has been taken, and the basket is saved. Then offer two ways on: try again, or pay another way. Do not guess the reason.</p>
+<h2>An example you can copy</h2>
+<figure><div class="phones"><img src="/guides/img/checkout.jpg" alt="Phone checkout page with address, card number and a Pay £70.00 button" width="736" height="1594"><img src="/guides/img/card-declined.jpg" alt="Phone page saying your card was declined, you haven’t been charged and your basket is saved, with a card number field and a Try again button" width="780" height="1690"><img src="/guides/img/order-placed.jpg" alt="Phone page thanking the buyer, with the order total and a Track my order button" width="780" height="1690"></div><figcaption>Checkout, card declined, order placed. The shop is made up.</figcaption></figure>
+<blockquote><strong>Your card was declined</strong><br>You haven’t been charged, and your basket is saved.</blockquote>
+<p>Only say “you haven’t been charged” when your payment provider confirms the payment failed. If you don’t know yet, say you are checking, and don’t show a Pay button. That is how people get charged twice.</p>
+<h2>What this example gets wrong</h2>
+<p>It offers only one way to pay. Someone with no other card has to give up. Add a second method, such as PayPal or a bank payment, beside “Try again”.</p>
+<h2>Why not say the reason?</h2>
+<p>Often you won’t know it. When you do, you may not be allowed to share it. Stripe asks you to <a href="https://docs.stripe.com/declines/codes">show a lost or stolen card as a general decline</a>, and not to tell the customer the real reason.</p>
+<div class="table" tabindex="0" role="region" aria-label="What to show for each result"><table>
+<thead><tr><th scope="col">What came back</th><th scope="col">What to show</th></tr></thead>
+<tbody>
+<tr><td>A general decline, or no reason given</td><td>Your card was declined. Try another card, or ask your bank.</td></tr>
+<tr><td>Not enough money</td><td>Your card was declined. Try another way to pay.</td></tr>
+<tr><td>Reported lost or stolen</td><td>The same words as a general decline.</td></tr>
+<tr><td>Wrong security code or expiry date</td><td>Point to that field and ask them to check it.</td></tr>
+<tr><td>No answer yet</td><td>We’re checking your payment. Don’t pay again.</td></tr>
+</tbody></table></div>
+<h2>Keep what they typed</h2>
+<p>Keep the address, the delivery choice and the basket. Baymard found that <a href="https://baymard.com/blog/preserve-card-details-on-error">34% of the shops it tested don’t keep the card number after an error</a>, and saw people in its tests give up because of it. Use your payment provider’s own card fields, so the card number never touches your server.</p>
+<h2>Where the page sits in the flow</h2>
+<figure class="wide"><img src="/guides/img/checkout-map.jpg" alt="Map of seven linked shop pages. Checkout leads to Order placed if the card is accepted, or Card declined if not, which leads back to Order placed" width="1418" height="744" loading="lazy"><figcaption>“Pay” leads to two places. Draw both before you build either.</figcaption></figure>
+<h2>A quick checklist</h2>
+<ul>
+<li>The message is at the top, in words, not only in red.</li>
+<li>It says whether any money was taken.</li>
+<li>The basket and address are still there.</li>
+<li>There is a second way to pay.</li>
+<li>Pressing Pay twice can’t charge twice.</li>
+<li>Screen readers announce the error.</li>
+</ul>
+<p><a class="cta" href="/#/demo/marketplace-fulfilment">Click through this checkout</a><br><span class="checked">No account needed. Press Prototype, then answer “No” to “Card accepted?”</span></p>
+</main>
+<footer><nav aria-label="Footer"><a href="/">Bareframe</a><a href="/guides/">Guides</a><a href="https://github.com/SamuelDBines/bareframe">GitHub</a></nav></footer>
+</body>
+</html>

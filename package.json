@@ -1,5 +1,10 @@
 {
-  "description": "Lightweight, dependency-free Web Components for reusable app UI.",
+  "description": "Lightweight, dependency-free Web Components for reusable app UI. From Bareframe, the free page and journey designer.",
+  "homepage": "https://bareframe.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SamuelDBines/bareframe.git"
+  },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.3",
     "@changesets/cli": "^2.29.7",

@@ -48,7 +48,6 @@ export type DocPage = {
 export type InstallSteps = {
 	npm: string;
 	styles: string;
-	localBeforePublish: string;
 	peerDependencies: string;
 	packageName: string;
 };

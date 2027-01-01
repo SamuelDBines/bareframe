@@ -301,9 +301,6 @@ function loadInstallSteps() {
 		styles:
 			readText('packages/react/README.md').match(/## Styles and themes[\s\S]*?(?=## Quick usage)/)?.[0]?.trim() ??
 			'',
-		localBeforePublish:
-			readText('packages/react/README.md').match(/## Use locally before npm publish[\s\S]*?(?=## Development)/)?.[0]
-				?.trim ?? '',
 		peerDependencies: 'react ^18.3.0 || ^19.0.0, react-dom ^18.3.0 || ^19.0.0',
 		packageName: '@bareframe/react',
 	};

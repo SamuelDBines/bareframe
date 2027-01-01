@@ -1,5 +1,11 @@
 # @bareframe/react
 
+## 0.2.1
+
+### Patch Changes
+
+- e8116d8: The buttons that open a dropdown menu, popover, modal or date picker now follow the theme, like every other button.
+
 ## 0.2.0
 
 ### Minor Changes

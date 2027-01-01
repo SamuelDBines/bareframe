@@ -13,6 +13,7 @@ export function SiteFooter() {
 					<Link to="/app">Open app</Link>
 					<Link to="/examples">Examples</Link>
 					<Link to="/components">Components</Link>
+					<a href="/guides/">Guides</a>
 					<Link to="/components/mcp">MCP for agents</Link>
 				</nav>
 				<small>© {new Date().getFullYear()} Bareframe</small>

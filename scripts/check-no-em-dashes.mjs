@@ -17,6 +17,7 @@ const SCAN_ROOTS = [
 	'api/src',
 	'mcp',
 	'prototype/src',
+	'prototype/public/guides',
 	'prototype/DESIGNER_SPEC.md',
 	'prototype/DESIGNER_SPEC_COVERAGE.md',
 	'prototype/README.md',

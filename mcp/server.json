@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SamuelDBines/bareframe",
+  "title": "Bareframe",
+  "description": "Design user journeys as linked, responsive pages you can click through before you build.",
+  "version": "1.0.0",
+  "websiteUrl": "https://bareframe.org",
+  "repository": { "url": "https://github.com/SamuelDBines/bareframe", "source": "github", "subfolder": "mcp" },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://bareframe.org/mcp/studio",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer followed by a token from https://bareframe.org/#/app/settings",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

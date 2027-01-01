@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to design a user flow with Claude or Cursor</title>
+<meta name="description" content="Ask Claude or Cursor for a user flow you can click through. The exact request, the eight pages it made, and what to check before you build.">
+<link rel="canonical" href="https://bareframe.org/guides/user-flow-with-claude/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bareframe">
+<meta property="og:title" content="How to design a user flow with Claude or Cursor">
+<meta property="og:description" content="Ask Claude or Cursor for a user flow you can click through. The exact request, the eight pages it made, and what to check before you build.">
+<meta property="og:url" content="https://bareframe.org/guides/user-flow-with-claude/">
+<meta property="og:image" content="https://bareframe.org/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guides/guides.css">
+<script src="/guides/guides.js" defer></script>
+</head>
+<body>
+<header><nav aria-label="Main"><a href="/">Bareframe</a><a href="/guides/">Guides</a><a href="/#/examples">Examples</a><a href="/#/components/mcp">Connect your AI</a></nav></header>
+<main>
+<h1>How to design a user flow with Claude or Cursor</h1>
+<p class="checked">By Samuel Bines, who makes Bareframe. Checked on <time datetime="2027-01-01">1 January 2027</time>.</p>
+<p class="answer">Connect your AI to a design tool through MCP, then ask for one journey, including what happens when something goes wrong. You get linked pages to click through, and you can fix the order of things before there is any code to change.</p>
+<h2>What to ask for</h2>
+<p>Name the person, the goal and at least one thing that can fail. This is the whole request behind the example on this page:</p>
+<blockquote>Design a sign-up journey for a dog walking app in Bareframe, including what happens when the email is already used.</blockquote>
+<h2>What came back</h2>
+<p>Claude made eight pages and ten links. Nobody moved or edited anything afterwards.</p>
+<figure class="wide"><img src="/guides/img/sign-up-map.jpg" alt="Map of eight linked phone pages: home, walkers near you, create account, email already used, check your email, code didn’t work, your dog and request sent" width="2100" height="884"><figcaption>The journey on the Bareframe canvas. One button can lead to two pages, depending on the answer to “Email already used?”</figcaption></figure>
+<p>The useful part is the middle. “Email already used” is a page of its own, and it keeps the request the person had started.</p>
+<figure><div class="phones"><img src="/guides/img/walkers.jpg" alt="Phone page listing three dog walkers with prices and a button to ask Priya for a walk" width="780" height="1690" loading="lazy"><img src="/guides/img/create-account.jpg" alt="Phone page titled Where should Priya reply, asking for a name and email" width="736" height="1594" loading="lazy"><img src="/guides/img/email-already-used.jpg" alt="Phone page saying you already have an account, with buttons to sign in with a code or use a different email" width="756" height="1632" loading="lazy"></div><figcaption>People see walkers and prices before they are asked for an email. Dashed outlines show what you can click in the prototype.</figcaption></figure>
+<h2>What to check before you build it</h2>
+<p>An AI will give you something tidy. Click through it as a first-time visitor and ask:</p>
+<ol>
+<li><strong>Why would I hand this over now?</strong> Each request for details should come after a reason to give them.</li>
+<li><strong>Where does each failure go?</strong> Wrong code, used email, no results, declined card. Each needs a page with a way on.</li>
+<li><strong>Is my work kept?</strong> Going back or signing in should not lose what I had chosen.</li>
+<li><strong>Do the buttons say what happens next?</strong> “Ask Priya for a walk” beats “Submit”.</li>
+</ol>
+<p>This example has gaps too. It never says what to do if there are no walkers near you. Asking for that page is the natural next request.</p>
+<h2>Set it up</h2>
+<p>These steps use Bareframe, which is free. You need a GitHub account to sign in for now.</p>
+<ol>
+<li><a href="/#/app/settings">Sign in and make a token</a>. Treat it like a password.</li>
+<li>In Claude Code, run this with your token:
+<pre tabindex="0"><code>claude mcp add --transport http bareframe-studio https://bareframe.org/mcp/studio --header "Authorization: Bearer &lt;your token&gt;"</code></pre></li>
+<li>For Cursor, <a href="/#/components/mcp">copy the config here</a>.</li>
+<li>Ask for your journey. Keep your project open to watch the pages appear.</li>
+</ol>
+<h2>Other tools that do this</h2>
+<p><a href="https://balsamiq.com/support/integrations/mcp/">Balsamiq</a>, <a href="https://whimsical.com/learn/integrations/desktop-mcp">Whimsical</a>, <a href="https://mockflow.com/docs/wireframepro-mcp">MockFlow</a> and <a href="https://penpot.app/penpot-mcp-server">Penpot</a> have MCP servers as well. If your team already draws in one of them, start there. <a href="/guides/balsamiq-alternatives/">How they compare</a>.</p>
+<p><a class="cta" href="/#/demo/find-a-walk">Click through an example</a><br><span class="checked">No account needed.</span></p>
+</main>
+<footer><nav aria-label="Footer"><a href="/">Bareframe</a><a href="/guides/">Guides</a><a href="https://github.com/SamuelDBines/bareframe">GitHub</a></nav></footer>
+</body>
+</html>
